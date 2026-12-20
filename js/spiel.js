@@ -533,7 +533,7 @@ function startAktualisieren() {
     zeileRegel("gebiet", e.gebiet, "Gebiet", e.gebiet === "stamm" && W.stamm.get(S.stamm) ? W.stamm.get(S.stamm).tag : GEBIETNAME[e.gebiet]),
     S.modus === "wer" ? zeileRegel("stufe", S.werStufe, "Schwierigkeit", STUFENNAME[S.werStufe]) : zeileRegel("karte", e.karte, "Weltkarte", KARTENNAME[e.karte]),
     zeileRegel("dorf", S.dorf, "Dörfer", DORFNAME[S.dorf]));
-  const zeile = $("startzeile"), name = MODI[S.modus].name, best = bestwert(S.modus);
+  const zeile = $("startzeile"), name = MODI[S.modus].name, best = bestwert(S.modus), nameSatz = /\?$/.test(name) ? "„" + name + "“" : name;
   zeile.replaceChildren();
   const fehltStamm = !fest && S.gebiet === "stamm" && !S.stamm;
   if (S.modus === "tag") {
@@ -546,12 +546,10 @@ function startAktualisieren() {
                    hinweis("Runde vom " + datumDe(heute) + ". Fünf Gebiete, ohne Zeitlimit, für alle gleich."));
     }
   } else if (S.modus === "lobby") {
-    if (L.verfuegbar() && !ichRang()) {
-      zeile.appendChild(namensFormular(() => startAktualisieren(), "Wie heißt du?", "Name festlegen", "Unter diesem Namen sehen dich deine Mitspieler. Er gilt auch für die Rangliste."));
-    } else if (L.verfuegbar()) {
-      const auf = knopfMit("leute", "Lobby eröffnen", "sg-spielen", lobbyEroeffnen);
+    if (L.verfuegbar()) {
+      const auf = mitKurz(knopfMit("leute", "Lobby eröffnen", "sg-spielen", () => ichRang() ? lobbyEroeffnen() : nameErfragen(() => lobbyEroeffnen())), "Eröffnen");
       auf.disabled = fehltStamm;
-      zeile.append(auf, hinweis("Du spielst als " + ichRang().name + ". Über einen Link treten bis zu " + K.LOBBY_MAX + " Spieler bei."));
+      zeile.append(auf);                                             // der Satz dazu steht in der Bestwertzeile, damit der Startbereich nicht wächst
     } else zeile.append(hinweis("Die Lobby ist gerade nicht erreichbar."));
   } else {
     const los = mitKurz(knopfMit("flagge", name === "Wer wohnt hier?" ? "Wer wohnt hier? spielen" : name + " spielen", "sg-spielen", () => spielBeginnen()), "Spielen");
@@ -559,15 +557,27 @@ function startAktualisieren() {
     zeile.append(los);
   }
   if (fehltStamm) zeile.append(hinweis("Wähle unten zuerst einen Stamm."));
-  tagSiegel(); spielerWappen(); probeAngebot();
+  tagSiegel(); spielerWappen(); probeAngebot(); knopfEinpassen();
   $("halle-auf").classList.toggle("neu", !!lesen("k259-staemmeguessr-neu"));
   const bz = $("bestzeile");
   bz.replaceChildren();
-  if (S.modus === "lobby") bz.textContent = "In der Lobby zählt nur der Platz am Ende.";
-  else if (best) bz.append("Dein Bestwert in " + name + ": ", el("b", null, S.modus === "wer" ? best + " von 10" : K.zahl(best) + " Punkte"),
+  if (S.modus === "lobby") bz.textContent = (ichRang() ? "Du spielst als " + ichRang().name + ". " : "") + "Bis zu " + K.LOBBY_MAX + " Spieler treten über einen Link bei, es zählt nur der Platz am Ende.";
+  else if (best) bz.append("Dein Bestwert in " + nameSatz + ": ", el("b", null, S.modus === "wer" ? best + " von 10" : K.zahl(best) + " Punkte"),
                            S.modus === "wer" ? "" : " · " + K.rangTitel(best, MODI[S.modus].runden * K.MAX_PUNKTE));
-  else bz.textContent = "Noch kein Bestwert in " + name + ". " + (S.modus === "wer" ? "Zehn Fragen, eine Antwort aus vieren." : "Fünf Runden, höchstens 25.000 Punkte.");
+  else bz.textContent = "Noch kein Bestwert in " + nameSatz + ". " + (S.modus === "wer" ? "Zehn Fragen, eine Antwort aus vieren." : "Fünf Runden, höchstens 25.000 Punkte.");
 }
+/* Spielen-Knopf passt in seine Spalte: erst kleinere Schrift bis 15 Pixel, dann die kurze Beschriftung. Beschriftungen bleiben einzeilig. */
+function knopfEinpassen() {
+  const k = document.querySelector("#startzeile button.sg-spielen"), platz = document.querySelector(".sg-startlinks");
+  if (!k || !platz || $("start").hidden) return;
+  k.style.fontSize = ""; k.classList.remove("kurzform");
+  const zuBreit = () => platz.scrollWidth > platz.clientWidth + 1;
+  let fs = parseFloat(getComputedStyle(k).fontSize);
+  while (zuBreit() && fs > 15) { fs -= 1; k.style.fontSize = fs + "px"; }
+  if (zuBreit()) { k.style.fontSize = ""; k.classList.add("kurzform"); }
+}
+addEventListener("resize", () => { clearTimeout(knopfEinpassen.t); knopfEinpassen.t = setTimeout(knopfEinpassen, 120); });
+if (document.fonts) document.fonts.ready.then(knopfEinpassen);
 /* Angebot der Proberunde: nur bei Neuen, die noch nichts gespielt und das Angebot nicht weggeklickt haben. */
 function probeAngebot() {
   const alt = $("probe-angebot"), neu = !lesen("k259-staemmeguessr-probe") && !Object.keys(lesen("k259-staemmeguessr-best") || {}).length;
@@ -607,8 +617,8 @@ function tagSiegel() {
   siegel.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="8" fill="#f6d36a" stroke="#4a0d06" stroke-width="1.4"/><g stroke="#f6d36a" stroke-width="2.2" stroke-linecap="round"><path d="M20 5v5M20 30v5M5 20h5M30 20h5M9.4 9.4l3.5 3.5M27.1 27.1l3.5 3.5M30.6 9.4l-3.5 3.5M12.9 27.1l-3.5 3.5"/></g></svg>';
   if (gespielt) {
     const summe = (alt.erg || []).reduce((x, e) => x + (e.p || 0), 0);
-    unter.textContent = TAGPLATZ.tag === heute && TAGPLATZ.platz ? "Heute Platz " + TAGPLATZ.platz + " von " + TAGPLATZ.von + " · " + K.zahl(summe) + " Punkte" : "Heute gespielt · " + K.zahl(summe) + " Punkte";
-  } else unter.textContent = "Noch offen · neue in " + bisMorgen();
+    unter.append(TAGPLATZ.tag === heute && TAGPLATZ.platz ? "Heute Platz " + TAGPLATZ.platz + " von " + TAGPLATZ.von : "Heute gespielt", el("span", "mehr", " · " + K.zahl(summe) + " Punkte"));
+  } else unter.append("Noch offen", el("span", "mehr", " · neue in " + bisMorgen()));   // der Zusatz entfällt in schmalen Fenstern statt abgeschnitten zu werden
   t.append(el("b", null, gespielt ? "Tagesrunde geschafft" : "Tagesrunde"), unter);
   b.replaceChildren(siegel, t);
   b.classList.toggle("fertig", gespielt);
@@ -2094,6 +2104,22 @@ function spielerFenster() {
   d.appendChild(kn);
   d.addEventListener("cancel", ev => { ev.preventDefault(); zu(); });
   document.body.appendChild(d); d.showModal();
+}
+/* Name vor dem Eröffnen einer Lobby als eigenes Fenster, damit der Startbereich nicht wächst (Fund 20.12.2026 17:55). */
+function nameErfragen(weiter) {
+  const d = el("dialog", "sg-dialog sg-spielerfenster");
+  const zu = () => { d.close(); d.remove(); };
+  const ok = () => { zu(); startAktualisieren(); weiter(); };
+  const teil = (titel, ...inhalt) => { const s = el("section", "sg-sfteil"); s.append(el("h3", "sg-orn", titel), ...inhalt); d.appendChild(s); };
+  d.appendChild(el("h2", null, "Wie heißt du?"));
+  teil("Dein Name", namensFormular(ok, "Unter diesem Namen sehen dich deine Mitspieler", "Name festlegen", "Er gilt auch für die Rangliste. Ändern kannst du ihn jederzeit über dein Wappen oben rechts."));
+  teil("Schon einen Namen auf einem anderen Gerät?", codeFormular(ok));
+  const kn = el("div", "kr-knoepfe");
+  kn.appendChild(knopf("Abbrechen", "kr-gross", zu));
+  d.appendChild(kn);
+  d.addEventListener("cancel", ev => { ev.preventDefault(); zu(); });
+  document.body.appendChild(d); d.showModal();
+  const f = d.querySelector("input"); if (f) f.focus();
 }
 function codeFormular(fertig) {
   const box = el("div", "sg-namensform"), f = feld("ABCD-EFGH-…", "", "Übertragungscode"), meld = el("span", "kr-meldung");

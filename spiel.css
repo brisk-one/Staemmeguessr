@@ -1489,3 +1489,21 @@ button.tw.sg-angebot-zu{width:26px; height:26px; padding:0; border-radius:50%; f
 @media (min-width:900px) and (max-width:1180px){ .sg-angebot span{display:none} .sg-angebot b{font-size:13.5px} }
 .sg-angebot b,.sg-angebot button.tw{white-space:nowrap}
 @media (min-width:900px) and (max-width:1180px){ .sg-angebot>div{display:none} .sg-angebot{padding:5px 6px 5px 6px; gap:8px} .sg-angebot button.tw.kr-messing{padding:7px 12px; font-size:13px} }
+/* Mehr Luft zwischen Spielen-Knopf und Siegel der Tagesrunde, damit der Schatten des Knopfs das Siegel nicht berührt (Dennis 20.12.2026 17:36) */
+.sg-startlinks{row-gap:24px}
+@media (min-width:900px) and (max-height:860px){ .sg-startlinks{row-gap:18px} }
+@media (min-width:900px) and (max-height:760px){ .sg-startlinks{row-gap:14px} }
+/* Der Knopf im Proberunden-Angebot wird nie gestaucht, der Erklärsatz bricht stattdessen um */
+.sg-angebot button.tw{flex:none}
+.sg-angebot>div{min-width:0}
+@media (min-width:900px) and (max-height:980px){ .sg-angebot span{display:none} }
+@media (min-width:900px) and (min-height:761px) and (max-height:860px){
+  .sg-tagsiegel{padding:4px 12px 4px 4px; gap:9px}
+  .sg-tagsiegel .siegel{width:36px; height:36px} .sg-tagsiegel .siegel svg{width:25px; height:25px}
+  .sg-tagsiegel b{font-size:14px} .sg-tagsiegel small{font-size:12.5px}
+}
+@media (max-width:1180px){ .sg-tagsiegel small .mehr{display:none} }
+/* Passt eine lange Beschriftung wie „Wer wohnt hier? spielen“ nicht neben die Settings-Karte, verkleinert knopfEinpassen() die Schrift
+   und greift zuletzt zur kurzen Beschriftung, statt den Knopf unter die Karte laufen zu lassen (Fund 20.12.2026 17:50) */
+#startzeile button.tw.sg-spielen.kurzform .lang{display:none}
+#startzeile button.tw.sg-spielen.kurzform .kurz{display:inline}
