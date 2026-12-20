@@ -127,7 +127,19 @@ async function raumPruefen(id) {
   const sp = k.spieler ? await jsonHolen("lobbys/" + encodeURIComponent(id) + "/spieler", "?shallow=true") : {};
   return {offen: true, spieler: Object.keys(sp || {}).length};
 }
-const api = {setzeDb, verfuegbar, neueId, neueKennung, neuesGeheim, setzen, flicken, Raum, Rangliste, raumPruefen};
+/* Aushang der öffentlichen Lobbys (Dennis 20.12.2026 19:06, 1a; ab Werk öffentlich, 19:07): je Raum ein kleiner Eintrag
+   offen/<raum>: {n: Gastgeber, s: Spielerzahl, z, g, a, k: Settings, t: Serverzeit}. Die Leitung des Raums pflegt ihn und
+   frischt t alle 20 Sekunden auf; wer länger als zwei Minuten schweigt, gilt als weg. Gelesen werden höchstens 30 Einträge. */
+const Aushang = {
+  setzen: (id, e) => jsonSenden("PUT", "offen/" + encodeURIComponent(id), Object.assign({}, e, {t: SV})),
+  entfernen: id => jsonSenden("DELETE", "offen/" + encodeURIComponent(id)),
+  liste: async () => {
+    const d = await jsonHolen("offen", '?orderBy="t"&limitToLast=30') || {};
+    const jetzt = Date.now();
+    return Object.keys(d).map(id => Object.assign({id}, d[id])).filter(e => e && typeof e.t === "number" && jetzt - e.t < 120000 && e.s < 20).sort((x, y) => y.t - x.t);
+  }
+};
+const api = {setzeDb, verfuegbar, neueId, neueKennung, neuesGeheim, setzen, flicken, Raum, Rangliste, raumPruefen, Aushang};
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 else root.StaemmeguessrLive = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -91,6 +91,9 @@
         },
         "$sonst": {
           ".validate": false
+        },
+        "o": {
+          ".validate": "newData.isBoolean()"
         }
       }
     },
@@ -201,6 +204,40 @@
               ".validate": false
             }
           }
+        }
+      }
+    },
+    "offen": {
+      ".read": true,
+      ".indexOn": [
+        "t"
+      ],
+      "$id": {
+        ".write": "$id.length === 12",
+        ".validate": "newData.hasChildren(['n', 's', 't']) && root.child('lobbys').child($id).child('v').val() === 2 && !root.child('lobbys').child($id).child('runde').exists() && root.child('lobbys').child($id).child('o').val() !== false",
+        "n": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20"
+        },
+        "s": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() < 20"
+        },
+        "t": {
+          ".validate": "newData.val() === now"
+        },
+        "z": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 90"
+        },
+        "g": {
+          ".validate": "newData.isString() && newData.val().length <= 8"
+        },
+        "a": {
+          ".validate": "newData.isNumber()"
+        },
+        "k": {
+          ".validate": "newData.isString() && newData.val().length <= 8"
+        },
+        "$sonst": {
+          ".validate": false
         }
       }
     }

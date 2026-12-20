@@ -60,6 +60,7 @@ function zeige(id) {
   document.body.dataset.ansicht = id;                               // im Spiel blendet CSS die Kopfleiste aus (Review E5, E2)
   if (W && id !== "lade") spielerWappen();                          // Name und Rang sind überall aktuell
   window.scrollTo(0, 0);
+  setTimeout(namenBald, 50);
   if (id === "start") heldStarten(); else { heldStoppen(); regelnZu(); }
 }
 function knopf(text, cls, fn) { const b = el("button", "tw " + (cls || ""), text); b.type = "button"; b.addEventListener("click", fn); return b; }
@@ -457,7 +458,7 @@ function startBauen() {
     b.type = "button"; b.setAttribute("role", "radio"); b.dataset.modus = id;
     bild.innerHTML = '<svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + KARTENBILD[id] + "</svg>";
     fuss.append(el("span", null, MODUSFUSS[id]), el("em"));
-    b.append(bild, el("b", null, MODI[id].name), el("span", "text", MODI[id].text), fuss);
+    b.append(bild, el("b", null, MODI[id].name), el("span", "text", MODI[id].text), fuss, el("span", "greif"));   // hält den Hover, wenn die Karte sich hebt
     b.addEventListener("click", () => { S.modus = id; startAktualisieren(); });
     box.appendChild(b);
   });
@@ -557,11 +558,11 @@ function startAktualisieren() {
     zeile.append(los);
   }
   if (fehltStamm) zeile.append(hinweis("Wähle unten zuerst einen Stamm."));
-  tagSiegel(); spielerWappen(); probeAngebot(); knopfEinpassen();
+  tagSiegel(); aushangSiegel(); aushangHolen(); spielerWappen(); probeAngebot(); knopfEinpassen();
   $("halle-auf").classList.toggle("neu", !!lesen("k259-staemmeguessr-neu"));
   const bz = $("bestzeile");
   bz.replaceChildren();
-  if (S.modus === "lobby") bz.textContent = (ichRang() ? "Du spielst als " + ichRang().name + ". " : "") + "Bis zu " + K.LOBBY_MAX + " Spieler treten über einen Link bei, es zählt nur der Platz am Ende.";
+  if (S.modus === "lobby") bz.textContent = (ichRang() ? "Du spielst als " + ichRang().name + ". " : "") + "Bis zu " + K.LOBBY_MAX + " Spieler treten über den Link oder den Aushang bei, es zählt nur der Platz am Ende.";
   else if (best) bz.append("Dein Bestwert in " + nameSatz + ": ", el("b", null, S.modus === "wer" ? best + " von 10" : K.zahl(best) + " Punkte"),
                            S.modus === "wer" ? "" : " · " + K.rangTitel(best, MODI[S.modus].runden * K.MAX_PUNKTE));
   else bz.textContent = "Noch kein Bestwert in " + nameSatz + ". " + (S.modus === "wer" ? "Zehn Fragen, eine Antwort aus vieren." : "Fünf Runden, höchstens 25.000 Punkte.");
@@ -581,17 +582,21 @@ addEventListener("resize", () => { clearTimeout(knopfEinpassen.t); knopfEinpasse
 if (document.fonts) document.fonts.ready.then(knopfEinpassen);
 /* Spielernamen (bis 20 Zeichen) passen ganz in ihr Feld: In Lobby, Zwischenrangliste, Siegerehrung, Ranglisten und Spielerwappen wird
    ein zu langer Name kleiner gesetzt statt abgeschnitten, höchstens bis auf drei Fünftel der Schrift (Dennis 20.12.2026 18:44). */
-const NAMENSFELDER = ".kr-mitspieler b, .platte b, .kr-rang .wer, .kr-treppchen .wer b, .kr-vz .wer, .sg-ichkarte b, .sg-rz .wer, .sg-podest .wer b, " +
-                     ".sg-vergleichkopf b, .sg-halle-leer .sieger b, .sg-spielerwappen b, .kr-gez b, .kr-namensschild .txt b";
+const NAMENSFELDER = ".sg-regelkarte li b, .kr-mitspieler b, .platte b, .zettel .txt b, .sg-aushangliste .txt b, .kr-rang .wer, .kr-treppchen .wer b, .kr-vz .wer, .sg-ichkarte b, .sg-rz .wer, .sg-podest .wer b, " +
+                     ".sg-vergleichkopf b, .sg-halle-leer .sieger b, .sg-spielerwappen b, .kr-gez b, .kr-namensschild .txt b, " +
+                     /* weitere einzeilige Texte, die sonst gekürzt würden (Prüfung 20.12.2026 19:50) */
+                     ".kr-endliste .kr-rang .dist, .kr-rz .ort b, .kr-rz .ort small, .kr-rz .dist b, .kr-rz .dist small, .kr-ergebnisband .txt b, .kr-ergebnisband .txt small, " +
+                     "button.tw.kr-messing.klein, .kr-leg b, .kr-legende .kr-leg>b, .sg-kachel span";
 function namenEinpassen() {
   document.querySelectorAll(NAMENSFELDER).forEach(e => {
     if (!e.offsetParent) return;
-    e.style.fontSize = "";
+    e.style.fontSize = ""; e.style.whiteSpace = ""; e.style.overflowWrap = ""; e.style.lineHeight = "";
     if (e.scrollWidth <= e.clientWidth + 1) return;
     const voll = parseFloat(getComputedStyle(e).fontSize), min = Math.max(10, voll * 0.6);
     let fs = Math.max(min, Math.floor(voll * e.clientWidth / e.scrollWidth * 2) / 2);
     e.style.fontSize = fs + "px";
     while (e.scrollWidth > e.clientWidth + 1 && fs > min) { fs = Math.max(min, fs - 0.5); e.style.fontSize = fs + "px"; }
+    if (e.scrollWidth > e.clientWidth + 1 && e.matches(".kr-leg b")) { e.style.whiteSpace = "normal"; e.style.overflowWrap = "anywhere"; e.style.lineHeight = "1.1"; }   // in der Legende darf ein sehr langer Name umbrechen
     if (!e.title) e.title = e.textContent;                          // falls es auch so nicht reicht, steht der ganze Name im Hinweis
   });
 }
@@ -611,6 +616,119 @@ function namenBald() { if (!namenPlan) namenPlan = requestAnimationFrame(() => {
 new MutationObserver(namenBald).observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class"]});
 addEventListener("resize", namenBald);
 if (document.fonts) document.fonts.ready.then(namenBald);
+/* ---------- Aushang der öffentlichen Lobbys (Dennis 20.12.2026 18:54, 1a 19:06, ab Werk öffentlich 19:07) ----------
+   Auf dem Start: Zahl auf der Lobby-Karte und ein Siegel „Offene Lobbys“, das eine Liste zum Beitreten öffnet. Geholt wird beim
+   Öffnen des Starts und alle 30 Sekunden, solange er sichtbar ist (wenige Kilobyte). */
+const AUSHANG = {liste: [], um: 0, laeuft: false, gepflegt: "", gepflegtUm: 0};
+function aushangHolen(sofort) {
+  if (!L.verfuegbar() || AUSHANG.laeuft || (!sofort && Date.now() - AUSHANG.um < 10000)) return Promise.resolve(AUSHANG.liste);
+  AUSHANG.laeuft = true;
+  return L.Aushang.liste().then(l => { AUSHANG.liste = l; AUSHANG.um = Date.now(); }).catch(() => {}).finally(() => {
+    AUSHANG.laeuft = false;
+    if (!$("start").hidden) aushangSiegel();
+  }).then(() => AUSHANG.liste);
+}
+setInterval(() => { if ($("start") && !$("start").hidden && document.visibilityState === "visible") aushangHolen(true); }, 30000);
+function aushangText(n) { return n ? (n === 1 ? "Eine wartet auf Mitspieler" : n + " warten auf Mitspieler") : "Gerade keine offen"; }
+/* Aushang auf dem Start, sobald die Lobby gewählt ist (Dennis 20.12.2026 19:19 und 19:24): links neben der Settings-Karte, wo die
+   Titelspalte breit genug ist; sonst als Brett rechts statt der Karte. Jede offene Lobby ist ein Zettel, ein Klick tritt bei. */
+function aushangSiegel() {
+  const n = AUSHANG.liste.length, karte = document.querySelector('.sg-spielkarte[data-modus="lobby"] .fuss>span');
+  if (karte) { karte.textContent = n ? (n === 1 ? "1 offene Lobby" : n + " offene Lobbys") : MODUSFUSS.lobby; karte.classList.toggle("offen", n > 0); }
+  const tisch = document.querySelector(".sg-tisch"), block = document.querySelector(".sg-startblock"), an = S.modus === "lobby" && L.verfuegbar();
+  if (!tisch || !block) return;
+  document.body.classList.toggle("lobbymodus", an);
+  let brett = $("aushangbrett"), liste = $("aushangliste");
+  if (!brett) { brett = el("div", "sg-brett"); brett.id = "aushangbrett"; tisch.appendChild(brett); }
+  if (!liste) { liste = el("div", "sg-brett mitte"); liste.id = "aushangliste"; tisch.before(liste); }
+  if (!an) { tisch.classList.remove("aushang"); brett.hidden = liste.hidden = true; return; }
+  liste.hidden = false; brett.hidden = true; tisch.classList.remove("aushang");
+  const links = innerWidth > 1180 && innerHeight >= 540 && liste.getBoundingClientRect().width >= 270;   // Platz neben der Titelspalte?
+  tisch.classList.toggle("aushang", !links);
+  document.body.classList.toggle("lobbymodus", links);              // ohne Platz in der Mitte bleibt die Karte groß und trägt das Brett
+  brett.hidden = links; liste.hidden = !links;
+  aushangFuellen(links ? liste : brett, false);
+  (links ? brett : liste).replaceChildren();
+}
+function aushangFuellen(box, klein) {
+  const n = AUSHANG.liste.length, kopf = el("div", "sg-brettkopf"), zettel = el("div", "sg-zettel"), mehr = el("div", "sg-brettfuss");
+  kopf.append(el("b", null, "Aushang"), el("span", null, n ? (n === 1 ? "Eine Lobby wartet auf Mitspieler" : n + " Lobbys warten auf Mitspieler") : "Offene Lobbys"));
+  if (!n) {
+    const z = el("div", "zettel leer");
+    z.style.setProperty("--dreh", "-1.2deg");
+    z.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M30 5c-9 2-16 9-19 21l-3 8" fill="none" stroke="#3a2508" stroke-width="2" stroke-linecap="round"/><path d="M30 5c0 10-7 17-18 19" fill="#e9d6a6" stroke="#3a2508" stroke-width="1.6"/><path d="M15 15l7 2" stroke="#3a2508" stroke-width="1.4"/></svg>';
+    z.append(el("b", null, "Noch keine offene Lobby"), el("span", null, klein ? "Eröffne die erste, sie hängt dann hier." : "Eröffne die erste. Sie hängt dann hier für alle, die mitspielen wollen."));
+    zettel.appendChild(z);
+  }
+  AUSHANG.liste.slice(0, 6).forEach((e, i) => {
+    const z = el("button", "zettel"), t = el("span", "txt"), unter = el("span", "unter"), bild = el("span", "bildchen"), siegel = el("span", "siegel");
+    z.type = "button"; z.title = "Der Lobby von " + (e.n || "Spieler") + " beitreten";
+    z.style.setProperty("--dreh", [-1.4, 1.1, 0.7, -0.9, 1.3, -0.6][i] + "deg");
+    const ic = (svg, titel) => { const x = el("span"); x.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true">' + svg + "</svg>"; x.title = titel; return x; };
+    bild.append(ic(BILDCHEN.zeit[e.z] || BILDCHEN.zeit[0], e.z ? e.z + " Sekunden" : "Ohne Zeitlimit"),
+                ic(BILDCHEN.gebiet[e.g] || BILDCHEN.gebiet.welt, e.g === "stamm" && W.stamm.get(e.a) ? W.stamm.get(e.a).tag : GEBIETNAME[e.g] || GEBIETNAME.welt),
+                ic(BILDCHEN.karte[e.k] || BILDCHEN.karte.mono, KARTENNAME[e.k] || KARTENNAME.mono));
+    unter.append(el("small", null, e.s + " von " + K.LOBBY_MAX), bild);
+    t.append(el("b", null, e.n || "Spieler"), unter);
+    siegel.appendChild(zeichen("pfeil"));
+    z.append(schild(LOBBYFARBEN[i % LOBBYFARBEN.length], e.n), t, siegel, el("span", "greif"));
+    z.addEventListener("click", () => lobbyGast(e.id));
+    zettel.appendChild(z);
+  });
+  mehr.appendChild(knopf(n > 1 ? "Alle " + n + " ansehen" : "Liste öffnen", "kr-messing", aushangFenster));
+  box.replaceChildren(kopf, zettel, mehr);
+  requestAnimationFrame(() => {                                    // was nicht hineinpasst, steckt hinter „Alle ansehen“
+    const zs = [...zettel.children], h = zettel.clientHeight;
+    zs.forEach(z => { z.hidden = false; });
+    const weg = zs.filter(z => z.offsetTop + z.offsetHeight > h + 1);
+    weg.forEach(z => { z.hidden = true; });
+    mehr.hidden = !(n > 6 || weg.length > 0);
+  });
+}
+addEventListener("resize", () => { clearTimeout(aushangSiegel.t); aushangSiegel.t = setTimeout(() => { if (!$("start").hidden) aushangSiegel(); }, 150); });
+function aushangFenster() {
+  const d = el("dialog", "sg-dialog sg-aushang"), liste = el("div", "sg-aushangliste"), kn = el("div", "kr-knoepfe");
+  const zu = () => { d.close(); d.remove(); };
+  const zeichnen = () => {
+    liste.replaceChildren();
+    if (!AUSHANG.liste.length) {
+      liste.appendChild(el("p", "leer", "Gerade wartet keine öffentliche Lobby auf Mitspieler. Eröffne selbst eine, dann erscheint sie hier."));
+      return;
+    }
+    AUSHANG.liste.forEach((e, i) => {
+      const z = el("div", "zeile"), t = el("div", "txt"), chips = el("div", "kr-chips");
+      const chip = (svg, txt) => { const c = el("span", "chip"); c.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true">' + svg + "</svg>"; c.appendChild(el("span", null, txt)); return c; };
+      chips.append(chip(BILDCHEN.zeit[e.z] || BILDCHEN.zeit[0], e.z ? e.z + " s" : "Ohne Zeitlimit"),
+                   chip(BILDCHEN.gebiet[e.g] || BILDCHEN.gebiet.welt, e.g === "stamm" && W.stamm.get(e.a) ? W.stamm.get(e.a).tag : GEBIETNAME[e.g] || GEBIETNAME.welt),
+                   chip(BILDCHEN.karte[e.k] || BILDCHEN.karte.mono, KARTENNAME[e.k] || KARTENNAME.mono));
+      t.append(el("b", null, e.n || "Spieler"), el("small", null, e.s + " von " + K.LOBBY_MAX + " Plätzen besetzt"), chips);
+      z.append(schild(LOBBYFARBEN[i % LOBBYFARBEN.length], e.n), t, knopfMit("leute", "Beitreten", "kr-haupt", () => { zu(); lobbyGast(e.id); }));
+      liste.appendChild(z);
+    });
+  };
+  kn.append(knopfMit("leute", "Selbst eröffnen", "kr-messing", () => { zu(); S.modus = "lobby"; ichRang() ? lobbyEroeffnen() : nameErfragen(() => lobbyEroeffnen()); }),
+            knopf("Schließen", "kr-gross", zu));
+  d.append(el("h2", null, "Offene Lobbys"), hinweis("Öffentliche Lobbys, die gerade auf Mitspieler warten. Ein Klick, und du sitzt mit an der Tafel."), liste, kn);
+  d.addEventListener("cancel", ev => { ev.preventDefault(); zu(); });
+  document.body.appendChild(d); d.showModal();
+  zeichnen();
+  aushangHolen(true).then(() => { if (d.open) zeichnen(); });
+}
+/* Pflege durch die Leitung des Raums: Eintrag setzen, solange der Raum öffentlich, offen und nicht voll ist, sonst entfernen. */
+function aushangPflegen(d) {
+  if (!LV.raum || !L.verfuegbar() || !lobbyLeiter()) return;
+  const id = LV.raum.id, ids = lobbyIds(d), c = (d && d.cfg) || {};
+  const zeigen = !!d && d.v === 2 && !d.runde && !d.ende && !LV.n && d.o !== false && ids.length < K.LOBBY_MAX;
+  if (!zeigen) { if (AUSHANG.gepflegt !== "weg:" + id) { AUSHANG.gepflegt = "weg:" + id; L.Aushang.entfernen(id).catch(() => {}); } return; }
+  const host = (d.spieler[d.host] && d.spieler[d.host].name) || meinName();
+  const e = {n: String(host).slice(0, 20), s: ids.length, z: c.z || 0, g: c.g || "welt", a: c.a || 0, k: c.k || "mono"}, schluessel = id + JSON.stringify(e);
+  if (schluessel === AUSHANG.gepflegt && Date.now() - AUSHANG.gepflegtUm < 20000) return;
+  AUSHANG.gepflegt = schluessel; AUSHANG.gepflegtUm = Date.now();
+  L.Aushang.setzen(id, e).catch(() => { AUSHANG.gepflegt = ""; });
+}
+function aushangAbnehmen() {
+  if (LV.raum && L.verfuegbar() && !LV.n && lobbyLeiter()) { L.Aushang.entfernen(LV.raum.id).catch(() => {}); AUSHANG.gepflegt = "weg:" + LV.raum.id; }
+}
 /* Angebot der Proberunde: nur bei Neuen, die noch nichts gespielt und das Angebot nicht weggeklickt haben. */
 function probeAngebot() {
   const alt = $("probe-angebot"), neu = !lesen("k259-staemmeguessr-probe") && !Object.keys(lesen("k259-staemmeguessr-best") || {}).length;
@@ -1608,6 +1726,7 @@ function weltBedienen() {
   $("zoom-0").addEventListener("click", () => { WELT.flug = null; WELT.z = 1; weltKlemmen(); weltZeichnen(); });
 }
 function groesse() {
+  if (typeof namenBald === "function") setTimeout(namenBald, 0);       // Größen ändern sich, Namen neu einpassen
   if ($("spiel").hidden) return;
   /* Das Spielfeld ist das größte Bild (Review E2): Die Karten werden so groß, wie Breite und Höhe es zulassen, die Legende
      steht als schmale Spalte neben dem Ausschnitt. Gemessen wird, wo der Rahmen wirklich beginnt. */
@@ -2193,6 +2312,7 @@ function lobbyLeiter() {
   return lobbyIds(d).find(lobbyLebt) === LV.ich;
 }
 function liveSchliessen(bleiben) {
+  if (!bleiben) aushangAbnehmen();                                  // wer als Leitung vor dem Start geht, nimmt den Aushang ab
   if (LV.herz) clearInterval(LV.herz);
   if (LV.wache) clearInterval(LV.wache);
   if (LV.raum) {
@@ -2256,7 +2376,7 @@ async function lobbyGast(id, sofort) {
 function lobbyStarten(raum, ich) {
   LV.raum = raum; LV.ich = ich; LV.n = 0; LV.aufgeloest = 0; LV.tabelle = null; LV.zuletzt = {}; LV.gesehen = {};
   raum.bei(lobbyStand);
-  LV.herz = setInterval(() => { raum.ergaenzen("spieler/" + ich, {seen: Date.now()}).catch(() => {}); }, 20000);
+  LV.herz = setInterval(() => { raum.ergaenzen("spieler/" + ich, {seen: Date.now()}).catch(() => {}); aushangPflegen(raum.daten); }, 20000);
   LV.wache = setInterval(lobbyWache, 1000);
   zeige("lobby");
   lobbyStand(raum.daten);
@@ -2359,7 +2479,16 @@ function lobbyZeichnen(d) {
   const p = el("section", "panel kr-lobby"), b = el("div", "body"), meld = el("span", "kr-meldung"), n = lobbyIds(d).length;
   const link = location.origin + location.pathname + "#lobby=" + LV.raum.id;
   b.classList.add("tafelsaal");
-  b.append(lobbyKopf("Wartesaal · " + n + " von " + K.LOBBY_MAX + " Spielern", d), tafelrunde(d, LV.ich, LV.raum.id));
+  const kopf = lobbyKopf("Wartesaal · " + n + " von " + K.LOBBY_MAX + " Spielern", d), offen = d.o !== false;
+  if (lobbyLeiter()) {                                                // öffentlich ab Werk (Dennis 20.12.2026 19:07), jederzeit umschaltbar
+    const sch = el("button", "sg-schalter" + (offen ? " an" : "")), raum = LV.raum;
+    sch.type = "button"; sch.setAttribute("aria-pressed", String(offen));
+    sch.title = offen ? "Die Lobby steht im Aushang auf der Startseite, jeder kann beitreten" : "Nur wer den Link hat, kann beitreten";
+    sch.append(el("i"), el("span", null, "Öffentlich zeigen"));
+    sch.addEventListener("click", () => { sch.disabled = true; raum.ergaenzen("", {o: !offen}).catch(() => { sch.disabled = false; }); });
+    kopf.appendChild(sch);
+  } else kopf.appendChild(el("span", "sg-oeffentlich", offen ? "Öffentlich" : "Nur per Link"));
+  b.append(kopf, tafelrunde(d, LV.ich, LV.raum.id));
   /* Einladung als versiegelte Rolle mit Kopierknopf (Review I4) */
   const z = el("div", "kr-einladung"), siegel = el("span", "siegel"), text = el("div", "text");
   siegel.appendChild(zeichen("kette"));
@@ -2382,6 +2511,7 @@ function lobbyStand(d) {
   if (S.phase === "ende") { revancheKnopf(d); return; }             // nach dem Spiel hört der Raum nur noch auf eine Revanche
   if (!d) { liveFehler("Diese Lobby wurde geschlossen."); return; }
   lobbyIds(d).forEach(k => { const s = d.spieler[k].seen; if (LV.gesehen[k] !== s) { LV.gesehen[k] = s; LV.zuletzt[k] = Date.now(); } });
+  aushangPflegen(d);
   if (!d.runde) { if (S.phase !== "ende") lobbyZeichnen(d); return; }
   const n = d.runde.n;
   if (n > LV.n) {                                                   // neue Runde
@@ -2449,10 +2579,10 @@ function ranglisteZeichnen(d) {
              el("span", "dist", dist), el("span", "plus", "+" + K.zahl(z.letzte)), bal, el("b", "summe", K.zahl(z.summe)));
     b.appendChild(r);
   });
-  const kopfz = el("div", "kr-rangkopf"), aus = knopf("Ausschnitt zeigen", "kr-messing klein", () => {
+  const kopfz = el("div", "kr-rangkopf"), aus = mitKurz(knopf("Ausschnitt zeigen", "kr-messing klein", () => {
     box.hidden = true;
     if (!$("aktion-aus").querySelector(".kr-zurueck")) $("aktion-aus").prepend(knopfMit("leute", "Rangliste zeigen", "kr-gross kr-zurueck", () => { box.hidden = false; $("aktion-aus").querySelector(".kr-zurueck").remove(); }));
-  });
+  }), "Ausschnitt");
   kopfz.append(band("Nach Runde " + n + " von " + K.LOBBY_RUNDEN), aus);   // Band statt flacher Kopfzeile (Review I1, X2)
   b.style.gridTemplateRows = "repeat(" + LV.tabelle.length + ", minmax(0, min(46px, " + (100 / LV.tabelle.length).toFixed(3) + "%)))";
   b.classList.toggle("eng", LV.tabelle.length > 10);
@@ -2585,7 +2715,7 @@ Promise.all([loadData("villages", ladeMelden("villages")), loadData("players", l
     if (l) einladungZeigen(l);
     zeige("start"); startAktualisieren();
     window.addEventListener("resize", groesse);
-    window.addEventListener("pagehide", () => { if (LV.raum && LV.ich && !LV.n) LV.raum.loeschen("spieler/" + LV.ich); });
+    window.addEventListener("pagehide", () => { if (LV.raum && LV.ich && !LV.n) { aushangAbnehmen(); LV.raum.loeschen("spieler/" + LV.ich); } });
     document.addEventListener("keydown", ev => {
       if (G && S.phase === "runde" && G.modus === "wer" && /^[1-4]$/.test(ev.key) && !/^(INPUT|SELECT|TEXTAREA)$/.test(ev.target.tagName) && !document.querySelector("dialog[open]")) {
         werAntwort(S.wer.optionen[+ev.key - 1]); return;                 // Tasten 1 bis 4 wählen ein Namensschild

@@ -62,7 +62,7 @@ select,input[type="text"]{font:inherit; font-size:13px; padding:4px 8px; color:v
 .sg-los input[type="text"]{width:190px; font-size:14px; padding:10px 12px}
 button.tw.sg-spielen{position:relative; will-change:transform; font:700 19px/1 var(--titel); letter-spacing:.05em; color:#fff3e2; padding:16px 30px 16px 26px; border:1px solid #4a0d06; border-radius:6px; white-space:nowrap;
   background:linear-gradient(#d24a33,#9c2415 58%,#7d180c); box-shadow:inset 0 1px 0 rgba(255,255,255,.35), inset 0 -3px 0 rgba(0,0,0,.25), 0 5px 0 #4a0d06, 0 12px 18px rgba(0,0,0,.5); transition:transform .08s, box-shadow .08s}
-button.tw.sg-spielen:hover:not(:disabled){background:linear-gradient(#e2553d,#aa2a19 58%,#8a1c0f)}
+button.tw.sg-spielen:hover:not(:disabled){filter:brightness(1.07)}
 button.tw.sg-spielen:active:not(:disabled){transform:translateY(4px); box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 1px 0 #4a0d06, 0 4px 8px rgba(0,0,0,.5)}
 button.tw.sg-spielen .kr-zeichen{width:1.05em; height:1.05em; margin-right:.5em}
 .sg-best{margin:16px 0 0; min-height:1.5em; font:13.5px/1.5 var(--serif); color:var(--kr-titel-2)}
@@ -349,7 +349,7 @@ body::before{content:""; position:fixed; inset:0; z-index:0; pointer-events:none
 .kr-ergebnis b,.kr-rangzeile h3,.kr-siegel b,.kr-lobbykopf b,.kr-rz .pkt,.kr-rang .summe,.kr-rang .wer,.kr-mitspieler b,.kr-treppchen .wer b,.kr-treppchen .sockel,.kr-blende,.kr-uhr b{font-family:var(--titel)}
 button.tw.kr-haupt{font:700 14px/1 var(--titel); letter-spacing:.05em; padding:11px 22px; color:#fff3e2; border-color:#4a0d06; background:linear-gradient(#d24a33,#9c2415 58%,#7d180c);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 3px 0 #4a0d06, 0 7px 10px rgba(0,0,0,.35)}
-button.tw.kr-haupt:hover:not(:disabled){background:linear-gradient(#e2553d,#aa2a19 58%,#8a1c0f); filter:none}
+button.tw.kr-haupt:hover:not(:disabled){filter:none}
 button.tw.kr-haupt:active:not(:disabled){transform:translateY(2px); box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 1px 0 #4a0d06}
 /* Rundenbeginn: Der Ausschnitt wird wie ein Kartenblatt aufgelegt */
 .kr-buehne{perspective:1600px}
@@ -551,7 +551,7 @@ button.tw.kr-haupt:active:not(:disabled){transform:translateY(2px); box-shadow:i
 button.tw.sg-aendern{display:flex; width:100%; align-items:center; justify-content:center; gap:8px; padding:9px 12px; font:700 14px/1 var(--titel); letter-spacing:.06em; color:#f6e3b0;
   border:1px solid #2a1405; border-radius:6px; background:linear-gradient(#8f5624,#6e3d14 55%,#56300e); will-change:transform;
   box-shadow:inset 0 1px 0 rgba(255,220,160,.3), inset 0 -2px 0 rgba(0,0,0,.25), 0 3px 0 #2a1405, 0 6px 10px rgba(0,0,0,.35); transition:transform .12s ease-out}
-button.tw.sg-aendern:hover:not(:disabled){background:linear-gradient(#a3652c,#7e4818 55%,#61360f); color:#fff2cf}
+button.tw.sg-aendern:hover:not(:disabled){color:#fff2cf}
 button.tw.sg-aendern:active:not(:disabled){transform:translateY(3px); box-shadow:inset 0 1px 0 rgba(255,220,160,.3), 0 0 0 #2a1405, 0 2px 4px rgba(0,0,0,.35)}
 button.tw.sg-aendern svg{width:17px; height:17px}
 @media (max-height:760px){ .sg-regelkarte{padding:7px 10px 9px} .sg-regelkarte h3{margin-bottom:3px} .sg-regelkarte li{padding:1px 2px} .sg-regelkarte li svg{width:22px; height:22px} .sg-regelkarte ul{margin-bottom:7px} button.tw.sg-aendern{padding:7px 10px} }
@@ -593,7 +593,7 @@ button.tw.sg-aendern svg{width:17px; height:17px}
 .kr-uhr .bahn{fill:#3a1f08; stroke:#1e1105} .kr-uhr .ring{stroke:#f0d97a} .kr-uhr b{color:#fff3d8} .kr-uhr.knapp b{color:#ffb3a3}
 .kr-kopf button.tw{padding:7px 14px; font:700 12.5px/1 var(--titel); letter-spacing:.05em; color:#3a2508; border:1px solid #2a1405; border-radius:5px;
   background:linear-gradient(#f6e3b0,#d9bd7c); box-shadow:inset 0 1px 0 rgba(255,255,255,.5), 0 2px 0 #2a1405}
-.kr-kopf button.tw:hover:not(:disabled){background:linear-gradient(#fff1cc,#e6cd92)}
+.kr-kopf button.tw:hover:not(:disabled){filter:brightness(1.07)}
 
 /* Tafeln: Pergamentblatt mit zweitem Blatt darunter, Messingecken, Wachssiegel */
 .kr-buehne{gap:0 26px; padding:6px 4px 0}
@@ -620,7 +620,7 @@ button.tw.sg-aendern svg{width:17px; height:17px}
 .kr-tafel>h2 .right button.tw{min-width:30px; height:28px; padding:0 9px; font:700 15px/1 var(--titel); letter-spacing:0; color:#3a2508; border:1px solid #5a3d0c; border-radius:14px;
   background:radial-gradient(circle at 35% 30%,#fbe9b0,#d6ad4a 60%,#a77a20); box-shadow:inset 0 1px 0 rgba(255,255,255,.55), 0 2px 0 #5a3d0c, 0 3px 5px rgba(0,0,0,.25); transition:transform .12s ease-out}
 .kr-tafel>h2 .right button.tw#zoom-0{font-size:12.5px; letter-spacing:.05em; padding:0 12px}
-.kr-tafel>h2 .right button.tw:hover:not(:disabled){background:radial-gradient(circle at 35% 30%,#fff3cc,#e3bd5c 60%,#b38626)}
+.kr-tafel>h2 .right button.tw:hover:not(:disabled){filter:brightness(1.07)}
 .kr-tafel>h2 .right button.tw:active:not(:disabled){transform:translateY(2px); box-shadow:inset 0 1px 0 rgba(255,255,255,.55), 0 0 0 #5a3d0c}
 .kr-tafel>.kr-aktion{padding:6px 18px 8px 20px}
 .kr-aktion .kr-hinweis{display:flex; align-items:center; gap:9px; font:italic 13.5px/1.4 var(--serif); color:#5c4415}
@@ -664,7 +664,7 @@ button.tw.sg-aendern svg{width:17px; height:17px}
 /* Antworten bei „Wer wohnt hier?“ als Namensschilder */
 .kr-antworten button.tw{font-weight:700; color:#2b1d06; border:1px solid #8a6a2e; border-radius:6px; background:linear-gradient(#f8ecc8,#e6d09a);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.5), 0 2px 0 #8a6a2e; transition:transform .15s ease-out}
-.kr-antworten button.tw:hover:not(:disabled){background:linear-gradient(#fff6d6,#f0dca8); transform:translateY(-2px)}
+.kr-antworten button.tw:hover:not(:disabled){transform:translateY(-2px)}
 /* Kompass in der Ecke der Weltkarte, die Nadel folgt der Maus */
 .kr-kompass{position:absolute; left:8px; bottom:8px; z-index:2; width:clamp(40px,calc(var(--kr-seite,420px) * .13),62px); height:clamp(40px,calc(var(--kr-seite,420px) * .13),62px); pointer-events:none; border-radius:50%; box-shadow:0 4px 8px rgba(0,0,0,.45)}
 .kr-kompass svg{display:block; width:100%; height:100%}
@@ -699,7 +699,7 @@ button.tw.kr-gross{color:#f6e3b0; border:1px solid #2a1405; background:linear-gr
 button.tw.kr-messing{color:#3a2508; border:1px solid #6b4a08; background:linear-gradient(#f7e08a,#dcad34 55%,#b8892a);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.6), inset 0 -3px 0 rgba(0,0,0,.14), 0 4px 0 #6b4a08, 0 8px 14px rgba(0,0,0,.34)}
 button.tw.kr-haupt:hover:not(:disabled),button.tw.kr-gross:hover:not(:disabled),button.tw.kr-messing:hover:not(:disabled){transform:translateY(-2px); filter:brightness(1.08)}
-button.tw.kr-haupt:hover:not(:disabled){background:linear-gradient(#e65d44,#b3301f 55%,#8e1d0f)}
+button.tw.kr-haupt:hover:not(:disabled){filter:brightness(1.07)}
 button.tw.kr-haupt:active:not(:disabled),button.tw.kr-gross:active:not(:disabled),button.tw.kr-messing:active:not(:disabled){transform:translateY(4px); transition-duration:.05s;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.3), inset 0 2px 6px rgba(0,0,0,.25), 0 0 0 transparent, 0 2px 4px rgba(0,0,0,.3)}
 button.tw.kr-haupt::before,button.tw.kr-gross::before,button.tw.kr-messing::before{content:""; position:absolute; top:0; bottom:0; left:-45%; width:32%; transform:skewX(-20deg); pointer-events:none;
@@ -783,10 +783,10 @@ button.tw.kr-haupt:hover:not(:disabled)::before,button.tw.kr-gross:hover:not(:di
    Links: Reiter, Auswahl, Treppchen, eigener Platz oder Vergleich. Rechts: die Liste, geblättert statt gescrollt. */
 .sg-leistenknopf{display:inline-flex; align-items:center; gap:7px; font:700 13px/1 var(--titel); letter-spacing:.05em; padding:8px 14px; border-radius:6px; color:#f6e3b0;
   border:1px solid #1e1105; background:linear-gradient(#8f5624,#6e3d14 55%,#56300e); box-shadow:inset 0 1px 0 rgba(255,220,160,.3), 0 2px 0 #1e1105; transition:transform .12s ease-out}
-.sg-leistenknopf:hover{background:linear-gradient(#a3652c,#7e4818 55%,#61360f); transform:translateY(-1px)}
+.sg-leistenknopf:hover{transform:translateY(-1px)}
 .sg-leistenknopf svg{width:17px; height:17px}
 .sg-leistenknopf.messing{margin-left:auto; color:#3a2508; border-color:#6b4a08; background:linear-gradient(#f7e08a,#dcad34 55%,#b8892a); box-shadow:inset 0 1px 0 rgba(255,255,255,.55), 0 2px 0 #6b4a08}
-.sg-leistenknopf.messing:hover{background:linear-gradient(#fbe9a6,#e6bc4a 55%,#c4952f)}
+.sg-leistenknopf.messing:hover{filter:brightness(1.07)}
 .sg-leistenknopf.messing+.sg-leistenknopf{margin-left:8px}
 #halle:not([hidden]){display:flex; flex-direction:column; max-width:1320px; width:100%; margin:0 auto}
 .sg-halle.panel{flex:1 1 auto; min-height:0; display:grid; grid-template-columns:minmax(330px,400px) minmax(0,1fr); gap:0 26px; padding:40px 28px 24px}
@@ -831,7 +831,7 @@ button.tw.kr-haupt:hover:not(:disabled)::before,button.tw.kr-gross:hover:not(:di
   border:1px solid rgba(138,106,46,.45); border-radius:7px; background:linear-gradient(#fbf1d4,#efdfb4); box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 2px 0 rgba(138,106,46,.35);
   animation:kr-hoch .4s both; white-space:nowrap; cursor:pointer; transition:transform .15s ease-out}
 .sg-rz:disabled{cursor:default; opacity:1}
-.sg-rz:not(:disabled):hover{transform:translateX(4px); background:linear-gradient(#fff6dc,#f3e4bc)}
+.sg-rz:not(:disabled):hover{transform:translateX(4px); }
 .sg-rz.ich{border-color:#b8892a; background:linear-gradient(#fff6d6,#f3dc9c); box-shadow:inset 0 0 0 1px #e0b021, 0 2px 0 #b8892a}
 .sg-rz.gewaehlt{box-shadow:inset 0 0 0 2px #c8402c, 0 2px 0 #7d180c}
 .sg-rz.angeheftet{margin-top:auto; animation:none; cursor:default; position:relative}
@@ -1037,7 +1037,7 @@ body[data-ansicht="lobby"] .sg-leistenknopf{visibility:hidden}
 button.tw.sg-pfeilknopf{display:grid; place-items:center; width:38px; height:38px; padding:0 0 2px; border-radius:50%; font:700 24px/1 Georgia,serif; color:#3a2508; cursor:pointer;
   border:1px solid #5a3d0c; background:radial-gradient(circle at 35% 30%,#fff0bf,#dcb04a 60%,#a97c22);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 3px 0 #5a3d0c, 0 5px 8px rgba(0,0,0,.25); transition:transform .12s ease-out}
-button.tw.sg-pfeilknopf:hover:not(:disabled){transform:translateY(-1px); background:radial-gradient(circle at 35% 30%,#fff6d6,#e8c466 60%,#b8892a)}
+button.tw.sg-pfeilknopf:hover:not(:disabled){transform:translateY(-1px); }
 button.tw.sg-pfeilknopf:active:not(:disabled){transform:translateY(2px); box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 1px 0 #5a3d0c}
 button.tw.sg-pfeilknopf:disabled{visibility:hidden}
 
@@ -1077,7 +1077,7 @@ body[data-ansicht="spiel"] main.kr{max-width:none}
 .kr-zoom button.tw{display:grid; place-items:center; width:34px; height:34px; padding:0 0 1px; border-radius:50%; cursor:pointer; font:700 21px/1 Georgia,serif; color:#3a2508;
   border:1px solid #5a3d0c; background:radial-gradient(circle at 35% 30%,#fff0bf,#dcb04a 60%,#a97c22);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 2px 0 #5a3d0c, 0 4px 8px rgba(0,0,0,.35); transition:transform .12s ease-out}
-.kr-zoom button.tw:hover{transform:translateY(-1px); background:radial-gradient(circle at 35% 30%,#fff6d6,#e8c466 60%,#b8892a)}
+.kr-zoom button.tw:hover{transform:translateY(-1px); }
 .kr-zoom button.tw:active{transform:translateY(2px); box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 0 0 #5a3d0c}
 .kr-zoom svg{width:17px; height:17px}
 /* E3: eine Uhr. Die Sekunden glühen am brennenden Ende der Lunte */
@@ -1134,7 +1134,7 @@ button.kr-namensschild{grid-template-columns:auto auto minmax(0,1fr); gap:14px; 
   box-shadow:inset 0 1px 0 rgba(255,255,255,.65), 0 3px 0 #8a6a2e, 0 6px 12px rgba(0,0,0,.16); transition:transform .15s ease-out, background .15s;
   animation:kr-schild-ein .45s cubic-bezier(.2,.9,.3,1.2) both}
 @keyframes kr-schild-ein{0%{opacity:0; transform:translateX(26px)} 100%{opacity:1; transform:none}}
-button.kr-namensschild:hover{transform:translateY(-2px) rotate(-.35deg); background:linear-gradient(#fff7e0,#f2e0b2)}
+button.kr-namensschild:hover{transform:translateY(-2px) rotate(-.35deg); }
 button.kr-namensschild:active{transform:translateY(2px); box-shadow:inset 0 1px 0 rgba(255,255,255,.65), 0 1px 0 #8a6a2e}
 .kr-namensschild .taste{display:grid; place-items:center; width:26px; height:26px; border-radius:5px; border:1px solid #8a6a2e; background:#f4e4bc; box-shadow:0 2px 0 #8a6a2e;
   font:700 13px/1 Verdana,Geneva,sans-serif; color:#5c4415}
@@ -1251,7 +1251,7 @@ button.tw.sg-aendern{padding:7px 10px; font-size:13px}
 .sg-spielerwappen{display:flex; align-items:center; gap:9px; margin-left:auto; padding:3px 14px 3px 6px; cursor:pointer; font:inherit; color:#f6e3b0; text-align:left;
   border:1px solid rgba(240,217,122,.3); border-radius:8px; background:linear-gradient(rgba(255,220,160,.08),rgba(0,0,0,.15)); transition:background .15s}
 .sg-spielerwappen[hidden]{display:none}
-.sg-spielerwappen:hover{background:linear-gradient(rgba(255,220,160,.16),rgba(0,0,0,.1))}
+.sg-spielerwappen:hover{filter:brightness(1.07)}
 .sg-spielerwappen .kr-schild{width:26px; height:29px}
 .sg-spielerwappen .txt{display:grid; gap:2px}
 .sg-spielerwappen b{font:700 14px/1.1 var(--titel); letter-spacing:.03em; color:var(--gold-hell); white-space:nowrap; max-width:180px; overflow:hidden; text-overflow:ellipsis}
@@ -1260,7 +1260,7 @@ button.tw.sg-aendern{padding:7px 10px; font-size:13px}
 .sg-spielerwappen:not([hidden])~.sg-leistenknopf.messing{margin-left:8px}
 /* B7: Rangliste als dunkle Plakette, sie leuchtet nur, wenn es etwas Neues gibt */
 .sg-leistenknopf.messing{color:#f0d97a; border-color:#1e1105; background:linear-gradient(#5e3a14,#3f2408); box-shadow:inset 0 1px 0 rgba(240,217,122,.3), inset 0 0 0 1px rgba(240,217,122,.18), 0 2px 0 #1e1105}
-.sg-leistenknopf.messing:hover{background:linear-gradient(#6e4618,#4a2a0a)}
+.sg-leistenknopf.messing:hover{filter:brightness(1.07)}
 .sg-leistenknopf.messing.neu{color:#3a2508; border-color:#6b4a08; background:linear-gradient(#f7e08a,#dcad34 55%,#b8892a); animation:sg-neu 1.8s ease-in-out infinite}
 @keyframes sg-neu{50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.55), 0 2px 0 #6b4a08, 0 0 16px 3px rgba(240,192,42,.6)}}
 /* B5: Medaille für den Bestwert auf der Spielkarte */
@@ -1342,7 +1342,7 @@ select{font:15px/1.3 var(--serif); color:#2b1d06; padding:7px 10px; border:1px s
 /* Knöpfe: Rot ist die Hauptsache, Messing für die Rangliste, „Zum Start“ leise (Review H1) */
 button.tw.kr-leise{padding:9px 14px; font:700 13px/1 var(--titel); letter-spacing:.05em; color:#5c3a0e; border:1px solid rgba(107,74,18,.55); border-radius:6px;
   background:linear-gradient(rgba(255,250,235,.7),rgba(230,208,154,.7)); box-shadow:0 2px 0 rgba(107,74,18,.45); transition:transform .12s ease-out}
-button.tw.kr-leise:hover{transform:translateY(-1px); background:linear-gradient(#fff7e0,#efdcae)}
+button.tw.kr-leise:hover{transform:translateY(-1px); }
 button.tw.kr-leise .kr-zeichen{width:15px; height:15px}
 button.tw.kr-messing.klein{padding:6px 12px; font-size:12.5px}
 /* H5: Die Urkunde füllt den Tisch */
@@ -1520,7 +1520,7 @@ button.tw.sg-spielen{--niet:radial-gradient(circle at .46em .46em,#fff0b0 0 1.7p
   border:2px solid #e3bb5c; border-radius:12px;
   background:var(--niet), radial-gradient(120% 80% at 50% 0%,rgba(255,200,160,.28),transparent 60%), linear-gradient(#d84e35,#a5281a 55%,#7f170b);
   box-shadow:var(--ring), 0 7px 0 #3d0a04, 0 15px 20px rgba(0,0,0,.5)}
-button.tw.sg-spielen:hover:not(:disabled){background:var(--niet), radial-gradient(120% 80% at 50% 0%,rgba(255,210,170,.32),transparent 60%), linear-gradient(#e65d44,#b3301f 55%,#8e1d0f)}
+button.tw.sg-spielen:hover:not(:disabled){filter:brightness(1.07)}
 button.tw.sg-spielen:active:not(:disabled){transform:translateY(5px); box-shadow:var(--ring), 0 2px 0 #3d0a04, 0 5px 9px rgba(0,0,0,.5)}
 button.tw.sg-spielen .kr-zeichen{width:2.15em; height:2.15em; padding:.46em; margin:0; border-radius:50%; color:#7a1408;
   background:radial-gradient(circle at 36% 30%,#fff3bd,#f0c64e 45%,#b8861c 82%,#8a6414);
@@ -1576,3 +1576,171 @@ button.tw.sg-spielen:disabled{filter:grayscale(.5)}
 /* Die Tafelrunde bekommt die Höhe, die im Fenster übrig ist; tafelEinpassen() verteilt die Schilder dann auf so viele Spalten, dass alle hineinpassen */
 .kr-lobby>.body.tafelsaal{grid-template-rows:auto minmax(0,1fr) auto auto}
 .kr-tafelliste.dicht{gap:4px 8px} .kr-tafelliste.dicht .platte{height:26px; padding:0 8px 0 10px; gap:7px} .kr-tafelliste.dicht .platte .kr-schild{width:18px; height:20px}
+
+/* ---------- Aushang der öffentlichen Lobbys (Dennis 20.12.2026 18:54, 1a) ---------- */
+.sg-spielkarte .fuss>span.offen{color:#2e6b1f; font-weight:700}
+.sg-aushangsiegel .siegel{color:#fbe0c8}
+.sg-aushangsiegel .siegel .kr-zeichen{width:24px; height:24px; margin:0}
+.sg-aushangsiegel.fertig .siegel{color:#5a1408}
+.sg-aushangsiegel:not(.fertig) .siegel{background:radial-gradient(circle at 38% 32%,#a8916a,#7a6440 55%,#4e3e22)}
+.sg-aushang{max-width:min(640px,94vw)}
+.sg-aushangliste{display:grid; gap:9px; max-height:min(52vh,430px); overflow:auto; margin:12px 0 4px; padding:2px 4px 4px 2px}
+.sg-aushangliste .zeile{display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:12px; padding:10px 12px; border:1px solid rgba(138,106,46,.55); border-radius:9px;
+  background:linear-gradient(#fbf1d4,#efdfb4); box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 2px 0 rgba(138,106,46,.35)}
+.sg-aushangliste .kr-schild{width:34px; height:37px}
+.sg-aushangliste .txt{display:grid; gap:3px; min-width:0}
+.sg-aushangliste .txt b{font:700 17px/1.2 var(--titel); letter-spacing:.03em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.sg-aushangliste .txt small{font:italic 13px/1.2 var(--serif); color:#5c4415}
+.sg-aushangliste .kr-chips{margin-top:3px} .sg-aushangliste .kr-chips .chip{font-size:11.5px; padding:2px 9px 2px 3px} .sg-aushangliste .kr-chips .chip svg{width:20px; height:20px}
+.sg-aushangliste .leer{margin:6px 0; padding:16px; border:1.5px dashed rgba(138,106,46,.6); border-radius:9px; font:italic 15px/1.5 var(--serif); color:#5c4415; text-align:center}
+.sg-aushang .kr-knoepfe{display:flex; gap:12px; justify-content:flex-end; margin-top:14px}
+/* Schalter „Öffentlich zeigen“ im Wartesaal */
+.kr-lobbykopf>div{flex:1 1 auto; min-width:0}
+.sg-schalter{flex:none; display:inline-flex; align-items:center; gap:9px; padding:7px 14px 7px 8px; border:1px solid #6b4a12; border-radius:20px; cursor:pointer; white-space:nowrap;
+  font:700 13px/1 var(--titel); letter-spacing:.04em; color:#3a2508; background:linear-gradient(#f3e2b6,#dcc48c); box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 2px 0 #6b4a12}
+.sg-schalter i{position:relative; width:38px; height:20px; border-radius:10px; background:#9a8a6a; box-shadow:inset 0 2px 4px rgba(0,0,0,.35); transition:background .2s}
+.sg-schalter i::after{content:""; position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:radial-gradient(circle at 38% 32%,#fff,#e8dcc0); box-shadow:0 1px 2px rgba(0,0,0,.45); transition:left .2s}
+.sg-schalter.an i{background:linear-gradient(#3f8a2a,#2e6b1f)} .sg-schalter.an i::after{left:20px}
+.sg-schalter:disabled{opacity:.7; cursor:wait}
+.sg-oeffentlich{flex:none; padding:5px 12px; border-radius:14px; font:700 12px/1 var(--titel); letter-spacing:.05em; color:#3a2508; background:linear-gradient(#f3e2b6,#dcc48c); border:1px solid rgba(107,74,18,.6); white-space:nowrap}
+/* Aushang als Anschlagbrett rechts auf dem Start (Dennis 20.12.2026 19:19) */
+.sg-tisch.aushang .sg-pergament,.sg-tisch.aushang .sg-rose{display:none}
+.sg-brett{position:absolute; inset:2% 1% 3% 2%; display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:12px; padding:16px 18px 18px; border-radius:8px; transform:rotate(-1deg);
+  border:10px solid transparent; border-image:linear-gradient(135deg,#7a4a1c,#4a2a0c 40%,#6e4018 70%,#3e2208) 1;
+  background:repeating-linear-gradient(90deg,rgba(0,0,0,0) 0 82px,rgba(30,12,0,.35) 82px 84px), repeating-linear-gradient(178deg,transparent 0 7px,rgba(255,220,160,.05) 7px 9px), linear-gradient(#9a6630,#7d4e22 60%,#6a3f19);
+  box-shadow:inset 0 0 26px rgba(0,0,0,.45), 0 18px 30px rgba(0,0,0,.55); animation:kr-hoch .5s both}
+.sg-brett[hidden]{display:none}
+.sg-brettkopf{justify-self:center; display:grid; justify-items:center; gap:2px; padding:7px 26px 8px; border-radius:6px; text-align:center;
+  background:linear-gradient(#f6e7bf,#dcc28a); border:1px solid #5a3a08; box-shadow:0 3px 0 #3e2208, 0 6px 10px rgba(0,0,0,.4), inset 0 0 0 3px rgba(255,255,255,.3)}
+.sg-brettkopf b{font:700 21px/1 var(--titel); letter-spacing:.12em; text-transform:uppercase; color:#7a1408}
+.sg-brettkopf span{font:italic 13.5px/1.2 var(--serif); color:#4e3a12; white-space:nowrap}
+.sg-zettel{position:relative; display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); grid-auto-rows:min-content; gap:16px 14px; align-content:start; overflow:hidden; padding:6px 4px 4px}
+.zettel{position:relative; display:grid; gap:8px; padding:16px 12px 11px; border-radius:3px; transform:rotate(var(--dreh,0deg)); color:#2b1d06;
+  background:radial-gradient(120% 90% at 30% 0%,rgba(255,255,255,.55),transparent 60%), linear-gradient(#f8ecc9,#ead6a4); box-shadow:0 6px 10px rgba(0,0,0,.42), inset 0 0 0 1px rgba(138,106,46,.35);
+  animation:kr-hoch .45s both}
+.zettel[hidden]{display:none}
+.zettel::before{content:""; position:absolute; top:5px; left:50%; width:11px; height:11px; margin-left:-5.5px; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#f3f0ea,#8d857b 55%,#3a332e); box-shadow:0 2px 2px rgba(0,0,0,.5)}
+.zettel .zkopf{display:flex; align-items:center; gap:10px; min-width:0}
+.zettel .kr-schild{width:30px; height:33px}
+.zettel .txt{display:grid; gap:2px; min-width:0}
+.zettel .txt b{font:700 15.5px/1.15 var(--titel); letter-spacing:.03em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.zettel .txt small{font:italic 12.5px/1.2 var(--serif); color:#5c4415}
+.zettel .zfuss{display:flex; align-items:center; justify-content:space-between; gap:8px}
+.zettel .bildchen{display:flex; gap:3px}
+.zettel .bildchen span{display:grid; width:26px; height:26px}
+.zettel .bildchen svg{width:100%; height:100%}
+.zettel button.tw.kr-haupt{padding:7px 12px; font-size:12.5px; gap:6px}
+.zettel.leer{grid-column:1 / -1; justify-self:center; width:min(100%,330px); margin-top:18px; justify-items:center; text-align:center; padding:22px 20px 18px}
+.zettel.leer svg{width:42px; height:42px}
+.zettel.leer b{font:700 17px/1.2 var(--titel)}
+.zettel.leer span{font:italic 14px/1.45 var(--serif); color:#5c4415}
+.sg-brettfuss{justify-self:center}
+.sg-brettfuss[hidden]{display:none}
+.sg-brettfuss button.tw.kr-messing{padding:8px 18px; font-size:13px}
+@media (prefers-reduced-motion:reduce){ .sg-brett,.zettel{animation:none} }
+/* Zettel als Liste untereinander: Wappen, Name mit Plätzen und Bildchen, Knopf */
+.sg-zettel{grid-template-columns:minmax(0,1fr); gap:12px; padding:6px 10px 4px}
+.zettel:not(.leer){grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:12px; padding:12px 14px 10px 12px}
+.zettel .txt b{font-size:16px}
+.zettel .unter{display:flex; align-items:center; gap:10px; min-width:0}
+.zettel .unter small{white-space:nowrap}
+.zettel .bildchen span{width:22px; height:22px}
+.zettel::before{left:50%}
+.zettel button.tw.kr-haupt{padding:9px 14px; font-size:13px}
+.zettel .unter{flex-wrap:wrap; row-gap:3px}
+.sg-zettel{container-type:inline-size}
+@container (max-width:380px){
+  .zettel:not(.leer){grid-template-columns:auto minmax(0,1fr); row-gap:6px}
+  .zettel:not(.leer) button.tw.kr-haupt{grid-column:2; justify-self:end; padding:7px 12px; font-size:12px}
+}
+
+/* ---------- Flüssige Hover-Effekte (Dennis 20.12.2026 19:24: „superflüssig und performant“) ----------
+   Gemessen: Das flackernde Kerzenlicht über der ganzen Seite und der Glanz im Titel ließen den Browser jedes Bild die ganze Seite neu
+   malen (Start im Testbrowser nur 38 statt 60 Bilder je Sekunde). Beide laufen jetzt nicht mehr dauernd. Glanzstreifen wandern per
+   transform statt per left. Hover verändert nur noch transform, filter und Schatten, mit einer gemeinsamen weichen Kurve. */
+:root{--sanft:cubic-bezier(.22,.8,.24,1)}
+body::before{animation:none}
+.sg-titel h1{animation:sg-glanz 2.8s ease-in-out .3s 1 both}
+@keyframes kr-glanz{0%{transform:translateX(0) skewX(-20deg)} 35%,100%{transform:translateX(600%) skewX(-20deg)}}
+@keyframes kr-glanzlauf{from{transform:translateX(0) skewX(-20deg)} to{transform:translateX(560%) skewX(-20deg)}}
+button.tw.sg-spielen,button.tw.kr-haupt,button.tw.kr-gross,button.tw.kr-messing,button.tw.sg-aendern,.kr-kopf button.tw,.kr-tafel>h2 .right button.tw,.kr-antworten button.tw,
+.sg-leistenknopf,.sg-rz,button.tw.sg-pfeilknopf,.kr-zoom button.tw,button.kr-namensschild,.sg-spielerwappen,button.tw.kr-leise,.sg-kachel,.sg-listenkarte,.sg-zeitknopf,
+.sg-tagsiegel,.sg-ton,.sg-schalter,.sg-zu,.sg-reiterleiste button{
+  transition:transform .2s var(--sanft), filter .2s var(--sanft), box-shadow .2s var(--sanft), background-color .2s var(--sanft), color .2s var(--sanft), opacity .2s var(--sanft)}
+.sg-spielkarte{transition:transform .26s var(--sanft), box-shadow .26s var(--sanft)}
+.sg-spielkarte:hover{box-shadow:inset 0 0 0 3px rgba(255,255,255,.3), 0 9px 0 #3f2607, 0 22px 24px rgba(0,0,0,.5)}
+button.tw.kr-haupt:active:not(:disabled),button.tw.kr-gross:active:not(:disabled),button.tw.kr-messing:active:not(:disabled),button.tw.sg-spielen:active:not(:disabled),.sg-kachel:active:not(:disabled){transition-duration:.06s}
+.sg-kachel:hover:not(:disabled){filter:brightness(1.04)}
+.sg-tagsiegel:hover,.sg-ton:hover,.sg-zeitknopf:hover,.sg-listenkarte:hover{filter:brightness(1.08)}
+.sg-schalter:hover:not(:disabled){filter:brightness(1.05); transform:translateY(-1px)}
+.sg-zu:hover{transform:scale(1.06)}
+/* Zettel als Knopf: Wappen, Name mit Plätzen und Bildchen, rechts ein Siegel mit Pfeil; der ganze Zettel tritt bei (Dennis 19:24) */
+button.zettel{font:inherit; text-align:left; cursor:pointer; border:0; width:100%;
+  transition:transform .2s var(--sanft), box-shadow .2s var(--sanft), filter .2s var(--sanft)}
+.zettel:not(.leer){grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:11px; padding:13px 12px 10px 11px}
+button.zettel:hover{transform:rotate(0) translateY(-3px) scale(1.015); box-shadow:0 10px 16px rgba(0,0,0,.45), inset 0 0 0 1px rgba(138,106,46,.45); filter:brightness(1.03)}
+button.zettel:active{transform:rotate(0) translateY(-1px); transition-duration:.06s}
+button.zettel:focus-visible{outline:3px solid #f0c64e; outline-offset:2px}
+.zettel .siegel{display:grid; place-items:center; width:36px; height:36px; border-radius:50%; color:#fbe0c8; flex:none;
+  background:radial-gradient(circle at 38% 32%,#d8503a,#a8291a 55%,#6e1309); box-shadow:inset 0 0 0 3px rgba(255,190,160,.25), 0 2px 4px rgba(0,0,0,.45); transition:transform .2s var(--sanft)}
+.zettel .siegel .kr-zeichen{width:18px; height:18px; margin:0}
+button.zettel:hover .siegel{transform:translateX(2px) scale(1.08)}
+.zettel .unter{display:flex; align-items:center; gap:8px; min-width:0; flex-wrap:nowrap}
+.zettel .unter small{flex:none; font:italic 12.5px/1.2 var(--serif); color:#5c4415}
+.zettel .bildchen{display:flex; gap:2px; flex:none}
+.zettel .bildchen span{width:21px; height:21px}
+@container (max-width:380px){ .zettel:not(.leer){grid-template-columns:auto minmax(0,1fr) auto; row-gap:0} }
+/* Lobby gewählt: Der Aushang steht als Brett zwischen Titelspalte und Karte, die Karte wird dafür kleiner (Dennis 20.12.2026 19:24) */
+.sg-brett.mitte{display:none}
+@media (min-width:1181px) and (min-height:540px){
+  body.lobbymodus .sg-buehne{grid-template-columns:clamp(560px,46%,600px) minmax(0,1fr) auto; gap:26px}
+  body.lobbymodus .sg-brett.mitte:not([hidden]){max-width:470px; justify-self:center; width:100%}
+  body.lobbymodus .sg-tisch{height:min(100cqh,26cqw)}
+  body.lobbymodus .sg-brett.mitte:not([hidden]){display:grid; position:relative; inset:auto; align-self:stretch; transform:rotate(-.6deg); min-height:0; margin:6px 0 10px}
+}
+@media (min-width:1181px) and (min-height:540px){
+  body.lobbymodus .sg-tisch{height:min(100cqh,24cqw)}
+  .sg-brett.mitte{padding:12px 12px 14px; border-width:8px; gap:10px}
+  .sg-brett.mitte .sg-zettel{padding:4px 2px 2px; gap:12px}
+  .sg-brett.mitte .zettel:not(.leer){padding:12px 10px 9px 9px; gap:9px}
+  .sg-brett.mitte .zettel .kr-schild{width:26px; height:29px}
+  .sg-brett.mitte .zettel .siegel{width:30px; height:30px}
+  .sg-brett.mitte .zettel .siegel .kr-zeichen{width:15px; height:15px}
+  .sg-brett.mitte .sg-brettkopf{padding:6px 18px 7px} .sg-brett.mitte .sg-brettkopf b{font-size:18px}
+}
+/* Settings-Karte (Dennis 20.12.2026 19:24: besser darstellen, nichts abschneiden): je Zeile ein Bildchen im Goldring,
+   darüber die Einstellung klein, darunter der Wert in voller Länge */
+.sg-regelkarte ul{gap:0; margin-bottom:9px}
+.sg-regelkarte li{grid-template-columns:28px minmax(0,1fr); grid-template-rows:auto auto; column-gap:9px; row-gap:0; padding:4px 2px 4px; border-bottom:1px solid rgba(125,81,15,.16)}
+.sg-regelkarte li svg{grid-row:1 / 3; width:28px; height:28px; border-radius:50%; background:radial-gradient(circle at 40% 35%,#fbf0d0,#ead29a); box-shadow:0 0 0 1.5px #b8892a, 0 1px 2px rgba(0,0,0,.25)}
+.sg-regelkarte li span{grid-column:2; font:700 10px/1.15 var(--titel); letter-spacing:.1em; text-transform:uppercase; color:#8a6a2e}
+.sg-regelkarte li b{grid-column:2; justify-self:start; font:700 13.5px/1.2 var(--serif); color:#2b1d06; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%}
+@media (min-width:900px) and (max-height:860px){ .sg-regelkarte li{padding:2px 2px 3px} .sg-regelkarte li svg{width:24px; height:24px} .sg-regelkarte li b{font-size:12.5px} .sg-regelkarte li span{font-size:9.5px} }
+@media (min-width:900px) and (max-height:700px){ .sg-regelkarte h3{display:none} .sg-regelkarte li{padding:1px 2px 2px} }
+@media (min-width:900px) and (max-height:860px){ .sg-regelkarte li{padding:1px 2px 2px} .sg-regelkarte li svg{width:22px; height:22px} .sg-regelkarte li b{line-height:1.15} .sg-regelkarte ul{margin-bottom:6px} .sg-regelkarte h3{margin-bottom:2px} }
+/* Hebt sich ein Element beim Darüberfahren, verlängert ein unsichtbarer Streifen seine Unterkante. Sonst verliert die Maus am Rand
+   den Hover, das Element sinkt zurück und springt wieder hoch (Zittern) */
+.greif{position:absolute; left:0; right:0; top:100%; height:0; pointer-events:auto}
+.sg-spielkarte:hover>.greif{height:12px} button.zettel:hover>.greif{height:6px}
+/* Zwischenrangliste der Lobby: mehr Platz für Namen, der Balken nimmt sich den Rest */
+.kr-rang{grid-template-columns:28px 26px 22px minmax(110px,1.8fr) minmax(70px,.8fr) 56px minmax(40px,1fr) 62px}
+/* Settings-Buch in niedrigen Fenstern: kleinere Bildchen, damit „Fertig“ und der Hinweis zur Tagesrunde immer sichtbar bleiben */
+@media (max-height:800px){
+  .sg-kachel svg{width:clamp(26px,4.6vh,48px); height:clamp(26px,4.6vh,48px)}
+  .sg-kachel{padding:4px 4px 4px}
+  .sg-seite{gap:min(10px,1.3vh)}
+  .sg-buchkopf::after{margin-top:6px}
+  .sg-fest{padding:5px 9px}
+}
+.sg-kachel span{font-size:12px}
+/* Mittlere Fenster bis 1180 px: in Listen weicht zuerst der Balken, damit Namen und Werte ganz lesbar bleiben (Prüfung 20.12.2026 19:50) */
+@media (max-width:1180px){
+  .kr-urkunde .kr-runden.ohnebalken .kr-rz{grid-template-columns:22px 28px minmax(0,1.3fr) minmax(0,1fr)}
+  .kr-urkunde .kr-runden.ohnebalken .kr-rz .pkt{display:none}
+  .kr-rang{grid-template-columns:28px 26px 22px minmax(0,1.8fr) minmax(64px,.8fr) 52px 58px}
+  .kr-rang .balken{display:none}
+  .kr-endliste .kr-rang{grid-template-columns:26px 22px minmax(0,1.2fr) minmax(0,1.5fr) 58px}
+}
+.kr-rangkopf button .kurz{display:none}
+@media (max-width:1180px){ .kr-rangkopf button .lang{display:none} .kr-rangkopf button .kurz{display:inline} }
