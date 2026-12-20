@@ -353,6 +353,7 @@ function spielBeginnen(startwert) {
   S.fenster = K.runden(G.startwert, W, {gebiet: G.gebiet, stamm: G.stamm, minEigene: G.modus === "wer" ? 3 : 0, minPunkte: G.minPunkte, stufe: G.modus === "wer" ? G.stufe : ""}, m.runden).filter(Boolean);
   if (!S.fenster.length) return;
   S.erg = []; S.r = 0;
+  $("spiel").classList.toggle("ohnezeit", !G.zeit);                // ohne Zeitlimit keine Lunte, die Karten werden größer
   zeige("spiel"); groesse(); rundeBeginnen();
 }
 function sichtArt() {
@@ -511,6 +512,19 @@ function legendenZeile(farbe, fett, neben, anzahl) {
   z.appendChild(el("em", null, anzahl));
   return z;
 }
+/* Die Legende hat eine feste Höhe, damit nichts gescrollt werden muss (Dennis 20.12.2026 05:32). Was nicht passt,
+   wird zu einer Zeile „und N weitere“ zusammengefasst. */
+function legendeKuerzen(box) {
+  if (!box.clientHeight || box.scrollHeight <= box.clientHeight + 1) return;
+  const zeilen = [...box.querySelectorAll(".kr-leg")];
+  let weg = 0;
+  while (zeilen.length > 1 && box.scrollHeight > box.clientHeight + 1) { zeilen.pop().remove(); weg++; }
+  if (!weg) return;
+  zeilen.pop().remove(); weg++;
+  const z = el("div", "kr-leg kr-mehr");
+  z.append(el("span", null, "und " + weg + (G.modus === "staemme" || sichtArt() === "staemme" ? " weitere Stämme" : " weitere Spieler")));
+  box.appendChild(z);
+}
 function legende() {
   const box = $("legende"), art = sichtArt(), v = S.sicht;
   box.replaceChildren();
@@ -527,6 +541,7 @@ function legende() {
     else if (art === "staemme") box.appendChild(legendenZeile(stammFarbe(d.stammId), d.tag || "Ohne Stamm", d.stamm, doerfer(n)));
     else box.appendChild(legendenZeile(spielerFarbe(d.p), d.spieler, d.tag ? "[" + d.tag + "]" : "", doerfer(n)));
   });
+  legendeKuerzen(box);
 }
 function stammLegende() {
   const box = $("stammlegende");
@@ -583,7 +598,8 @@ function aktionen() {
     });
     erg.append(el("b", e.p ? "gut" : "schlecht", e.p ? "Richtig." : e.wahl < 0 ? "Die Zeit ist um." : "Leider falsch."),
                "Hier wohnt " + W.spieler[e.ziel][1] + ". Das Gebiet liegt in " + K.kontinent(f.x0 + f.gr / 2, f.y0 + f.gr / 2) + ".");
-    w.append(box, erg);
+    a.appendChild(erg);
+    w.appendChild(box);
   } else {
     const kz = el("b", e.p >= e.max * 0.6 ? "gut" : e.p < e.max * 0.2 ? "schlecht" : null), zahl = el("span", "zaehler");
     kz.append(e.d == null ? "Kein Tipp: " : e.d === 0 ? "Volltreffer: " : (e.d < 1 ? "Knapp" : K.zahl(Math.round(e.d)) + (Math.round(e.d) === 1 ? " Feld" : " Felder")) + " daneben: ", zahl, " Punkte");
@@ -635,7 +651,7 @@ const HUETTEN = [
 ];
 /* Ein Haus von schräg vorn: Wand, Giebeldach, kleine Tür. */
 function huette(g, x, y, s, pal, lw, dach) {
-  const w = s, h = s * 0.5, d = s * 0.62;
+  const w = s, h = s * 0.34, d = s * 0.4;
   g.lineWidth = lw; g.strokeStyle = pal.umriss; g.lineJoin = "round";
   g.fillStyle = pal.wand; g.beginPath(); g.rect(x - w / 2, y - h, w, h); g.fill(); g.stroke();
   g.fillStyle = dach; g.beginPath(); g.moveTo(x - w * 0.64, y - h + lw * 0.3); g.lineTo(x - w * 0.22, y - h - d); g.lineTo(x + w * 0.22, y - h - d); g.lineTo(x + w * 0.64, y - h + lw * 0.3); g.closePath(); g.fill(); g.stroke();
@@ -643,13 +659,13 @@ function huette(g, x, y, s, pal, lw, dach) {
 }
 function wachturm(g, x, y, s, pal, lw, dach) {
   g.lineWidth = lw; g.strokeStyle = pal.umriss; g.lineJoin = "round";
-  g.fillStyle = pal.stein; g.beginPath(); g.rect(x - s * 0.5, y - s * 1.5, s, s * 1.5); g.fill(); g.stroke();
-  g.fillStyle = pal.stein2; g.fillRect(x + s * 0.08, y - s * 1.5 + lw / 2, s * 0.42 - lw / 2, s * 1.5 - lw);
-  g.fillStyle = dach; g.beginPath(); g.moveTo(x - s * 0.72, y - s * 1.45); g.lineTo(x, y - s * 2.45); g.lineTo(x + s * 0.72, y - s * 1.45); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = pal.stein; g.beginPath(); g.rect(x - s * 0.5, y - s * 0.95, s, s * 0.95); g.fill(); g.stroke();
+  g.fillStyle = pal.stein2; g.fillRect(x + s * 0.08, y - s * 0.95 + lw / 2, s * 0.42 - lw / 2, s * 0.95 - lw);
+  g.fillStyle = dach; g.beginPath(); g.moveTo(x - s * 0.7, y - s * 0.92); g.lineTo(x, y - s * 1.55); g.lineTo(x + s * 0.7, y - s * 0.92); g.closePath(); g.fill(); g.stroke();
 }
 /* Mauerform je Ausbaustufe (Dennis 20.12.2026 04:26: die Form ist das wichtigste Erkennungszeichen): rund bis Stufe 3, dann
    Sechseck, Siebeneck, Achteck, mit wachsender Zahl an Türmchen. Zuordnung der Stufen ist eine Annahme, bis Dennis sie bestätigt. */
-const MAUER_ECKEN = [0, 0, 0, 6, 7, 8], MAUER_TUERME = [0, 0, 0, 3, 7, 8];
+const MAUER_ECKEN = [0, 0, 0, 6, 7, 8], MAUER_TUERME = [0, 0, 0, 3, 7, 8], MITTE_Y = [-0.01, -0.0112, -0.01, 0.0125, 0.0238, 0.0112];
 function mauerEcken(mx, my, rx, ry, n) {
   const out = [];
   for (let k = 0; k < n; k++) { const a = Math.PI / 2 + Math.PI / n + 2 * Math.PI * k / n; out.push([mx + Math.cos(a) * rx, my + Math.sin(a) * ry]); }
@@ -662,8 +678,10 @@ function mauerPfad(g, mx, my, rx, ry, n) {
   g.closePath();
 }
 function dorfZeichnen(g, sx, sy, c, farbe, d, pal, stark) {
-  const st = dorfStufe(d.punkte), mx = sx + c * 0.53, my = sy + c * 0.6, lw = Math.max(1, c * 0.022), n = MAUER_ECKEN[st - 1];
-  const rx = c * [0.2, 0.26, 0.3, 0.34, 0.37, 0.39][st - 1], ry = rx * 0.62, hoch = c * [0, 0.02, 0.07, 0.085, 0.1, 0.115][st - 1];
+  /* Genau mittig im Feld (Dennis 20.12.2026 05:32): MITTE_Y gleicht je Stufe aus, dass Gebäude über die Mauer ragen; die Werte
+     sind an der tatsächlich gezeichneten Fläche ausgemessen (tools/dorfmitte, Abweichung unter 1 Prozent des Feldes). */
+  const st = dorfStufe(d.punkte), mx = sx + c * 0.5, my = sy + c * (0.5 + MITTE_Y[st - 1]), lw = Math.max(1, c * 0.022), n = MAUER_ECKEN[st - 1];
+  const rx = c * [0.2, 0.26, 0.3, 0.34, 0.37, 0.39][st - 1], ry = rx * 0.8, hoch = c * [0, 0.012, 0.04, 0.048, 0.056, 0.064][st - 1];
   const stein = st >= 4, wandf = stein ? pal.stein : pal.holz, wandd = stein ? pal.stein2 : pal.holz2;
   g.lineJoin = "round";
   if (d.bonus) {                                                    // Bonusdorf: heller Schein
@@ -697,8 +715,8 @@ function dorfZeichnen(g, sx, sy, c, farbe, d, pal, stark) {
     const s = hs * (st >= 5 ? 1.4 : 1.2), by = cy + hs * 0.35;
     huette(g, mx, by, s, pal, lw, pal.ziegel);
     if (st >= 5) {                                                  // Fahne in der Farbe des Besitzers
-      g.lineWidth = lw; g.strokeStyle = pal.umriss; g.beginPath(); g.moveTo(mx, by - s * 1.1); g.lineTo(mx, by - s * 1.75); g.stroke();
-      g.fillStyle = farbe; g.beginPath(); g.moveTo(mx, by - s * 1.75); g.lineTo(mx + s * 0.5, by - s * 1.58); g.lineTo(mx, by - s * 1.4); g.closePath(); g.fill(); g.stroke();
+      g.lineWidth = lw; g.strokeStyle = pal.umriss; g.beginPath(); g.moveTo(mx, by - s * 0.74); g.lineTo(mx, by - s * 1.22); g.stroke();
+      g.fillStyle = farbe; g.beginPath(); g.moveTo(mx, by - s * 1.22); g.lineTo(mx + s * 0.46, by - s * 1.07); g.lineTo(mx, by - s * 0.92); g.closePath(); g.fill(); g.stroke();
     }
   }});
   if (n) {
@@ -706,9 +724,10 @@ function dorfZeichnen(g, sx, sy, c, farbe, d, pal, stark) {
     ecken.forEach((p, k) => { if (k % jede === 0) bau.push({y: p[1] + (p[1] > my ? 2 : -c), f: () => wachturm(g, p[0], p[1] + ts * 0.2, ts, pal, lw, pal.ziegel)}); });
   }
   bau.sort((a, b) => a.y - b.y).forEach(b => b.f());
-  // Punkt des Besitzers oben links
-  g.fillStyle = farbe; g.strokeStyle = pal.umriss; g.lineWidth = Math.max(1, c * 0.03);
-  ell(g, sx + c * 0.14, sy + c * 0.16, c * 0.085, c * 0.085); g.fill(); g.stroke();
+  // Punkt des Besitzers oben links in der Ecke, außerhalb der Mitte
+  if (d.ohnePunkt) return;
+  g.fillStyle = farbe; g.strokeStyle = pal.umriss; g.lineWidth = Math.max(1, c * 0.028);
+  ell(g, sx + c * 0.1, sy + c * 0.1, c * 0.07, c * 0.07); g.fill(); g.stroke();
 }
 /* Schlichte Kachel in der Farbe des Besitzers, Bonusdorf mit Punkt in der Ecke. */
 function kachelZeichnen(g, sx, sy, c, farbe, d, pal, stark) {
@@ -1043,7 +1062,8 @@ function groesse() {
   /* So groß, dass Karte und eine kurze Legende ohne Scrollen ins Fenster passen: gemessen wird, wo der Rahmen wirklich beginnt
      (die Kopfleiste der Seite ist je nach Fensterbreite ein- bis dreizeilig). */
   const spalte = $("tafel-aus").clientWidth, oben = $("rahmen-welt").getBoundingClientRect().top + window.scrollY;
-  const seite = Math.max(300, Math.min(spalte - 36, window.innerHeight - oben - 96, 780));
+  const unten = $("legende").offsetHeight + 12 + 2 + 16;           // Legende, Rahmen, Kante der Tafel, Rand der Seite
+  const seite = Math.max(260, Math.min(spalte - 36, window.innerHeight - oben - unten, 780));
   $("buehne").style.setProperty("--kr-seite", seite + "px");
   [AUS, WELT].forEach(c => {
     c.dpr = Math.min(window.devicePixelRatio || 1, 2); c.css = seite; c.px = Math.round(seite * c.dpr);
@@ -1143,7 +1163,7 @@ function ende() {
                     wer ? {text: summe + " / " + n, unter: "richtig"} : {zahl: summe, unter: "Punkte"}, r.name,
                     wer ? "Du hast " + summe + " von " + n + " Spielern erkannt." : K.zahl(summe) + " von " + K.zahl(max) + " Punkten. " + einstText(e) + ".",
                     r.stufe, r.fehlt ? "Noch " + (wer ? r.fehlt + (r.fehlt === 1 ? " Treffer" : " Treffer") : K.zahl(r.fehlt) + " Punkte") + " bis zum Rang „" + r.naechster + "“." : "Höher geht es nicht.");
-  const block = el("div", "kr-rundenblock"), liste = el("div", "kr-runden");
+  const liste = el("div", "kr-runden" + (wer ? " zwei ohnebalken" : ""));
   S.erg.forEach((x, i) => {
     if (wer) {
       const ok = !!x.p, m = el("span", "kr-med " + (ok ? "ja" : "nein"));
@@ -1154,8 +1174,7 @@ function ende() {
                                     x.p / (x.max || K.MAX_PUNKTE), medaille(K.medaille(x.p, x.max || K.MAX_PUNKTE)), K.zahl(x.p)));
     }
   });
-  block.append(liste, miniKarte(S.erg));
-  b.appendChild(block);
+  b.append(liste, miniKarte(S.erg));
   if (neuBest) { const nb = el("div", "kr-neubest"); nb.append(zeichen("krone"), "Neuer Bestwert in " + MODI[G.modus].name); b.querySelector(".kr-urtext").appendChild(nb); }
   if ((neuBest || r.stufe >= 3) && !RUHIG) konfetti(b.parentNode);
   const kn = el("div", "kr-knoepfe"), meld = el("span", "kr-meldung");
@@ -1165,9 +1184,14 @@ function ende() {
             knopfMit("rolle", "Ergebnis kopieren", "kr-gross", () => kopieren(text, meld)));
   const link = location.origin + location.pathname + "#" + K.linkBauen(e);
   if (!S.tag) kn.append(knopfMit("kette", "Link zu dieser Runde kopieren", "kr-gross", () => kopieren(link, meld)), knopfMit("haus", "Zum Start", "kr-gross", zumStart));
+  if (!wer) kn.appendChild(knopfMit("leute", "Mit Freund vergleichen", "kr-gross", () => {
+    const dlg = $("vergleich"), zu = knopf("Schließen", "kr-haupt", () => dlg.close()), m = el("span", "kr-meldung");
+    dlg.replaceChildren(el("h2", null, "Mit einem Freund vergleichen"), hinweis("Spielt beide denselben Link, kopiert danach eure Ergebniscodes und tauscht sie aus."),
+                        vergleichBauen(e, pl, m), m, zu);
+    dlg.showModal();
+  }));
   kn.appendChild(meld);
   b.appendChild(kn);
-  if (!wer) b.appendChild(vergleichBauen(e, pl, meld));
   zeige("ende");
 }
 function vergleichBauen(e, pl, meld) {
@@ -1321,6 +1345,7 @@ function lobbyStand(d) {
     S.r = n - 1; S.fenster[S.r] = {x0: d.runde.x0, y0: d.runde.y0, gr: 10};
     LV.frist = Date.now() + G.zeit * 1000 + 6000;
     $("rangliste").hidden = true;
+    $("spiel").classList.remove("ohnezeit");
     zeige("spiel"); groesse(); rundeBeginnen();
     return;
   }
@@ -1375,7 +1400,14 @@ function ranglisteZeichnen(d) {
              el("span", "dist", dist), el("span", "plus", "+" + K.zahl(z.letzte)), bal, el("b", "summe", K.zahl(z.summe)));
     b.appendChild(r);
   });
-  box.replaceChildren(el("h2", null, "Rangliste nach Runde " + n + " von " + K.LOBBY_RUNDEN), b);
+  const kopfz = el("h2"), aus = knopf("Ausschnitt zeigen", "", () => {
+    box.hidden = true;
+    if (!$("aktion-aus").querySelector(".kr-zurueck")) $("aktion-aus").prepend(knopfMit("leute", "Rangliste zeigen", "kr-gross kr-zurueck", () => { box.hidden = false; $("aktion-aus").querySelector(".kr-zurueck").remove(); }));
+  });
+  kopfz.append(el("span", null, "Rangliste nach Runde " + n + " von " + K.LOBBY_RUNDEN), aus);
+  b.style.gridTemplateRows = "repeat(" + LV.tabelle.length + ", minmax(0, min(46px, " + (100 / LV.tabelle.length).toFixed(3) + "%)))";
+  b.classList.toggle("eng", LV.tabelle.length > 10);
+  box.replaceChildren(kopfz, b);
   box.hidden = false;
   if (!RUHIG && LV.merkRang) b.querySelectorAll(".kr-rang").forEach(z => {      // von der alten Stelle an die neue gleiten
     const alt = LV.merkRang[z.dataset.k];
@@ -1417,7 +1449,8 @@ function lobbyEnde() {
     tr.appendChild(s);
   });
   b.appendChild(tr);
-  const liste = el("div", "kr-runden kr-endliste"), beste = Math.max(1, tab[0] ? tab[0].summe : 1);
+  b.parentNode.classList.add("lobby");
+  const liste = el("div", "kr-runden kr-endliste" + (tab.length > 10 ? " eng" : "")), beste = Math.max(1, tab[0] ? tab[0].summe : 1);
   tab.forEach((z, i) => {
     const r = el("div", "kr-rang" + (z.k === LV.ich ? " ich" : "")), bal = el("span", "balken"), fu = el("i");
     r.style.animationDelay = (0.3 + i * 0.06) + "s";
@@ -1427,6 +1460,7 @@ function lobbyEnde() {
              el("span", "dist", z.runden.map(p => K.zahl(p)).join(" · ")), bal, el("b", "summe", K.zahl(z.summe)));
     liste.appendChild(r);
   });
+  liste.style.gridTemplateRows = "repeat(" + tab.length + ", minmax(0, min(44px, " + (100 / Math.max(1, tab.length)).toFixed(3) + "%)))";
   b.appendChild(liste);
   const kn = el("div", "kr-knoepfe");
   kn.appendChild(knopfMit("haus", "Zum Start", "kr-haupt", zumStart));

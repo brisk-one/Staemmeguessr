@@ -53,7 +53,6 @@
         <div class="kr-feld" id="f-dorf"><b>Dörfer</b></div>
       </div>
     </section>
-    <p class="sg-fuss" id="fuss"></p>
   </section>
 
   <section id="lobby" hidden></section>
@@ -70,6 +69,7 @@
         <div class="kr-aktion" id="aktion-aus"></div>
         <div class="kr-rahmen" id="rahmen-aus"><canvas id="cv-aus"></canvas><div class="kr-blende" id="blende"></div><div class="kr-tip" id="tip" hidden></div><div class="kr-koord" id="koord" hidden></div></div>
         <div class="kr-legende" id="legende"></div>
+        <section class="kr-rangtafel" id="rangliste" hidden></section>
       </section>
       <section class="panel kr-tafel" id="tafel-welt">
         <h2><span id="welt-titel">Weltkarte</span><span class="right"><button type="button" class="tw" id="zoom-raus" title="Kleiner">−</button><button type="button" class="tw" id="zoom-rein" title="Größer">+</button><button type="button" class="tw" id="zoom-0">Ganze Karte</button></span></h2>
@@ -78,7 +78,6 @@
         <div class="kr-legende" id="stammlegende"></div>
       </section>
     </div>
-    <section class="panel kr-rangtafel" id="rangliste" hidden></section>
   </section>
 
   <section id="ende" hidden></section>
@@ -91,8 +90,11 @@
     <li><b>Tippen.</b> Klicke auf der Weltkarte auf die Stelle, an der du den Ausschnitt vermutest. Das Mausrad vergrößert.</li>
     <li><b>Punkten.</b> Je näher dein Tipp liegt, desto mehr Punkte gibt es, höchstens 5.000 je Runde.</li>
   </ol>
+  <p class="sg-fuss" id="fuss"></p>
   <button type="button" class="tw kr-haupt" id="regeln-zu">Verstanden</button>
 </dialog>
+
+<dialog class="sg-dialog" id="vergleich"></dialog>
 
 <script src="js/basis.js"></script>
 <script src="js/core.js"></script>

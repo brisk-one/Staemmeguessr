@@ -372,3 +372,114 @@ button.tw.kr-haupt:active:not(:disabled){transform:translateY(2px); box-shadow:i
   background:linear-gradient(#f3d768,#d1a21a); border:1px solid #6b4a08; border-radius:14px; box-shadow:0 2px 6px rgba(0,0,0,.35); animation:kr-plopp .6s 1.2s both}
 .kr-lobby,.kr-urkunde{box-shadow:inset 0 0 0 2px rgba(255,255,255,.22), 0 16px 34px rgba(0,0,0,.6)}
 @media (prefers-reduced-motion:reduce){ body::before,.sg-pergament,.sg-rose,.sg-titel h1{animation:none !important} }
+
+/* ---------- Ein Bildschirm, kein Scrollen (Dennis 20.12.2026 05:32) ----------
+   Auf dem PC passt jede Ansicht ins Fenster: Größen richten sich nach der Fensterhöhe, lange Inhalte werden kompakter.
+   Auf schmalen Schirmen (unter 900 px) darf weiter gescrollt werden. */
+.kr-lunte[hidden]{display:flex; visibility:hidden}
+.kr-aktion{height:66px; min-height:0; overflow:hidden; flex-wrap:nowrap}
+.kr-aktion .kr-ergebnis{flex:1 1 auto}
+.kr-legende{height:74px; min-height:0; overflow:hidden; align-content:start}
+#stammlegende{height:74px}
+.kr-leg.kr-mehr span{color:var(--muted); font-style:italic}
+.kr-antworten{grid-template-columns:repeat(4,minmax(0,1fr)); flex:1 1 0; min-width:0}
+.kr-kopf{min-height:62px}
+.kr-rangtafel{grid-row:3 / span 2; grid-column:1; z-index:6; margin:0 12px 12px; display:flex; flex-direction:column; min-height:0; overflow:hidden;
+  background:radial-gradient(120% 90% at 20% 0%,rgba(255,255,255,.35),transparent 60%), #f1dfb2; border:1px solid var(--edge); border-radius:5px; box-shadow:0 10px 24px rgba(0,0,0,.45);
+  animation:kr-auflegen .5s cubic-bezier(.2,.9,.3,1.1) both}
+.kr-rangtafel[hidden]{display:none}
+.kr-rangtafel>h2{display:flex; align-items:center; gap:10px; margin:0; padding:8px 12px; font:700 13px/1.2 var(--titel); letter-spacing:.1em; text-transform:uppercase; color:var(--ink); background:var(--head); border-bottom:1px solid var(--edge-soft)}
+.kr-rangtafel>h2 button{margin-left:auto; letter-spacing:0; text-transform:none; font:700 11.5px/1 Verdana,Geneva,sans-serif}
+.kr-rangbody{flex:1 1 0; min-height:0; align-content:start; padding:10px 12px}
+.kr-rangbody .kr-rang{padding:4px 10px; height:100%; overflow:hidden}
+.kr-rangbody.eng .kr-rang,.kr-endliste.eng .kr-rang{padding:2px 8px; gap:7px; font-size:11.5px}
+.kr-rangbody.eng .kr-schild,.kr-endliste.eng .kr-schild{width:18px; height:20px}
+.kr-rangbody.eng .platz,.kr-endliste.eng .platz{width:20px; height:20px; font-size:11px}
+.kr-rangbody.eng .kr-rang .wer{font-size:12.5px}
+.sg-dialog .kr-vergleich{border-top:0; padding-top:8px; margin-bottom:12px}
+.sg-dialog .kr-vergleich>b{display:none}
+.sg-dialog .kr-hinweis{margin:0 0 4px; font-size:13px}
+.sg-dialog .kr-meldung{display:block; min-height:1.4em; margin-bottom:8px}
+
+/* Auswertung zweispaltig: links Urteil und Runden, rechts die Karte */
+.kr-urkunde{max-width:1240px}
+.kr-urkunde .body{grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"kopf karte" "liste karte" "knoepfe knoepfe"; align-items:start; gap:14px 26px}
+.kr-urkopf{grid-area:kopf; padding-bottom:22px}
+.kr-urkunde .kr-runden{grid-area:liste}
+.kr-urkunde .kr-mini{grid-area:karte; align-self:center}
+.kr-mini canvas{width:min(300px,36vh); height:min(300px,36vh)}
+.kr-urkunde .kr-knoepfe{grid-area:knoepfe}
+.kr-runden.zwei{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kr-runden.ohnebalken .kr-rz{grid-template-columns:28px minmax(0,1.2fr) minmax(0,1fr) 22px 52px}
+.kr-runden.ohnebalken .kr-rz .balken{display:none}
+.kr-urkunde.lobby .body{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); grid-template-areas:"kopf liste" "trepp liste" "knoepfe liste"}
+.kr-urkunde.lobby .kr-treppchen{grid-area:trepp}
+.kr-endliste .kr-rang{grid-template-columns:26px 22px minmax(80px,1fr) minmax(110px,1.4fr) minmax(40px,.8fr) 58px}
+.kr-endliste.eng{gap:3px}
+
+@media (min-width:900px) and (min-height:540px){
+  html,body{height:100%; overflow:hidden}
+  body{display:flex; flex-direction:column}
+  .sg-leiste{flex:none}
+  main.kr{flex:1 1 0; min-height:0; padding-block:12px 14px; display:flex; flex-direction:column}
+  main.kr>section:not([hidden]){flex:1 1 0; min-height:0}
+  .kr-lade{flex:none}
+  /* Start: Bühne, Spielkarten und Regeln teilen sich die Höhe */
+  #start:not([hidden]){display:grid; grid-template-rows:minmax(0,1fr) auto auto auto; max-width:1280px; width:100%; margin:0 auto}
+  .sg-buehne{min-height:0; height:100%; padding:0; width:100%; align-items:center}
+  .sg-titel h1{font-size:clamp(38px,min(6.3vw,10.5vh),96px)}
+  .sg-unter{font-size:clamp(14px,2.1vh,17px); margin-top:min(16px,1.6vh)}
+  .sg-los{margin-top:min(22px,2.4vh)}
+  .sg-best{margin-top:min(16px,1.6vh)}
+  .sg-tisch{height:100%; width:auto; max-width:100%; aspect-ratio:1; min-height:0; justify-self:end}
+  .sg-abschnitt{margin:min(18px,1.6vh) 0 18px; width:100%}
+  .sg-karten{width:100%}
+  .sg-spielkarte .bild{aspect-ratio:2/1}
+  .sg-regeln{margin-top:min(20px,2vh); padding:9px 14px 10px; width:100%}
+  .sg-regeln>h2{margin-bottom:6px}
+  /* Spiel */
+  #spiel:not([hidden]){display:flex; flex-direction:column}
+  .kr-buehne{flex:1 1 0; min-height:0}
+  /* Lobby und Auswertung: so hoch wie nötig, höchstens so hoch wie das Fenster */
+  #ende:not([hidden]),#lobby:not([hidden]){display:flex; flex-direction:column; justify-content:center}
+  .kr-urkunde,.kr-lobby{max-height:100%; width:100%; display:flex; flex-direction:column}
+  .kr-urkunde>.body,.kr-lobby>.body{flex:1 1 auto; min-height:0}
+}
+@media (min-width:900px) and (max-height:820px){
+  .sg-spielkarte .text{display:none}
+  .sg-spielkarte .bild{aspect-ratio:5/2}
+  .sg-spielkarte b{margin-top:7px}
+  .sg-spielkarte .fuss{margin-top:6px}
+  .kr-siegel{width:104px; height:104px}
+  .kr-siegel b{font-size:22px}
+  .kr-urkunde .body{padding:14px 20px 16px; gap:10px 22px}
+  .kr-rz,.kr-rang{padding:4px 10px}
+  .kr-treppchen .s1 .sockel{height:78px} .kr-treppchen .s2 .sockel{height:56px} .kr-treppchen .s3 .sockel{height:40px}
+  .kr-schild.gross{width:34px; height:37px}
+}
+/* Rangliste und Endliste bestimmen die Höhe nicht mit, sie füllen nur ihren Bereich (sonst wächst die Tafel über das Fenster) */
+.kr-rangtafel{contain:size; align-self:stretch}
+.kr-urkunde.lobby .kr-endliste{contain:size; align-self:stretch; height:100%; align-content:start}
+.kr-endliste .kr-rang{height:100%; overflow:hidden}
+@media (min-width:900px) and (min-height:540px){
+  .kr-urkunde.lobby{height:100%}
+  .kr-urkunde.lobby .body{grid-template-rows:auto minmax(0,1fr) auto}
+}
+/* Feste Zeilen in den Tafeln, damit die eingeblendete Rangliste Karte und Legende nicht aus ihren Zeilen schiebt */
+.kr-tafel>h2{grid-row:1; grid-column:1} .kr-tafel>.kr-aktion{grid-row:2; grid-column:1}
+.kr-tafel>.kr-rahmen{grid-row:3; grid-column:1} .kr-tafel>.kr-legende{grid-row:4; grid-column:1}
+@media (min-width:900px) and (min-height:540px){
+  .sg-titel{max-height:100%; display:flex; flex-direction:column; justify-content:center}
+}
+@media (min-width:900px) and (max-height:760px){
+  .sg-titel h1{font-size:clamp(34px,min(5.6vw,7.4vh),96px)}
+  .sg-unter{font-size:14px; line-height:1.4}
+  button.tw.sg-spielen{font-size:16px; padding:12px 22px 12px 18px}
+  .sg-abschnitt{margin:8px 0 14px; font-size:13px}
+}
+@media (min-width:900px) and (min-height:540px){ main.kr{width:100%} }
+.kr-legende{height:80px; padding:7px 12px 5px; grid-template-columns:repeat(auto-fill,minmax(205px,1fr)); gap:3px 16px}
+#stammlegende{height:80px; grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+#spiel.ohnezeit .kr-lunte{display:none}
+.kr-antworten{grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:4px 6px; align-content:center; height:100%}
+.kr-antworten button.tw{padding:5px 8px; font-size:12.5px}
