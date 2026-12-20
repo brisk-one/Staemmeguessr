@@ -58,7 +58,7 @@ function lesen(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); 
 function zeige(id) {
   ["lade", "start", "lobby", "spiel", "ende"].forEach(s => { $(s).hidden = s !== id; });
   window.scrollTo(0, 0);
-  if (id === "start") heldStarten(); else heldStoppen();
+  if (id === "start") heldStarten(); else { heldStoppen(); regelnZu(); }
 }
 function knopf(text, cls, fn) { const b = el("button", "tw " + (cls || ""), text); b.type = "button"; b.addEventListener("click", fn); return b; }
 function hinweis(text) { return el("p", "kr-hinweis", text); }
@@ -180,14 +180,56 @@ function namensfeld() {
 
 /* ---------- Start ---------- */
 const SEGS = [];
+/* Regeln als bebilderte Kacheln im Regelbuch (Wunsch Dennis 20.12.2026 06:05) */
+const I = "#3a2508";
+const sanduhr = anteil => '<path d="M12 6h16M12 34h16" stroke="' + I + '" stroke-width="2.4" stroke-linecap="round"/><path d="M14 6c0 8 5 10 5 14s-5 6-5 14h12c0-8-5-10-5-14s5-6 5-14z" fill="#f6ecc8" stroke="' + I + '" stroke-width="2" stroke-linejoin="round"/>' +
+  (anteil > 0 ? '<path d="M' + (20 - 5.5 * anteil) + ' ' + (34 - 7 * anteil) + 'q' + 5.5 * anteil + ' -' + 3 * anteil + ' ' + 11 * anteil + ' 0V33H' + (20 - 5.5 * anteil) + 'z" fill="#d9a62e"/><path d="M' + (20 - 3.5 * (1 - anteil)) + ' ' + (11 + 6 * anteil) + 'h' + 7 * (1 - anteil) + 'l-3.5 5z" fill="#d9a62e"/><path d="M20 20v' + (13 - 7 * anteil) + '" stroke="#d9a62e" stroke-width="1.2"/>' : '');
+const BILDCHEN = {
+  zeit: {0: '<path d="M9 20c0-5 4-8 7-8 5 0 8 16 13 16 3 0 6-3 6-8s-3-8-6-8c-5 0-8 16-13 16-3 0-7-3-7-8z" fill="none" stroke="' + I + '" stroke-width="2.6"/>',
+         20: sanduhr(0.25), 40: sanduhr(0.5), 60: sanduhr(0.75), 90: sanduhr(1)},
+  gebiet: {welt: '<circle cx="20" cy="20" r="14" fill="#c9a865" stroke="' + I + '" stroke-width="2"/><g fill="#7a5426" opacity=".75"><circle cx="15" cy="15" r="1.6"/><circle cx="23" cy="13" r="1.6"/><circle cx="26" cy="21" r="1.6"/><circle cx="18" cy="24" r="1.6"/><circle cx="13" cy="21" r="1.6"/><circle cx="21" cy="29" r="1.6"/><circle cx="28" cy="28" r="1.4"/><circle cx="20" cy="18" r="1.6"/></g>',
+           front: '<path d="M8 32L30 8M30 8l-6 1 5 5zM11 29l-3-3M8 26l6 6" stroke="' + I + '" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 32L10 8M10 8l6 1-5 5zM29 29l3-3M32 26l-6 6" stroke="#a8291a" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+           rand: '<circle cx="20" cy="20" r="14" fill="#efdcae" stroke="' + I + '" stroke-width="2"/><circle cx="20" cy="20" r="14" fill="none" stroke="#a8291a" stroke-width="4.5" stroke-dasharray="5 3"/><circle cx="20" cy="20" r="7" fill="#c9a865" stroke="' + I + '" stroke-width="1.4"/>',
+           stamm: '<path d="M20 5l12 4v9c0 8-5 13-12 17-7-4-12-9-12-17V9z" fill="#1f3f99" stroke="' + I + '" stroke-width="2" stroke-linejoin="round"/><path d="M20 5l12 4v9c0 8-5 13-12 17z" fill="rgba(0,0,0,.18)"/><path d="M15 17l5-5 5 5-5 9z" fill="#f0c02a" stroke="' + I + '" stroke-width="1.2"/>'},
+  karte: {mono: '<circle cx="20" cy="20" r="14" fill="#e8d6a6" stroke="' + I + '" stroke-width="2"/><g fill="#4a3418"><circle cx="14" cy="15" r="2"/><circle cx="21" cy="12" r="1.5"/><circle cx="26" cy="18" r="2.2"/><circle cx="17" cy="22" r="2.4"/><circle cx="24" cy="26" r="1.7"/><circle cx="13" cy="26" r="1.4"/><circle cx="20" cy="30" r="1.5"/></g>',
+          staemme: '<circle cx="20" cy="20" r="14" fill="#e8d6a6"/><path d="M20 20L20 6A14 14 0 0 1 33 17z" fill="#c62828"/><path d="M20 20L33 17A14 14 0 0 1 24 33.4z" fill="#1e4fa8"/><path d="M20 20L24 33.4A14 14 0 0 1 7 24z" fill="#e6a100"/><path d="M20 20L7 24A14 14 0 0 1 20 6z" fill="#00838f"/><circle cx="20" cy="20" r="14" fill="none" stroke="' + I + '" stroke-width="2"/>'},
+  stufe: {leicht: 1, mittel: 2, schwer: 3},
+  dorf: {bild: '<path d="M20 7l11 6v12l-11 7-11-7V13z" fill="#c9c3b2" stroke="' + I + '" stroke-width="2" stroke-linejoin="round"/><path d="M20 10.5l8 4.5v9l-8 5-8-5v-9z" fill="#c8ab72" stroke="' + I + '" stroke-width="1.2"/><g stroke="' + I + '" stroke-width="1.2"><path d="M14 19l3-3 3 3z" fill="#a8452c"/><rect x="14.6" y="19" width="4.8" height="3" fill="#f3e6c4"/><path d="M20 23l3-3 3 3z" fill="#a8452c"/><rect x="20.6" y="23" width="4.8" height="3" fill="#f3e6c4"/></g>',
+         kachel: '<rect x="7" y="7" width="11" height="11" rx="2" fill="#1f3f99" stroke="' + I + '" stroke-width="1.8"/><rect x="22" y="7" width="11" height="11" rx="2" fill="#f0c02a" stroke="' + I + '" stroke-width="1.8"/><rect x="7" y="22" width="11" height="11" rx="2" fill="#f6f1df" stroke="' + I + '" stroke-width="1.8"/><rect x="22" y="22" width="11" height="11" rx="2" fill="#b3261e" stroke="' + I + '" stroke-width="1.8"/>'},
+};
+function stern(n) {
+  let s = "";
+  for (let i = 0; i < 3; i++) {
+    const x = 20 + (i - 1) * 11, voll = i < n;
+    s += '<path transform="translate(' + x + ' 21)" d="M0-6.5l1.9 4 4.4.5-3.3 3 .9 4.3L0 3.1l-3.9 2.2.9-4.3-3.3-3 4.4-.5z" fill="' + (voll ? "#e0b021" : "#efdcae") + '" stroke="' + I + '" stroke-width="1.3" stroke-linejoin="round"/>';
+  }
+  return s;
+}
 function seg(id, liste, holen, setzen) {
-  const box = $(id);
+  const box = $(id), art = id.slice(2);
   liste.forEach(([wert, text]) => {
-    const b = knopf(text, "", () => { setzen(wert); startAktualisieren(); });
-    b.dataset.wert = wert;
+    const b = el("button", "sg-kachel");
+    b.type = "button"; b.dataset.wert = wert; b.setAttribute("aria-pressed", "false");
+    const bild = art === "stufe" ? stern(BILDCHEN.stufe[wert]) : BILDCHEN[art][wert];
+    b.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true">' + bild + "</svg>";
+    b.appendChild(el("span", null, text));
+    b.addEventListener("click", () => { setzen(wert); startAktualisieren(); });
     box.appendChild(b);
   });
   SEGS.push([box, holen]);
+}
+function regelnAuf() {
+  const buch = $("einst");
+  buch.classList.add("offen"); buch.setAttribute("aria-hidden", "false"); $("regeln-dunkel").hidden = false;
+  $("regeln-reiter").setAttribute("aria-expanded", "true"); document.body.classList.add("buch-offen");
+  setTimeout(() => { const b = buch.querySelector(".sg-kachel[aria-pressed=true]:not(:disabled)") || $("regeln-schliessen"); b.focus({preventScroll: true}); }, 60);
+}
+function regelnZu() {
+  const buch = $("einst");
+  if (!buch.classList.contains("offen")) return;
+  buch.classList.remove("offen"); buch.setAttribute("aria-hidden", "true"); $("regeln-dunkel").hidden = true;
+  $("regeln-reiter").setAttribute("aria-expanded", "false"); document.body.classList.remove("buch-offen");
+  $("regeln-reiter").focus({preventScroll: true});
 }
 /* ---------- Start: Kartentisch mit lebendiger Weltkarte und Spielkarten (Wunsch Dennis 20.12.2026 05:00) ---------- */
 const T = "#3a2508";
@@ -277,6 +319,10 @@ function startBauen() {
   $("fuss").textContent = K.zahl(W.rows.length) + " Dörfer, " + K.zahl(W.spieler.filter(s => s && s[3] > 0).length) + " Spieler und " + K.zahl(W.stamm.size) +
     " Stämme liegen auf dieser Karte. Stämmeguessr ist ein inoffizielles Fanprojekt zu Die Stämme.";
   $("regeln-auf").addEventListener("click", () => $("regeln").showModal());
+  $("regeln-reiter").addEventListener("click", regelnAuf);
+  $("regelchips").addEventListener("click", regelnAuf);
+  [$("regeln-schliessen"), $("regeln-fertig"), $("regeln-dunkel")].forEach(x => x.addEventListener("click", regelnZu));
+  document.addEventListener("keydown", ev => { if (ev.key === "Escape") regelnZu(); });
   $("regeln-zu").addEventListener("click", () => $("regeln").close());
 }
 function startAktualisieren() {
@@ -288,7 +334,7 @@ function startAktualisieren() {
   });
   const fest = S.modus === "tag", e = effektiv();
   SEGS.forEach(([box, holen]) => box.querySelectorAll("button").forEach(b => {
-    if (box.id === "f-stufe") { box.hidden = S.modus !== "wer"; b.setAttribute("aria-pressed", String(S.werStufe === b.dataset.wert)); b.disabled = false; return; }
+    if (box.id === "f-stufe") { $("r-stufe").hidden = S.modus !== "wer"; b.setAttribute("aria-pressed", String(S.werStufe === b.dataset.wert)); b.disabled = false; return; }
     if (box.id === "f-dorf") { b.setAttribute("aria-pressed", String(S.dorf === b.dataset.wert)); b.disabled = false; return; }
     const wert = box.id === "f-zeit" ? e.zeit : box.id === "f-gebiet" ? e.gebiet : e.karte;
     b.setAttribute("aria-pressed", String(String(wert) === b.dataset.wert));
@@ -296,6 +342,21 @@ function startAktualisieren() {
   }));
   const sel = $("stammwahl");
   sel.hidden = fest || S.gebiet !== "stamm"; sel.value = String(S.stamm || 0);
+  /* Regelbuch: für welche Spielart, was hier nicht geht, und die Plaketten unter dem Spielen-Knopf */
+  $("regel-fuer").textContent = "für " + MODI[S.modus].name;
+  $("h-zeit").textContent = S.modus === "lobby" ? "In der Lobby gilt immer ein Zeitlimit, ohne Wahl sind es 40 Sekunden." : "";
+  $("r-karte").hidden = S.modus === "wer";
+  $("h-fest").textContent = fest ? "Die Tagesrunde hat feste Regeln, damit alle dieselbe Runde spielen. Nur die Dörfer kannst du dir anders anzeigen lassen." : "";
+  const chips = $("regelchips"), chip = (art, wert, text) => {
+    const c = el("span", "sg-plakette");
+    c.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true">' + (art === "stufe" ? stern(BILDCHEN.stufe[wert]) : BILDCHEN[art][wert]) + "</svg>";
+    c.appendChild(el("b", null, text));
+    return c;
+  };
+  chips.replaceChildren(chip("zeit", e.zeit, e.zeit ? e.zeit + " Sekunden" : "Ohne Zeitlimit"),
+                        chip("gebiet", e.gebiet, e.gebiet === "stamm" && W.stamm.get(S.stamm) ? W.stamm.get(S.stamm).tag : GEBIETNAME[e.gebiet]),
+                        S.modus === "wer" ? chip("stufe", S.werStufe, STUFENNAME[S.werStufe]) : chip("karte", e.karte, KARTENNAME[e.karte]),
+                        chip("dorf", S.dorf, DORFNAME[S.dorf]), el("em", null, "Regeln ändern"));
   const zeile = $("startzeile"), name = MODI[S.modus].name, best = bestwert(S.modus);
   zeile.replaceChildren();
   const fehltStamm = !fest && S.gebiet === "stamm" && !S.stamm;

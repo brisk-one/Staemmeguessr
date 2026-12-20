@@ -28,6 +28,7 @@
         <p class="sg-unter">Du siehst ein Stück von Welt 259, ohne Koordinaten. Zeig auf der Weltkarte, wo es liegt.</p>
         <section class="sg-einladung" id="einladung" hidden><div id="einladung-body"></div></section>
         <div class="sg-los" id="startzeile"></div>
+        <button type="button" class="sg-plaketten" id="regelchips" aria-controls="einst" title="Regeln ändern"></button>
         <p class="sg-best" id="bestzeile"></p>
       </div>
       <div class="sg-tisch" aria-hidden="true">
@@ -43,16 +44,27 @@
     <h2 class="sg-abschnitt">Wähle deine Spielart</h2>
     <div class="sg-karten" id="modi" role="radiogroup" aria-label="Spielart"></div>
 
-    <section class="sg-regeln" id="einst">
-      <h2>Regeln dieser Runde</h2>
-      <div class="sg-regelzeile">
-        <div class="kr-feld" id="f-zeit"><b>Zeitlimit</b></div>
-        <div class="kr-feld" id="f-gebiet"><b>Gebiet</b></div>
-        <div class="kr-feld" id="f-karte"><b>Weltkarte</b></div>
-        <div class="kr-feld" id="f-stufe"><b>Schwierigkeit</b></div>
-        <div class="kr-feld" id="f-dorf"><b>Dörfer</b></div>
+    <button type="button" class="sg-reiter" id="regeln-reiter" aria-controls="einst" aria-expanded="false" title="Regeln der Runde">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 3c-6 1-11 5-13 12l-2 6"/><path d="M20 3c0 6-4 11-11 12"/><path d="M9 9l4 1"/></svg>
+      <span>Regeln</span>
+    </button>
+    <div class="sg-dunkel" id="regeln-dunkel" hidden></div>
+    <aside class="sg-buch" id="einst" aria-label="Regeln der Runde" aria-hidden="true">
+      <div class="sg-seite">
+        <header class="sg-buchkopf">
+          <h2>Regeln der Runde</h2>
+          <p id="regel-fuer"></p>
+          <button type="button" class="sg-zu" id="regeln-schliessen" aria-label="Regeln schließen">×</button>
+        </header>
+        <section class="sg-regel"><h3>Zeitlimit</h3><div class="sg-wahl" id="f-zeit"></div><p class="sg-regelhinweis" id="h-zeit"></p></section>
+        <section class="sg-regel"><h3>Gebiet</h3><div class="sg-wahl" id="f-gebiet"></div></section>
+        <section class="sg-regel" id="r-karte"><h3>Weltkarte</h3><div class="sg-wahl" id="f-karte"></div></section>
+        <section class="sg-regel" id="r-stufe"><h3>Schwierigkeit</h3><div class="sg-wahl" id="f-stufe"></div></section>
+        <section class="sg-regel"><h3>Dörfer im Ausschnitt</h3><div class="sg-wahl" id="f-dorf"></div></section>
+        <p class="sg-regelhinweis sg-fest" id="h-fest"></p>
+        <button type="button" class="tw kr-haupt sg-fertig" id="regeln-fertig">Fertig</button>
       </div>
-    </section>
+    </aside>
   </section>
 
   <section id="lobby" hidden></section>
