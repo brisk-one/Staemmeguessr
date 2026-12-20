@@ -570,11 +570,12 @@ function startAktualisieren() {
 function knopfEinpassen() {
   const k = document.querySelector("#startzeile button.sg-spielen"), platz = document.querySelector(".sg-startlinks");
   if (!k || !platz || $("start").hidden) return;
-  k.style.fontSize = ""; k.classList.remove("kurzform");
+  const t = k.querySelector(".lang") || k;                         // nur die Beschriftung wird kleiner, Goldmünze und Rahmen bleiben gleich groß
+  t.style.fontSize = ""; k.classList.remove("kurzform");
   const zuBreit = () => platz.scrollWidth > platz.clientWidth + 1;
-  let fs = parseFloat(getComputedStyle(k).fontSize);
-  while (zuBreit() && fs > 15) { fs -= 1; k.style.fontSize = fs + "px"; }
-  if (zuBreit()) { k.style.fontSize = ""; k.classList.add("kurzform"); }
+  let fs = parseFloat(getComputedStyle(t).fontSize);
+  while (zuBreit() && fs > 15) { fs -= 1; t.style.fontSize = fs + "px"; }
+  if (zuBreit()) { t.style.fontSize = ""; k.classList.add("kurzform"); }
 }
 addEventListener("resize", () => { clearTimeout(knopfEinpassen.t); knopfEinpassen.t = setTimeout(knopfEinpassen, 120); });
 if (document.fonts) document.fonts.ready.then(knopfEinpassen);

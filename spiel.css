@@ -1507,3 +1507,27 @@ button.tw.sg-angebot-zu{width:26px; height:26px; padding:0; border-radius:50%; f
    und greift zuletzt zur kurzen Beschriftung, statt den Knopf unter die Karte laufen zu lassen (Fund 20.12.2026 17:50) */
 #startzeile button.tw.sg-spielen.kurzform .lang{display:none}
 #startzeile button.tw.sg-spielen.kurzform .kurz{display:inline}
+
+/* ---------- Spielen-Knopf als Goldsiegel (Dennis 20.12.2026 18:19, Variante 1a der Bildtafel GEOGUESSR_BILDTAFEL_SPIELENKNOPF) ----------
+   Goldrahmen mit vier Nieten und feiner Innenlinie, das Zeichen sitzt auf einer Goldmünze. Maße in em, damit der Knopf mit der Schrift
+   wächst und schrumpft, die die Fenstergröße und knopfEinpassen() vorgeben. */
+button.tw.sg-spielen{--niet:radial-gradient(circle at .46em .46em,#fff0b0 0 1.7px,#8a6414 2.5px,transparent 3.2px),
+    radial-gradient(circle at calc(100% - .46em) .46em,#fff0b0 0 1.7px,#8a6414 2.5px,transparent 3.2px),
+    radial-gradient(circle at .46em calc(100% - .46em),#fff0b0 0 1.7px,#8a6414 2.5px,transparent 3.2px),
+    radial-gradient(circle at calc(100% - .46em) calc(100% - .46em),#fff0b0 0 1.7px,#8a6414 2.5px,transparent 3.2px);
+  --ring:inset 0 0 0 4px #8e2314, inset 0 0 0 5px rgba(255,214,140,.6), 0 0 0 2px #3d0a04;
+  display:inline-flex; align-items:center; gap:.72em; min-height:0; padding:.5em 1.6em .5em .5em; color:#fff1cf; text-shadow:0 2px 0 rgba(70,10,0,.55);
+  border:2px solid #e3bb5c; border-radius:12px;
+  background:var(--niet), radial-gradient(120% 80% at 50% 0%,rgba(255,200,160,.28),transparent 60%), linear-gradient(#d84e35,#a5281a 55%,#7f170b);
+  box-shadow:var(--ring), 0 7px 0 #3d0a04, 0 15px 20px rgba(0,0,0,.5)}
+button.tw.sg-spielen:hover:not(:disabled){background:var(--niet), radial-gradient(120% 80% at 50% 0%,rgba(255,210,170,.32),transparent 60%), linear-gradient(#e65d44,#b3301f 55%,#8e1d0f)}
+button.tw.sg-spielen:active:not(:disabled){transform:translateY(5px); box-shadow:var(--ring), 0 2px 0 #3d0a04, 0 5px 9px rgba(0,0,0,.5)}
+button.tw.sg-spielen .kr-zeichen{width:2.15em; height:2.15em; padding:.46em; margin:0; border-radius:50%; color:#7a1408;
+  background:radial-gradient(circle at 36% 30%,#fff3bd,#f0c64e 45%,#b8861c 82%,#8a6414);
+  box-shadow:0 0 0 2px #5a3a08, inset 0 -2px 3px rgba(90,50,0,.45), 0 3px 4px rgba(0,0,0,.45); outline:1px dashed rgba(122,20,8,.55); outline-offset:-.28em}
+button.tw.sg-spielen .kr-zeichen svg{stroke-width:2.6}
+button.tw.sg-spielen:disabled{filter:grayscale(.5)}
+@media (min-width:900px) and (max-height:860px){
+  button.tw.sg-spielen{padding:.4em 1.4em .4em .4em}
+  button.tw.sg-spielen .kr-zeichen{width:2em; height:2em; padding:.42em}
+}
