@@ -556,3 +556,132 @@ button.tw.sg-aendern:active:not(:disabled){transform:translateY(3px); box-shadow
 button.tw.sg-aendern svg{width:17px; height:17px}
 @media (max-height:760px){ .sg-regelkarte{padding:7px 10px 9px} .sg-regelkarte h3{margin-bottom:3px} .sg-regelkarte li{padding:1px 2px} .sg-regelkarte li svg{width:22px; height:22px} .sg-regelkarte ul{margin-bottom:7px} button.tw.sg-aendern{padding:7px 10px} }
 @media (prefers-reduced-motion:reduce){ .sg-spielkarte,button.tw.sg-aendern,.sg-kachel{transition:none} }
+
+/* ---------- Spielansicht als Kartentisch (Wunsch Dennis 20.12.2026 06:39) ----------
+   Kopf als Lederband mit Rundenschilden, die Tafeln als Pergamentblätter mit Messingecken und Wachssiegel,
+   darunter ein zweites Blatt. Spielereien: Kompass folgt der Maus, Fahne als Zeiger, Tintenklecks, Wolkenschatten. */
+.kr-kopf{position:relative; gap:8px 22px; padding:8px 16px 8px 10px; min-height:60px; color:#f6e3b0; border:1px solid #1e1105; border-radius:8px;
+  background:radial-gradient(120% 160% at 15% 0%,rgba(255,220,160,.14),transparent 55%), linear-gradient(#7a4418,#5e3210 55%,#4a270c);
+  box-shadow:inset 0 1px 0 rgba(255,220,160,.25), inset 0 -2px 0 rgba(0,0,0,.3), 0 8px 18px rgba(0,0,0,.5)}
+.kr-kopf::before{content:""; position:absolute; inset:5px; border:1.5px dashed rgba(246,227,176,.32); border-radius:5px; pointer-events:none}
+.kr-modkarte{position:relative; flex:none; width:58px; height:39px; border:1px solid #2a1405; border-radius:4px; overflow:hidden; background:#dcc891;
+  box-shadow:0 0 0 2px #c9a227, 0 3px 6px rgba(0,0,0,.5); transform:rotate(-4deg)}
+.kr-modkarte svg{display:block; width:100%; height:100%}
+.kr-kopf .name{color:var(--gold-hell); text-shadow:0 2px 0 rgba(0,0,0,.45); margin-left:2px}
+.kr-kopf .wert{color:#d9c08c; font-size:11px; letter-spacing:.08em; text-transform:uppercase; gap:8px; align-items:center}
+.kr-kopf .wert b{color:#fff3d8; text-transform:none; letter-spacing:.02em; text-shadow:0 1px 0 rgba(0,0,0,.5)}
+#kr-summe::before{content:""; width:20px; height:20px; flex:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg stroke='%234a300c' stroke-width='1.1'%3E%3Cellipse cx='12' cy='18' rx='8' ry='3.2' fill='%23b8892a'/%3E%3Cpath d='M4 18v-3M20 18v-3' /%3E%3Cellipse cx='12' cy='15' rx='8' ry='3.2' fill='%23d9a62e'/%3E%3Cellipse cx='12' cy='11' rx='8' ry='3.2' fill='%23e0b021'/%3E%3Cellipse cx='12' cy='7' rx='8' ry='3.2' fill='%23f3d768'/%3E%3C/g%3E%3Cellipse cx='9' cy='6.4' rx='3' ry='1' fill='%23fff' opacity='.55'/%3E%3C/svg%3E") center/contain no-repeat}
+#kr-summe.pling::before{animation:kr-pling .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes kr-pling{0%{transform:none} 40%{transform:translateY(-5px) rotate(-12deg) scale(1.15)} 100%{transform:none}}
+.kr-pips{gap:4px}
+.kr-pips i{position:relative; display:block; width:21px; height:25px; flex:none}
+.kr-pips.viele i{width:17px; height:20px}
+.kr-pips svg{display:block; width:100%; height:100%; overflow:visible}
+.kr-pips path:first-child{fill:#3a1f08; stroke:#1e1105; stroke-width:1.2; stroke-linejoin:round}
+.kr-pips .glanz{fill:rgba(255,255,255,0)}
+.kr-pips text{font:700 9px/1 Verdana,Geneva,sans-serif; text-anchor:middle; fill:rgba(246,227,176,.45)}
+.kr-pips i.jetzt path:first-child{fill:#f6ecc8; stroke:#c9a227; stroke-width:1.6}
+.kr-pips i.jetzt text{fill:#3a2508}
+.kr-pips i.jetzt{animation:kr-schildpuls 1.6s ease-in-out infinite; will-change:transform}
+@keyframes kr-schildpuls{0%,100%{transform:none} 50%{transform:translateY(-2px) scale(1.08)}}
+.kr-pips i.m3 path:first-child{fill:#e0b021} .kr-pips i.m2 path:first-child{fill:#c3c8cf} .kr-pips i.m1 path:first-child{fill:#c07a3a} .kr-pips i.m0 path:first-child{fill:#8e1f12}
+.kr-pips i.m3 .glanz,.kr-pips i.m2 .glanz,.kr-pips i.m1 .glanz,.kr-pips i.m0 .glanz{fill:rgba(255,255,255,.28)}
+.kr-pips i.m3 text,.kr-pips i.m2 text,.kr-pips i.m1 text{fill:#3a2508} .kr-pips i.m0 text{fill:#fbe9d0}
+.kr-pips i.neu{animation:kr-schildneu .7s .3s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes kr-schildneu{0%{transform:perspective(200px) rotateY(180deg) scale(.6)} 100%{transform:none}}
+.kr-uhr .bahn{fill:#3a1f08; stroke:#1e1105} .kr-uhr .ring{stroke:#f0d97a} .kr-uhr b{color:#fff3d8} .kr-uhr.knapp b{color:#ffb3a3}
+.kr-kopf button.tw{padding:7px 14px; font:700 12.5px/1 var(--titel); letter-spacing:.05em; color:#3a2508; border:1px solid #2a1405; border-radius:5px;
+  background:linear-gradient(#f6e3b0,#d9bd7c); box-shadow:inset 0 1px 0 rgba(255,255,255,.5), 0 2px 0 #2a1405}
+.kr-kopf button.tw:hover:not(:disabled){background:linear-gradient(#fff1cc,#e6cd92)}
+
+/* Tafeln: Pergamentblatt mit zweitem Blatt darunter, Messingecken, Wachssiegel */
+.kr-buehne{gap:0 26px; padding:6px 4px 0}
+.kr-tafel.panel{overflow:visible; border-color:#8a6a2e; border-radius:4px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M1 1h23l-5 5H6v13l-5 5z' fill='%23b8892a' stroke='%234a300c' stroke-width='1.2' stroke-linejoin='round'/%3E%3Cpath d='M3 3h18' stroke='%23f3d98a' stroke-width='1' opacity='.8'/%3E%3Ccircle cx='6' cy='6' r='2' fill='%23f0d97a' stroke='%234a300c' stroke-width='.8'/%3E%3C/svg%3E") left top/28px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cg transform='rotate(90 14 14)'%3E%3Cpath d='M1 1h23l-5 5H6v13l-5 5z' fill='%23b8892a' stroke='%234a300c' stroke-width='1.2' stroke-linejoin='round'/%3E%3Ccircle cx='6' cy='6' r='2' fill='%23f0d97a' stroke='%234a300c' stroke-width='.8'/%3E%3C/g%3E%3C/svg%3E") right top/28px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cg transform='rotate(180 14 14)'%3E%3Cpath d='M1 1h23l-5 5H6v13l-5 5z' fill='%23b8892a' stroke='%234a300c' stroke-width='1.2' stroke-linejoin='round'/%3E%3Ccircle cx='6' cy='6' r='2' fill='%23f0d97a' stroke='%234a300c' stroke-width='.8'/%3E%3C/g%3E%3C/svg%3E") right bottom/28px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cg transform='rotate(270 14 14)'%3E%3Cpath d='M1 1h23l-5 5H6v13l-5 5z' fill='%23b8892a' stroke='%234a300c' stroke-width='1.2' stroke-linejoin='round'/%3E%3Ccircle cx='6' cy='6' r='2' fill='%23f0d97a' stroke='%234a300c' stroke-width='.8'/%3E%3C/g%3E%3C/svg%3E") left bottom/28px no-repeat,
+    radial-gradient(120% 70% at 20% 0%,rgba(255,255,255,.34),transparent 60%), radial-gradient(70% 60% at 100% 100%,rgba(125,81,15,.16),transparent 70%), radial-gradient(160% 120% at 50% 50%,transparent 60%,rgba(125,81,15,.22)), #f4e4bc;
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.22), 0 14px 26px rgba(0,0,0,.55)}
+.kr-tafel.panel::before{content:""; position:absolute; inset:6px -7px -8px 5px; z-index:-1; border-radius:4px; background:linear-gradient(#e6d09a,#d2b877); border:1px solid #7d5a22;
+  transform:rotate(1.1deg); box-shadow:0 10px 20px rgba(0,0,0,.45)}
+#tafel-aus.panel::before{inset:7px 4px -8px -7px; transform:rotate(-1.2deg)}
+.kr-tafel.panel::after{content:""; position:absolute; left:50%; top:-11px; width:26px; height:26px; margin-left:-13px; z-index:2; border-radius:50%; pointer-events:none;
+  background:radial-gradient(circle at 50% 50%,transparent 0 5px,rgba(0,0,0,.22) 5px 6px,transparent 6px), radial-gradient(circle at 36% 30%,#de5a42,#a8291a 55%,#7d180c);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.12), 0 3px 5px rgba(0,0,0,.5)}
+.kr-tafel>h2{background:none; border:0; padding:14px 18px 2px 20px; font:700 14px/1.2 var(--titel); letter-spacing:.12em; color:#4a2f0a}
+.kr-tafel>h2::before{content:""; width:22px; height:22px; flex:none; margin-right:-2px; background:center/contain no-repeat}
+#tafel-aus>h2::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234a2f0a' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 14.5l12-6.5 1.8 3.4-12 6.5z' fill='%23d9a62e'/%3E%3Cpath d='M14.5 8l3.5-1.9 1.8 3.4-3.5 1.9z' fill='%23b8892a'/%3E%3Cpath d='M9 15.5l-2.5 6M10.5 14.8l3 6.4'/%3E%3C/svg%3E")}
+#tafel-welt>h2::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='9.5' fill='%23f6ecc8' stroke='%234a2f0a' stroke-width='1.6'/%3E%3Cpath d='M12 3.5l2.4 8.5-2.4 8.5-2.4-8.5z' fill='%23b3261e' stroke='%234a2f0a' stroke-width='1'/%3E%3Cpath d='M12 12l2.4 0-2.4 8.5-2.4-8.5z' fill='%233a2508'/%3E%3C/svg%3E")}
+.kr-tafel>h2>span:first-child{border-bottom:1px solid transparent; background:linear-gradient(90deg,rgba(125,81,15,.6),transparent) left bottom/100% 1px no-repeat; padding-bottom:3px}
+.kr-tafel>h2 .right{gap:5px}
+.kr-tafel>h2 .right button.tw{min-width:30px; height:28px; padding:0 9px; font:700 15px/1 var(--titel); letter-spacing:0; color:#3a2508; border:1px solid #5a3d0c; border-radius:14px;
+  background:radial-gradient(circle at 35% 30%,#fbe9b0,#d6ad4a 60%,#a77a20); box-shadow:inset 0 1px 0 rgba(255,255,255,.55), 0 2px 0 #5a3d0c, 0 3px 5px rgba(0,0,0,.25); transition:transform .12s ease-out}
+.kr-tafel>h2 .right button.tw#zoom-0{font-size:11.5px; letter-spacing:.05em; padding:0 12px}
+.kr-tafel>h2 .right button.tw:hover:not(:disabled){background:radial-gradient(circle at 35% 30%,#fff3cc,#e3bd5c 60%,#b38626)}
+.kr-tafel>h2 .right button.tw:active:not(:disabled){transform:translateY(2px); box-shadow:inset 0 1px 0 rgba(255,255,255,.55), 0 0 0 #5a3d0c}
+.kr-tafel>.kr-aktion{padding:6px 18px 8px 20px}
+.kr-aktion .kr-hinweis{display:flex; align-items:center; gap:9px; font:italic 13.5px/1.4 var(--serif); color:#5c4415}
+.kr-aktion .kr-hinweis::before{content:""; width:20px; height:20px; flex:none; opacity:.85;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c4415' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 3c-6 1-11 5-13 12l-2 6'/%3E%3Cpath d='M20 3c0 6-4 11-11 12'/%3E%3Cpath d='M9 9l4 1'/%3E%3C/svg%3E") center/contain no-repeat}
+.kr-ergebnis b{font-size:18px}
+/* Rahmen der Karten: geschnitztes Holz mit Goldkante */
+.kr-tafel .kr-rahmen{border-width:8px; border-radius:6px; border-color:#9a6a1c #6b3a06 #3f2100 #8a5a14;
+  box-shadow:0 0 0 1px #2a1405, inset 0 0 0 1px #c9a227, inset 0 0 0 2px rgba(0,0,0,.45), 0 6px 14px rgba(0,0,0,.45)}
+/* Legende: Wappen und Wimpel */
+.kr-tafel>.kr-legende{padding:7px 20px 5px; grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+#stammlegende.kr-legende{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+.kr-leg{gap:8px; font-size:12px}
+.kr-wappen{display:block; flex:none; width:15px; height:18px}
+.kr-wappen.wimpel{width:21px; height:17px}
+.kr-wappen svg{display:block; width:100%; height:100%}
+.kr-leg b{font-weight:700; color:#2b1d06}
+.kr-leg em{display:inline-flex; align-items:center; gap:4px}
+.kr-leg em::before{content:""; width:12px; height:11px; opacity:.7;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 11'%3E%3Cpath d='M1 5.5L6 1l5 4.5V10H1z' fill='%237a6435'/%3E%3C/svg%3E") center/contain no-repeat}
+#stammlegende .kr-leg{gap:6px}
+/* Tooltip über den Dörfern: kleiner Zettel mit Nadel */
+.kr-tip{padding:8px 12px 7px; border:1px solid #8a6a2e; border-radius:3px; transform:rotate(-1deg);
+  background:radial-gradient(120% 90% at 20% 0%,rgba(255,255,255,.45),transparent 60%), #f6e9c6; box-shadow:0 6px 14px rgba(0,0,0,.45)}
+.kr-tip::before{content:""; position:absolute; left:50%; top:-6px; width:11px; height:11px; margin-left:-5px; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#de5a42,#8e1f12 70%); box-shadow:0 2px 3px rgba(0,0,0,.45)}
+.kr-tip b{font:700 13px/1.4 var(--titel); letter-spacing:.02em; margin-bottom:2px}
+.kr-koord{font-family:var(--titel); border-color:#8a6a2e; box-shadow:0 3px 8px rgba(0,0,0,.4)}
+/* Rundenansage als Band mit Schwalbenschwanz */
+.kr-blende{padding:12px 46px; color:#fbe9d0; border:0; border-radius:0; font:700 30px/1.2 var(--titel); letter-spacing:.1em;
+  background:linear-gradient(#c8402c,#9c2415 60%,#7d180c); clip-path:polygon(0 0,100% 0,95% 50%,100% 100%,0 100%,5% 50%);
+  box-shadow:none; text-shadow:0 2px 0 rgba(0,0,0,.35)}
+/* Tipp-Knopf: gefüllt auch im wartenden Zustand, leuchtet auf, sobald er bereit ist */
+.kr-aktion button.tw.kr-haupt:disabled{opacity:1; color:rgba(60,40,12,.62); border-color:#7d6a45; background:linear-gradient(#d8c79f,#bfa978);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 3px 0 #7d6a45}
+.kr-aktion button.tw.kr-haupt:not(:disabled){position:relative; overflow:hidden; animation:kr-bereit .45s cubic-bezier(.3,1.6,.5,1)}
+.kr-aktion button.tw.kr-haupt:not(:disabled)::after{content:""; position:absolute; top:0; bottom:0; left:-40%; width:30%; transform:skewX(-20deg);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent); animation:kr-glanz 2.8s 0.4s ease-in-out infinite; pointer-events:none}
+@keyframes kr-bereit{0%{transform:scale(.92)} 100%{transform:none}}
+@keyframes kr-glanz{0%{left:-40%} 35%,100%{left:130%}}
+/* Antworten bei „Wer wohnt hier?“ als Namensschilder */
+.kr-antworten button.tw{font-weight:700; color:#2b1d06; border:1px solid #8a6a2e; border-radius:6px; background:linear-gradient(#f8ecc8,#e6d09a);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5), 0 2px 0 #8a6a2e; transition:transform .15s ease-out}
+.kr-antworten button.tw:hover:not(:disabled){background:linear-gradient(#fff6d6,#f0dca8); transform:translateY(-2px)}
+/* Kompass in der Ecke der Weltkarte, die Nadel folgt der Maus */
+.kr-kompass{position:absolute; left:8px; bottom:8px; z-index:2; width:clamp(40px,calc(var(--kr-seite,420px) * .13),62px); height:clamp(40px,calc(var(--kr-seite,420px) * .13),62px); pointer-events:none; border-radius:50%; box-shadow:0 4px 8px rgba(0,0,0,.45)}
+.kr-kompass svg{display:block; width:100%; height:100%}
+.kr-kompass .nadel{transform-origin:32px 32px; transition:transform .7s cubic-bezier(.25,1.6,.45,1); will-change:transform}
+/* Fahne als Mauszeiger über der Weltkarte, Spitze unten links */
+#cv-welt{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M3 30V3' stroke='%231e1105' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M3 30V3' stroke='%23f6e3b0' stroke-width='1.2' stroke-linecap='round'/%3E%3Cpath d='M4 4h20l-5 5 5 5H4z' fill='%23c8402c' stroke='%234a0d06' stroke-width='1.3' stroke-linejoin='round'/%3E%3Ccircle cx='3' cy='30' r='1.6' fill='%23f0d97a' stroke='%231e1105' stroke-width='.8'/%3E%3C/svg%3E") 3 30, crosshair}
+/* Tintenklecks, wo der Tipp gesetzt wird */
+.kr-klecks{position:absolute; z-index:2; width:40px; height:40px; margin:-20px 0 0 -20px; pointer-events:none; opacity:0;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 8c3 0 4 3 6 3s5-2 6 1-2 4-1 6 4 3 2 6-4 0-5 2 1 5-2 6-4-2-6-2-4 4-7 2 0-4-2-6-5 0-5-3 3-3 3-5-3-4-1-6 4 0 5-2-1-5 2-6z' fill='%232b1d06'/%3E%3Ccircle cx='33' cy='8' r='1.8' fill='%232b1d06'/%3E%3Ccircle cx='6' cy='31' r='1.4' fill='%232b1d06'/%3E%3Ccircle cx='35' cy='31' r='1.1' fill='%232b1d06'/%3E%3C/svg%3E") center/contain no-repeat;
+  animation:kr-klecks .85s ease-out both}
+@keyframes kr-klecks{0%{opacity:.85; transform:rotate(var(--dreh)) scale(.2)} 30%{opacity:.55; transform:rotate(var(--dreh)) scale(1)} 100%{opacity:0; transform:rotate(var(--dreh)) scale(1.15)}}
+/* Wolkenschatten ziehen langsam über den Ausschnitt */
+.kr-wolken{position:absolute; inset:0; z-index:1; overflow:hidden; pointer-events:none}
+.kr-wolken i{position:absolute; left:0; top:-10%; width:70%; height:60%; border-radius:50%; background:radial-gradient(closest-side,rgba(18,28,8,.17),rgba(18,28,8,.08) 55%,transparent);
+  will-change:transform; animation:kr-wolke 52s linear infinite; animation-delay:-14s}
+.kr-wolken i+i{top:48%; width:56%; height:48%; animation-duration:71s; animation-delay:-48s}
+@keyframes kr-wolke{from{transform:translateX(-105%)} to{transform:translateX(180%)}}
+@media (prefers-reduced-motion:reduce){ .kr-wolken{display:none} .kr-kompass .nadel{transition:none} }
+.kr-antworten button.tw.richtig{color:var(--good); border-color:var(--good); background:linear-gradient(#e9f3dc,#cfe2b6); box-shadow:inset 0 0 0 1px var(--good), 0 2px 0 var(--good)}
+.kr-antworten button.tw.falsch{color:var(--bad); border-color:var(--bad); background:linear-gradient(#f7e6e0,#ebc9bf); box-shadow:inset 0 0 0 1px var(--bad), 0 2px 0 var(--bad)}

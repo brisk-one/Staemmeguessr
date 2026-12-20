@@ -542,19 +542,24 @@ function wert(label, text, cls, id) {
   return s;
 }
 /* Ein Punkt je Runde, gefärbt wie die Medaille der Runde. */
+/* Rundenschilde: leer, die laufende Runde leuchtet, gespielte färben sich wie ihre Medaille (Wunsch Dennis 20.12.2026 06:39). */
 function pips() {
   const box = el("span", "kr-pips"), n = G.live ? K.LOBBY_RUNDEN : S.fenster.length;
+  box.classList.toggle("viele", n > 6);
   for (let i = 0; i < n; i++) {
     const e = S.erg[i], p = el("i");
-    if (e) p.className = G.modus === "wer" ? (e.p ? "m3" : "m0") : "m" + K.medaille(e.p, e.max || K.MAX_PUNKTE);
+    if (e) p.className = (G.modus === "wer" ? (e.p ? "m3" : "m0") : "m" + K.medaille(e.p, e.max || K.MAX_PUNKTE)) + (i === S.r && S.phase !== "runde" ? " neu" : "");
     else if (i === S.r) p.className = "jetzt";
+    p.innerHTML = '<svg viewBox="0 0 20 24" aria-hidden="true"><path d="M2 2h16v9c0 6-4 9.5-8 11-4-1.5-8-5-8-11z"/><path class="glanz" d="M4 4h5v15c-3-2-5-4.5-5-8z"/><text x="10" y="14.5">' + (i + 1) + "</text></svg>";
     box.appendChild(p);
   }
   return box;
 }
 function kopf() {
   const box = $("kopf"), summe = S.erg.reduce((s, e) => s + (e ? e.p : 0), 0);
-  box.replaceChildren(el("span", "name", MODI[G.modus].name));
+  const karte = el("span", "kr-modkarte");
+  karte.innerHTML = '<svg viewBox="0 0 120 80" aria-hidden="true">' + (KARTENBILD[G.modus] || KARTENBILD.klassik) + "</svg>";
+  box.replaceChildren(karte, el("span", "name", MODI[G.modus].name));
   box.append(wert("Runde", (S.r + 1) + " von " + (G.live ? K.LOBBY_RUNDEN : S.fenster.length)), pips(),
              G.modus === "wer" ? wert("Richtig", String(summe)) : wert("Punkte", K.zahl(summe), "", "kr-summe"));
   if (G.live && LV.tabelle && LV.tabelle.length) {
@@ -572,11 +577,18 @@ function kopf() {
   r.appendChild(knopf("Zum Start", "", zumStart));
   box.appendChild(r);
   if (S.timer) tick();
+  if (S.phase === "aufloesung" && $("kr-summe")) $("kr-summe").classList.add("pling");
+}
+function wappen(farbe, art) {
+  const i = el("i", "kr-wappen " + (art || ""));
+  i.innerHTML = art === "wimpel"
+    ? '<svg viewBox="0 0 22 18" aria-hidden="true"><path d="M1.5 1v16" stroke="#3a2508" stroke-width="1.6" stroke-linecap="round"/><path d="M2.5 2h17l-4 4.5 4 4.5h-17z" fill="' + farbe + '" stroke="rgba(35,22,6,.85)" stroke-width="1.1" stroke-linejoin="round"/></svg>'
+    : '<svg viewBox="0 0 16 19" aria-hidden="true"><path d="M1.5 1.5h13v7c0 4.8-3.2 7.6-6.5 8.8-3.3-1.2-6.5-4-6.5-8.8z" fill="' + farbe + '" stroke="rgba(35,22,6,.85)" stroke-width="1.2" stroke-linejoin="round"/><path d="M3 3h5v12c-2.4-1.5-5-3.5-5-6.8z" fill="rgba(255,255,255,.24)"/></svg>';
+  return i;
 }
 function legendenZeile(farbe, fett, neben, anzahl) {
-  const z = el("div", "kr-leg"), i = el("i");
-  i.style.background = farbe;
-  z.append(i, el("b", null, fett));
+  const z = el("div", "kr-leg");
+  z.append(wappen(farbe), el("b", null, fett));
   if (neben) z.appendChild(el("span", null, neben));
   z.appendChild(el("em", null, anzahl));
   return z;
@@ -618,9 +630,8 @@ function stammLegende() {
   box.hidden = G.karte !== "staemme";
   if (box.hidden) return;
   W.top.slice(0, STAMMFARBEN.length).forEach((id, i) => {
-    const z = el("div", "kr-leg"), f = el("i");
-    f.style.background = STAMMFARBEN[i];
-    z.append(f, el("b", null, W.stamm.get(id).tag));
+    const z = el("div", "kr-leg");
+    z.append(wappen(STAMMFARBEN[i], "wimpel"), el("b", null, W.stamm.get(id).tag));
     box.appendChild(z);
   });
 }
@@ -1074,16 +1085,11 @@ function weltZeichnen() {
     pinZeichnen(g, px, py + dy, pal.pin, pal, dpr);
   }
   // Windrose und Maßstab
-  const rx = 30 * dpr, ry = n - 30 * dpr, rr = 17 * dpr;
   const mass = [100, 50, 20, 10].find(m => m * ppf <= n * 0.3) || 10, mx = n - 14 * dpr, my = n - 16 * dpr;
   g.globalAlpha = 0.86; g.fillStyle = pal.pergament;
-  ell(g, rx, ry, rr * 1.5, rr * 1.5); g.fill();
   g.fillRect(mx - mass * ppf - 8 * dpr, my - 24 * dpr, mass * ppf + 16 * dpr, 32 * dpr);
   g.globalAlpha = 1;
   g.fillStyle = pal.schrift; g.strokeStyle = pal.schrift; g.lineWidth = dpr;
-  ell(g, rx, ry, rr, rr); g.stroke();
-  g.beginPath(); g.moveTo(rx, ry - rr * 1.25); g.lineTo(rx + rr * 0.28, ry); g.lineTo(rx, ry + rr * 0.9); g.lineTo(rx - rr * 0.28, ry); g.closePath(); g.fill();
-  g.beginPath(); g.moveTo(rx - rr * 0.9, ry); g.lineTo(rx, ry - rr * 0.28); g.lineTo(rx + rr * 0.9, ry); g.lineTo(rx, ry + rr * 0.28); g.closePath(); g.stroke();
   g.lineWidth = 2 * dpr; g.beginPath(); g.moveTo(mx - mass * ppf, my - 4 * dpr); g.lineTo(mx - mass * ppf, my); g.lineTo(mx, my); g.lineTo(mx, my - 4 * dpr); g.stroke();
   g.font = "700 " + Math.round(11 * dpr) + "px Georgia, 'Palatino Linotype', serif"; g.textAlign = "right"; g.textBaseline = "bottom";
   g.fillText(mass + " Felder", mx, my - 6 * dpr); g.textAlign = "left";
@@ -1099,10 +1105,36 @@ function zoomen(faktor, ev) {
   if (vor) { const nach = weltFeld(ev); WELT.mx += vor.x - nach.x; WELT.my += vor.y - nach.y; weltKlemmen(); }
   weltZeichnen();
 }
+/* Der Kompass in der Ecke der Weltkarte zeigt zur Maus (Spielerei, Wunsch Dennis 20.12.2026 06:39). Die Nadel dreht
+   immer den kurzen Weg, die Federung macht CSS. */
+const NADEL = {w: 0};
+function nadelDrehen(ziel) {
+  const n = $("nadel");
+  if (!n) return;
+  const d = ((ziel - NADEL.w) % 360 + 540) % 360 - 180;
+  NADEL.w += d;
+  n.style.transform = "rotate(" + NADEL.w.toFixed(1) + "deg)";
+}
+function nadelZiel(ev) {
+  const k = $("kompass");
+  if (!k) return;
+  const r = k.getBoundingClientRect(), dx = ev.clientX - (r.left + r.width / 2), dy = ev.clientY - (r.top + r.height / 2);
+  if (Math.hypot(dx, dy) < r.width / 2) return;
+  nadelDrehen(Math.atan2(dx, -dy) * 180 / Math.PI);
+}
+function klecks(ev) {
+  if (RUHIG) return;
+  const r = WELT.cv.getBoundingClientRect(), k = el("i", "kr-klecks");
+  k.style.left = (ev.clientX - r.left) + "px"; k.style.top = (ev.clientY - r.top) + "px";
+  k.style.setProperty("--dreh", Math.round(Math.random() * 360) + "deg");
+  $("rahmen-welt").appendChild(k);
+  setTimeout(() => k.remove(), 900);
+}
 function weltBedienen() {
   const cv = WELT.cv;
   cv.addEventListener("pointerdown", ev => { WELT.flug = null; WELT.zieh = {x: ev.clientX, y: ev.clientY, mx: WELT.mx, my: WELT.my, bewegt: false}; cv.setPointerCapture(ev.pointerId); });
   cv.addEventListener("pointermove", ev => {
+    nadelZiel(ev);
     const z = WELT.zieh;
     if (!z) return;
     const dx = ev.clientX - z.x, dy = ev.clientY - z.y;
@@ -1118,9 +1150,11 @@ function weltBedienen() {
     const p = weltFeld(ev);
     S.pin = {x: Math.max(MB.x0, Math.min(MB.x0 + MB.seite, p.x)), y: Math.max(MB.y0, Math.min(MB.y0 + MB.seite, p.y))};
     S.pinZeit = performance.now();
+    klecks(ev);
     aktionen(); weltAnim(700);
   });
   cv.addEventListener("pointercancel", () => { WELT.zieh = null; });
+  cv.addEventListener("pointerleave", () => nadelDrehen(0));
   cv.addEventListener("wheel", ev => { ev.preventDefault(); zoomen(ev.deltaY < 0 ? 1.25 : 0.8, ev); }, {passive: false});
   $("zoom-rein").addEventListener("click", () => zoomen(1.4));
   $("zoom-raus").addEventListener("click", () => zoomen(1 / 1.4));
