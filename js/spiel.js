@@ -240,6 +240,77 @@ function blende(text) {
   void b.offsetWidth; b.classList.add("an");
 }
 
+/* ---------- Ton (Review X1, Dennis 4a): leise Geräusche, im Browser erzeugt, beim ersten Besuch an, ein Schalter stellt sie ab.
+   Keine Klangdateien: Fahne, Federkiel, Münzen, Fanfare und Lunte entstehen aus Schwingungen und Rauschen. ---------- */
+const TON = {an: lesen("k259-staemmeguessr-ton") !== false, ctx: null, master: null};
+function tonCtx() {
+  if (!TON.an) return null;
+  try {
+    if (!TON.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      TON.ctx = new AC(); TON.master = TON.ctx.createGain(); TON.master.gain.value = 0.22; TON.master.connect(TON.ctx.destination);
+    }
+    if (TON.ctx.state === "suspended") TON.ctx.resume();
+    return TON.ctx;
+  } catch (e) { return null; }
+}
+function huelle(c, t0, an, ab, spitze) {
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(spitze, t0 + an); g.gain.exponentialRampToValueAtTime(0.0001, t0 + an + ab);
+  g.connect(TON.master);
+  return g;
+}
+function rauschen(c, dauer) {
+  const n = Math.max(1, Math.floor(c.sampleRate * dauer)), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const q = c.createBufferSource(); q.buffer = b; return q;
+}
+function klang(c, t, typ, f0, f1, an, ab, spitze, filter) {
+  const o = c.createOscillator();
+  o.type = typ; o.frequency.setValueAtTime(f0, t); if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + an + ab);
+  let ziel = huelle(c, t, an, ab, spitze);
+  if (filter) { const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = filter; lp.connect(ziel); ziel = lp; }
+  o.connect(ziel); o.start(t); o.stop(t + an + ab + 0.05);
+}
+const TOENE = {
+  fahne(c, t) {                                                     // Fahne steckt im Boden
+    klang(c, t, "sine", 230, 70, 0.004, 0.16, 0.9);
+    const r = rauschen(c, 0.07), f = c.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 800; f.Q.value = 1.2;
+    r.connect(f); f.connect(huelle(c, t, 0.002, 0.06, 0.45)); r.start(t);
+  },
+  feder(c, t) {                                                     // Federkiel kratzt
+    const r = rauschen(c, 0.24), f = c.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 2600;
+    const g = huelle(c, t, 0.03, 0.2, 0.32); r.connect(f); f.connect(g); r.start(t);
+  },
+  muenzen(c, t, n) {                                                // je tausend Punkte eine Münze
+    for (let i = 0; i < n; i++) { const tt = t + i * 0.085, f = 2300 + Math.random() * 700; klang(c, tt, "triangle", f, f * 0.98, 0.002, 0.16, 0.42); klang(c, tt, "sine", f * 1.52, f * 1.5, 0.002, 0.09, 0.16); }
+  },
+  fanfare(c, t, stufe) {                                            // Bronze zwei, Silber drei, Gold vier Töne
+    const noten = [392, 523, 659, 784].slice(0, Math.min(4, stufe + 1));
+    noten.forEach((f, i) => { const lang = i === noten.length - 1; klang(c, t + i * 0.13, "sawtooth", f, f, 0.015, lang ? 0.5 : 0.12, 0.3, 2100); klang(c, t + i * 0.13, "square", f / 2, f / 2, 0.015, lang ? 0.5 : 0.12, 0.08, 900); });
+  },
+  falsch(c, t) { klang(c, t, "triangle", 196, 150, 0.01, 0.34, 0.5, 900); },
+  tick(c, t) { klang(c, t, "square", 1300, 1250, 0.001, 0.025, 0.12, 3000); },
+  knall(c, t) {                                                     // die Lunte ist abgebrannt
+    const r = rauschen(c, 0.5), f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 420;
+    r.connect(f); f.connect(huelle(c, t, 0.005, 0.42, 1)); r.start(t); klang(c, t, "sine", 90, 40, 0.005, 0.35, 0.7);
+  }
+};
+function ton(name, arg, verzug) { const c = tonCtx(); if (!c) return; try { TOENE[name](c, c.currentTime + (verzug || 0), arg); } catch (e) { /* ohne Ton weiter */ } }
+function tonSchalter() {
+  const b = el("button", "sg-ton" + (TON.an ? "" : " aus"));
+  b.type = "button"; b.title = TON.an ? "Ton aus" : "Ton an"; b.setAttribute("aria-label", b.title); b.setAttribute("aria-pressed", String(TON.an));
+  b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" fill-opacity=".25"/>' +
+    (TON.an ? '<path d="M15.5 9a4 4 0 010 6M18 6.5a7.5 7.5 0 010 11"/>' : '<path d="M16 9.5l5 5M21 9.5l-5 5"/>') + "</svg>";
+  b.addEventListener("click", () => {
+    TON.an = !TON.an; merken("k259-staemmeguessr-ton", TON.an);
+    document.querySelectorAll(".sg-ton").forEach(x => x.replaceWith(tonSchalter()));
+    if (TON.an) ton("muenzen", 2);
+  });
+  return b;
+}
+
 /* ---------- Start ---------- */
 const SEGS = [];
 /* Regeln als bebilderte Kacheln im Regelbuch (Wunsch Dennis 20.12.2026 06:05) */
@@ -406,6 +477,7 @@ function startBauen() {
   document.querySelector(".sg-marke").addEventListener("click", ev => { if (imSpiel() || LV.raum) { ev.preventDefault(); aufgeben(); } });
   $("halle-auf").addEventListener("click", () => halleZeigen());
   $("spieler").addEventListener("click", () => spielerFenster());
+  $("spieler").after(tonSchalter());
   $("tagsiegel").addEventListener("click", () => {
     const alt = lesen("k259-staemmeguessr-tag");
     if (alt && alt.tag === K.tagBerlin() && L.verfuegbar()) halleZeigen("tag"); else { S.modus = "tag"; startAktualisieren(); }
@@ -418,6 +490,7 @@ function startBauen() {
   [$("regeln-schliessen"), $("regeln-fertig"), $("regeln-dunkel")].forEach(x => x.addEventListener("click", regelnZu));
   document.addEventListener("keydown", ev => { if (ev.key === "Escape") regelnZu(); });
   $("regeln-zu").addEventListener("click", () => $("regeln").close());
+  $("regeln-probe").addEventListener("click", probeBeginnen);
 }
 function startAktualisieren() {
   merken("k259-staemmeguessr-einst", {modus: S.modus, zeit: S.zeit, gebiet: S.gebiet, stamm: S.stamm, karte: S.karte, dorf: S.dorf, stufe: S.werStufe});
@@ -486,7 +559,7 @@ function startAktualisieren() {
     zeile.append(los);
   }
   if (fehltStamm) zeile.append(hinweis("Wähle unten zuerst einen Stamm."));
-  tagSiegel(); spielerWappen();
+  tagSiegel(); spielerWappen(); probeAngebot();
   $("halle-auf").classList.toggle("neu", !!lesen("k259-staemmeguessr-neu"));
   const bz = $("bestzeile");
   bz.replaceChildren();
@@ -494,6 +567,19 @@ function startAktualisieren() {
   else if (best) bz.append("Dein Bestwert in " + name + ": ", el("b", null, S.modus === "wer" ? best + " von 10" : K.zahl(best) + " Punkte"),
                            S.modus === "wer" ? "" : " · " + K.rangTitel(best, MODI[S.modus].runden * K.MAX_PUNKTE));
   else bz.textContent = "Noch kein Bestwert in " + name + ". " + (S.modus === "wer" ? "Zehn Fragen, eine Antwort aus vieren." : "Fünf Runden, höchstens 25.000 Punkte.");
+}
+/* Angebot der Proberunde: nur bei Neuen, die noch nichts gespielt und das Angebot nicht weggeklickt haben. */
+function probeAngebot() {
+  const alt = $("probe-angebot"), neu = !lesen("k259-staemmeguessr-probe") && !Object.keys(lesen("k259-staemmeguessr-best") || {}).length;
+  if (!neu) { if (alt) alt.remove(); return; }
+  if (alt) return;
+  const z = el("div", "sg-angebot"), t = el("div");
+  z.id = "probe-angebot";
+  t.append(el("b", null, "Neu hier?"), el("span", null, "Eine Proberunde mit kurzen Erklärungen, sie zählt nirgends."));
+  const x = knopf("×", "sg-angebot-zu", () => { merken("k259-staemmeguessr-probe", 1); z.remove(); });
+  x.setAttribute("aria-label", "Angebot schließen");
+  z.append(t, knopf("Proberunde", "kr-messing", probeBeginnen), x);
+  document.querySelector(".sg-startblock").after(z);
 }
 /* Tagesrunde als eigenes Siegel neben dem Spielen-Knopf: offen mit Zeit bis zur nächsten, gespielt mit Platz (Review B4). */
 const TAGPLATZ = {tag: null, platz: 0, von: 0, laeuft: false};
@@ -558,7 +644,49 @@ function einladungZeigen(l) {
 }
 
 /* ---------- Spielablauf ---------- */
-function spielBeginnen(startwert) {
+/* ---------- Proberunde für Neue (Review D3, Dennis: nur anbieten, nie erzwingen) ----------
+   Eine Runde Klassisch ohne Zeitlimit, drei Sprechblasen erklären Ausschnitt, Weltkarte und Punkte. Sie zählt nirgends. */
+const PROBE = {an: false, schritt: 0};
+function probeBeginnen() {
+  const d = $("regeln"); if (d.open) d.close();
+  merken("k259-staemmeguessr-probe", 1);
+  PROBE.an = true; PROBE.schritt = 0;
+  const alt = {modus: S.modus, zeit: S.zeit, gebiet: S.gebiet, karte: S.karte};
+  Object.assign(S, {modus: "klassik", zeit: 0, gebiet: "welt", karte: "mono"});
+  spielBeginnen(null, 1);
+  Object.assign(S, alt);
+  blase(1);
+}
+function blaseWeg() { document.querySelectorAll(".sg-blase").forEach(b => b.remove()); }
+/* Sprechblase an einem Element; ohne Knopf geht es mit der passenden Handlung weiter. */
+function blase(n) {
+  blaseWeg();
+  if (!PROBE.an || !G || !G.probe) return;
+  PROBE.schritt = n;
+  const texte = {
+    1: ["Dein Ausschnitt", "10 x 10 Felder irgendwo auf Welt 259. Fahre über die Dörfer: Spieler und Stämme verraten, wo das sein könnte.", "Weiter", "rahmen-aus"],
+    2: ["Die Weltkarte", "Klicke dorthin, wo du den Ausschnitt vermutest. Das Mausrad vergrößert. Dann oben auf „Tipp abgeben“.", null, "rahmen-welt"],
+    3: ["Punkte", "Je näher dein Tipp am Ziel liegt, desto mehr Punkte, höchstens 5.000 je Runde. Gute Runden bringen Medaillen. Ein Spiel hat fünf Runden.", "Verstanden", "ergband"]
+  }[n];
+  if (!texte) return;
+  const ziel = $(texte[3]), r = ziel.getBoundingClientRect(), b = el("div", "sg-blase" + (n === 3 ? " unten" : "")), kn = el("div", "zeile");
+  b.append(el("span", "schritt", n + " von 3"), el("b", null, texte[0]), el("p", null, texte[1]));
+  kn.appendChild(knopf("Beenden", "kr-leise", probeEnde));
+  if (texte[2]) kn.appendChild(knopf(texte[2], "kr-messing", () => { if (n === 1) blase(2); else probeEnde(); }));
+  b.appendChild(kn);
+  document.body.appendChild(b);
+  const breit = b.offsetWidth, hoch = b.offsetHeight;
+  let x = r.left + r.width / 2 - breit / 2, y = n === 3 ? r.bottom + 14 : r.top + r.height * 0.32 - hoch / 2;
+  if (n === 1) x = Math.min(window.innerWidth - breit - 12, r.right - breit * 0.35);
+  if (n === 2) x = Math.max(12, r.left - breit * 0.65);
+  b.style.left = Math.max(12, Math.min(window.innerWidth - breit - 12, x)) + "px";
+  b.style.top = Math.max(12, Math.min(window.innerHeight - hoch - 12, y)) + "px";
+}
+function probeEnde() {
+  blaseWeg(); PROBE.an = false;
+  if (G && G.probe) zumStart();
+}
+function spielBeginnen(startwert, nurRunden) {
   const e = effektiv(), m = MODI[S.modus];
   S.tag = S.modus === "tag" ? K.tagBerlin() : null;
   if (S.tag) startwert = null;                                    // die Tagesrunde kommt immer aus dem Datum
@@ -566,6 +694,8 @@ function spielBeginnen(startwert) {
        stamm: e.stamm, karte: e.karte, stufe: e.stufe, runden: m.runden, D: W.D, live: false, ausLink: !!startwert};
   G.minPunkte = G.modus === "wer" ? K.werGrenze(W, G.stufe) : 0;
   S.fenster = K.runden(G.startwert, W, {gebiet: G.gebiet, stamm: G.stamm, minEigene: G.modus === "wer" ? 3 : 0, minPunkte: G.minPunkte, stufe: G.modus === "wer" ? G.stufe : ""}, m.runden).filter(Boolean);
+  G.probe = !!nurRunden && PROBE.an;
+  if (nurRunden) S.fenster = S.fenster.slice(0, nurRunden);
   if (!S.fenster.length) return;
   S.erg = []; S.r = 0;
   $("spiel").classList.toggle("ohnezeit", !G.zeit);                // ohne Zeitlimit keine Lunte, die Karten werden größer
@@ -594,7 +724,7 @@ function rundeBeginnen() {
 }
 function zeitStarten() {
   zeitStoppen();
-  S.rest = null;
+  S.rest = null; S.letzterTick = 0;
   if (!G.zeit) return;
   S.dauer = G.zeit * 1000;
   S.ende = Date.now() + S.dauer;
@@ -619,16 +749,19 @@ function zeitBild() {
 function tick() {
   S.rest = Math.max(0, Math.ceil((S.ende - Date.now()) / 1000));
   const knapp = S.rest <= 10;
+  if (S.rest > 0 && S.rest <= 5 && S.letzterTick !== S.rest) { S.letzterTick = S.rest; ton("tick"); }   // die letzten Sekunden ticken
   $("lunte-zahl").textContent = S.rest >= 60 ? Math.floor(S.rest / 60) + ":" + String(S.rest % 60).padStart(2, "0") : String(S.rest);
   $("lunte").classList.toggle("knapp", knapp); $("buehne").classList.toggle("knapp", knapp && S.rest > 0);
   if (Date.now() >= S.ende) {
     zeitStoppen();
     if (!RUHIG) { const b = $("buehne"); b.classList.remove("knall"); void b.offsetWidth; b.classList.add("knall"); }
+    ton("knall");
     if (G.modus === "wer") werAntwort(-1); else tippAbgeben();
   }
 }
 function tippAbgeben() {
   if (S.phase !== "runde" || G.modus === "wer") return;
+  if (S.pin) ton("feder");
   zeitStoppen();
   const f = S.fenster[S.r], max = G.modus === "aufdecken" ? K.AUFDECK_STUFEN[S.stufe] : K.MAX_PUNKTE;
   const d = S.pin ? K.abstand(S.pin.x, S.pin.y, f) : null, p = K.punkte(d, G.D, max);
@@ -641,6 +774,7 @@ function werAntwort(p) {
   zeitStoppen();
   S.antwort = p;
   S.erg[S.r] = {f: S.fenster[S.r], p: p === S.wer.ziel ? 1 : 0, ziel: S.wer.ziel, wahl: p};
+  if (p === S.wer.ziel) ton("fanfare", 2, 0.35); else ton("falsch", null, 0.3);
   aufloesen();
 }
 function aufloesen() {
@@ -663,12 +797,20 @@ function aufloesen() {
   else { WELT.flug = {t0: performance.now(), dauer: 950, z0: WELT.z, mx0: WELT.mx, my0: WELT.my, z1: ziel.z, mx1: ziel.mx, my1: ziel.my}; S.aufZeit = performance.now() + 450; }
   $("wahl").hidden = true;
   kopf(); legende(); aktionen(); ausZeichnen(); weltAnim(2600); ergebnisBand();
+  if (G.probe) { blaseWeg(); setTimeout(() => blase(3), RUHIG ? 0 : 900); }
+  const e1 = S.erg[S.r];
+  if (e1 && G.modus !== "wer" && e1.p > 0) {                       // Münzen, dann die Fanfare zur Medaille
+    ton("muenzen", Math.max(1, Math.min(6, Math.round(e1.p / 900))), 0.55);
+    const med = K.medaille(e1.p, e1.max);
+    if (med) ton("fanfare", med, 1.15);
+  }
   const sb = document.querySelector("#kr-summe b");
   if (sb && S.erg[S.r] && G.modus !== "wer") zaehlen(sb, vorher, vorher + S.erg[S.r].p, 900);
   S.frisch = false;
 }
 function weiter() {
   if (S.phase !== "aufloesung") return;
+  if (G.probe) { probeEnde(); return; }
   if (G.live) { if (LV.n >= K.LOBBY_RUNDEN) lobbyEnde(); else lobbyNaechste(); return; }
   if (S.r + 1 < S.fenster.length) { S.r++; rundeBeginnen(); } else ende();
 }
@@ -706,7 +848,7 @@ function kopf() {
     if (ich) box.append(wert("Platz", ich.platz + " von " + LV.tabelle.length));
   }
   const r = el("span", "rechts");
-  r.appendChild(knopf("Aufgeben", "", aufgeben));
+  r.append(tonSchalter(), knopf("Aufgeben", "", aufgeben));
   box.appendChild(r);
   if (S.timer) tick();
   if (S.phase === "aufloesung" && $("kr-summe")) $("kr-summe").classList.add("pling");
@@ -803,7 +945,8 @@ function aktionen() {
     if (LV.n >= K.LOBBY_RUNDEN) w.appendChild(knopfMit("krone", "Zur Siegerehrung", "kr-haupt", lobbyEnde));
     else if (lobbyLeiter()) w.append(hinweis("Weiter mit Enter oder Leertaste."), knopfMit("pfeil", "Nächste Runde", "kr-haupt", weiter));
     else w.appendChild(el("p", "kr-hinweis kr-wartet", "Der Gastgeber startet die nächste Runde"));
-  } else w.append(hinweis("Weiter mit Enter oder Leertaste."), knopfMit(S.r + 1 < S.fenster.length ? "pfeil" : "krone", S.r + 1 < S.fenster.length ? "Nächste Runde" : "Zur Auswertung", "kr-haupt", weiter));
+  } else if (G.probe) w.append(hinweis("Das war die Proberunde."), knopfMit("haken", "Proberunde beenden", "kr-haupt", weiter));
+  else w.append(hinweis("Weiter mit Enter oder Leertaste."), knopfMit(S.r + 1 < S.fenster.length ? "pfeil" : "krone", S.r + 1 < S.fenster.length ? "Nächste Runde" : "Zur Auswertung", "kr-haupt", weiter));
 }
 /* Namensschild eines Spielers: Wappen in Stammesfarbe, Name, Stamm, Punkte (Review G1). */
 function namensSchild(p, cls, tag) {
@@ -880,7 +1023,7 @@ async function aufgeben() {
   if (ok) zumStart();
 }
 function zumStart() {
-  zeitStoppen(); liveSchliessen();
+  zeitStoppen(); liveSchliessen(); blaseWeg(); PROBE.an = false;
   S.phase = "start"; G = null;
   zeige("start"); startAktualisieren();
 }
@@ -1396,7 +1539,7 @@ function weltBedienen() {
     const p = weltFeld(ev);
     S.pin = {x: Math.max(MB.x0, Math.min(MB.x0 + MB.seite, p.x)), y: Math.max(MB.y0, Math.min(MB.y0 + MB.seite, p.y))};
     S.pinZeit = performance.now();
-    klecks(ev);
+    klecks(ev); ton("fahne");
     aktionen(); weltAnim(700);
   });
   cv.addEventListener("pointercancel", () => { WELT.zieh = null; });
@@ -1545,6 +1688,7 @@ function ende() {
     }
   });
   b.append(liste, miniKarte(S.erg));
+  if (feiern || r.stufe >= 3) ton("fanfare", 3, 0.4);
   if (feiern) { const nb = el("div", "kr-neubest"); nb.append(zeichen("krone"), "Neuer Bestwert in " + MODI[G.modus].name); b.querySelector(".kr-urtext").appendChild(nb); }
   if (((feiern && summe >= max * 0.5) || r.stufe >= 3) && !RUHIG) konfetti(b.parentNode);
   /* Eine Hauptaktion (Review H1): Rot für weiterspielen, Messing für die Rangliste, „Zum Start“ leise.
@@ -2191,6 +2335,7 @@ function lobbyEnde() {
                     ich.platz === 1 ? "Du gewinnst mit " + K.zahl(ich.summe) + " Punkten" + (tab[1] && tab[1].platz > 1 ? ", " + K.zahl(ich.summe - tab[1].summe) + " vor " + tab[1].name + "." : ".")
                       : sieger.join(" und ") + (sieger.length > 1 ? " gewinnen" : " gewinnt") + " mit " + K.zahl(tab[0] ? tab[0].summe : 0) + " Punkten. Du hast " + K.zahl(ich.summe) + " Punkte gesammelt.");
   if (ich.platz === 1 && !RUHIG) konfetti(b.parentNode);
+  ton("fanfare", ich.platz === 1 ? 3 : ich.platz <= 3 ? 2 : 1, 0.3);
   const tr = el("div", "kr-treppchen");
   treppchenBauen(tr, tab.slice(0, 3).map(z => ({name: z.name, wert: K.zahl(z.summe), farbe: lobbyFarbe(d, z.k), platz: z.platz})));
   b.appendChild(tr);

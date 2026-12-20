@@ -1454,3 +1454,32 @@ button.tw.kr-haupt.lockt{animation:sg-neu 1.6s ease-in-out infinite}
 .sg-halle-leer>span:first-child svg{width:150px; height:auto; margin-bottom:6px}
 .sg-halle-leer .sieger .kr-schild{width:20px; height:22px}
 .sg-halle-leer .sieger .kr-schild svg{width:100%; height:100%}
+
+/* ---------- Design-Review, Etappe 5: Ton und Proberunde (Dennis 4a, D3) ---------- */
+.sg-ton{display:grid; place-items:center; width:34px; height:34px; padding:0; margin-left:8px; cursor:pointer; color:#f0d97a; border:1px solid #1e1105; border-radius:50%;
+  background:linear-gradient(#5e3a14,#3f2408); box-shadow:inset 0 1px 0 rgba(240,217,122,.3), 0 2px 0 #1e1105; transition:transform .12s ease-out}
+.sg-ton:hover{transform:translateY(-1px)}
+.sg-ton svg{width:19px; height:19px}
+.sg-ton.aus{color:#a08a60}
+.kr-kopf .rechts .sg-ton{margin:0 4px 0 0; width:32px; height:32px}
+body[data-ansicht="lobby"] .sg-ton{visibility:visible}
+/* Angebot der Proberunde auf dem Start */
+.sg-angebot{display:flex; align-items:center; gap:14px; width:max-content; max-width:100%; margin-top:14px; padding:9px 12px 9px 16px; border:1px solid #6b4310; border-radius:9px;
+  background:linear-gradient(#f6e8c2,#e6d09a); box-shadow:0 3px 0 #3f2607, 0 8px 14px rgba(0,0,0,.4); color:#2b1d06; animation:kr-plopp .6s .8s both}
+.sg-angebot>div{display:grid; gap:2px}
+.sg-angebot b{font:700 15px/1.1 var(--titel); letter-spacing:.04em}
+.sg-angebot span{font:italic 13px/1.3 var(--serif); color:#5c4415}
+.sg-angebot button.tw.kr-messing{padding:8px 14px; font-size:13.5px}
+button.tw.sg-angebot-zu{width:26px; height:26px; padding:0; border-radius:50%; font:700 16px/1 Georgia,serif; color:#5c3a0e; border:1px solid rgba(107,74,18,.5); background:rgba(255,250,235,.6); cursor:pointer}
+@media (min-width:900px) and (max-height:760px){ .sg-angebot{margin-top:8px; padding:6px 10px 6px 12px} .sg-angebot span{display:none} }
+/* Sprechblasen der Proberunde */
+.sg-blase{position:fixed; z-index:60; width:min(330px,80vw); padding:14px 16px 12px; border:1px solid #8a6a2e; border-radius:10px; color:#2b1d06;
+  background:radial-gradient(120% 90% at 20% 0%,rgba(255,255,255,.6),transparent 60%), #f6e9c6; box-shadow:0 14px 30px rgba(0,0,0,.5), inset 0 0 0 3px rgba(255,255,255,.35);
+  animation:kr-plopp .45s both}
+.sg-blase .schritt{display:block; font:700 11.5px/1 var(--titel); letter-spacing:.12em; text-transform:uppercase; color:#a8291a; margin-bottom:5px}
+.sg-blase b{display:block; font:700 18px/1.2 var(--titel)}
+.sg-blase p{margin:6px 0 12px; font:14.5px/1.5 var(--serif)}
+.sg-blase .zeile{display:flex; justify-content:space-between; gap:10px}
+.sg-blase button.tw.kr-messing{padding:8px 14px; font-size:13.5px}
+#regeln .kr-knoepfe{display:flex; gap:12px; flex-wrap:wrap}
+.sg-blase button.tw{white-space:nowrap}
