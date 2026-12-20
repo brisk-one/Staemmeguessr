@@ -141,6 +141,46 @@ function schild(farbe, name, cls) {
   s.querySelector("text").textContent = (String(name || "?").trim()[0] || "?").toUpperCase();
   return s;
 }
+/* Stoffband als Überschrift: Mittelteil mit Goldborte und Ziernaht, gefaltete Enden dahinter (Wunsch Dennis 20.12.2026 07:23). */
+function band(text) {
+  const h = el("h2", "sg-band"), t = el("span", "sg-bandtext");
+  t.append(el("i", "zier"), el("span", null, text), el("i", "zier rechts"));
+  h.appendChild(t);
+  return h;
+}
+/* Siegerpodest für Rangliste und Siegerehrung: drei Stufen aus Metall mit Medaille, für Platz 1 Krone, Lorbeer und Funkeln.
+   eintraege: [{name, wert, farbe, platz}] in Reihenfolge der Plätze. */
+function treppchenBauen(box, eintraege) {
+  box.replaceChildren();
+  box.classList.add("sg-podest");
+  [1, 0, 2].forEach(i => {
+    const z = eintraege[i], s = el("div", "stufe s" + (i + 1));
+    if (z) {
+      const kopfz = el("div", "wer"), wappenplatz = el("div", "wappenplatz");
+      wappenplatz.appendChild(schild(z.farbe, z.name, "gross"));
+      if (i === 0) {
+        const krone = el("span", "podestkrone");
+        krone.innerHTML = '<svg viewBox="0 0 40 26" aria-hidden="true"><path d="M3 22L1 6l10 7 9-12 9 12 10-7-2 16z" fill="#f0c02a" stroke="#6b4a08" stroke-width="1.6" stroke-linejoin="round"/><path d="M3 22h34v3H3z" fill="#d1a21a" stroke="#6b4a08" stroke-width="1.4"/><circle cx="20" cy="15" r="2.6" fill="#c8402c" stroke="#6b4a08"/><circle cx="10" cy="17" r="1.8" fill="#1f3f99" stroke="#6b4a08" stroke-width=".8"/><circle cx="30" cy="17" r="1.8" fill="#1f3f99" stroke="#6b4a08" stroke-width=".8"/><path d="M5 8l2 11" stroke="#fff6c9" stroke-width="1.2" opacity=".7"/></svg>';
+        const lorbeer = el("span", "lorbeer");
+        lorbeer.innerHTML = '<svg viewBox="0 0 80 70" aria-hidden="true"><g fill="#6f8f2e" stroke="#3f5418" stroke-width=".9">' +
+          [0, 1, 2, 3, 4, 5].map(k => { const w = 200 - k * 24, r = 30, x = 40 + Math.cos(w * Math.PI / 180) * r, y = 36 - Math.sin(w * Math.PI / 180) * r;
+            return '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="6.5" ry="2.8" transform="rotate(' + (90 - w + 35) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"/>' +
+                   '<ellipse cx="' + (80 - x).toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="6.5" ry="2.8" transform="rotate(' + (-(90 - w + 35)) + ' ' + (80 - x).toFixed(1) + ' ' + y.toFixed(1) + ')"/>'; }).join("") +
+          '</g><path d="M30 66c4-2 7-2 10 0 3-2 6-2 10 0" fill="none" stroke="#c8402c" stroke-width="2.4" stroke-linecap="round"/></svg>';
+        wappenplatz.prepend(lorbeer);
+        kopfz.appendChild(krone);
+        for (let f = 0; f < 4; f++) { const fu = el("i", "funke f" + f); wappenplatz.appendChild(fu); }
+      }
+      kopfz.append(wappenplatz, el("b", null, z.name), el("span", "wert", z.wert));
+      s.appendChild(kopfz);
+    }
+    const sockel = el("div", "sockel"), med = el("span", "podestmedaille");
+    med.appendChild(el("b", null, z ? String(z.platz) : String(i + 1)));
+    sockel.appendChild(med);
+    s.appendChild(sockel);
+    box.appendChild(s);
+  });
+}
 /* Zahl hochzählen lassen, etwa die Punkte nach einem Tipp. */
 function zaehlen(ziel, von, bis, ms, fmt) {
   fmt = fmt || K.zahl;
@@ -1246,7 +1286,7 @@ function urkunde(titel, siegel, ueberschrift, text, rangStufe, fehlt) {
   u.append(zeile, el("p", null, text));
   if (rangStufe != null) { u.appendChild(rangLeiter(rangStufe)); if (fehlt) u.appendChild(el("p", "kr-fehlt", fehlt)); }
   k.append(s, u); b.appendChild(k);
-  p.append(el("h2", null, titel), b);
+  p.append(band(titel), b);
   $("ende").replaceChildren(p);
   return b;
 }
@@ -1426,7 +1466,11 @@ function halleStatistik() {
   box.replaceChildren();
   if (!d.length) return;
   const schnitt = d.reduce((s, e) => s + e.p, 0) / d.length;
-  const marke = (zahl, text) => { const m = el("div", "sg-statmarke"); m.append(el("b", null, zahl), el("span", null, text)); return m; };
+  const marke = (zahl, text) => {
+    const m = el("div", "sg-statmarke"), z = el("b", null, zahl), n = +String(zahl).replace(/\./g, "");
+    if (Number.isInteger(n) && n > 1 && /^[0-9.]+$/.test(zahl)) zaehlen(z, 0, n, 900);
+    m.append(z, el("span", null, text)); return m;
+  };
   box.append(marke(String(d.length), d.length === 1 ? "Teilnehmer" : "Teilnehmer"),
              marke(wer ? schnitt.toFixed(1).replace(".", ",") : K.zahl(Math.round(schnitt)), "im Schnitt"),
              HALLE.art === "tag" ? marke(String(d.reduce((s, e) => s + (e.r || []).filter(p => p >= 4500).length, 0)), "Runden über 4.500") : marke(wertText(d[0]), "Bestwert"));
@@ -1436,14 +1480,7 @@ function halleTreppchen() {
   const tr = $("halle-treppchen"), d = HALLE.daten;
   tr.replaceChildren();
   if (!d.length) return;
-  [1, 0, 2].forEach(i => {
-    const z = d[i], s = el("div", "stufe s" + (i + 1));
-    if (z) { const kopfz = el("div", "wer"); kopfz.append(schild(rangFarbe(z.k), z.n, "gross"), el("b", null, z.n), el("span", null, wertText(z))); s.appendChild(kopfz); }
-    const sockel = el("div", "sockel");
-    sockel.append(i === 0 ? zeichen("krone") : el("span"), el("b", null, z ? z.platz + "." : ""));
-    s.appendChild(sockel);
-    tr.appendChild(s);
-  });
+  treppchenBauen(tr, d.slice(0, 3).map(z => ({name: z.n, wert: wertText(z), farbe: rangFarbe(z.k), platz: z.platz})));
 }
 function halleIch() {
   const box = $("halle-ich"), ich = ichRang(), d = HALLE.daten;
@@ -1487,8 +1524,9 @@ function vergleichBild(andere) {
 function halleListe(blaettern) {
   const box = $("halle-liste"), d = HALLE.daten, ich = ichRang();
   if (!d.length) {
-    const leer = el("div", "sg-halle-leer");
-    leer.append(el("b", null, HALLE.art === "tag" ? "An diesem Tag hat noch niemand gespielt." : "Diese Liste ist noch leer."), hinweis("Sei der Erste!"));
+    const leer = el("div", "sg-halle-leer"), bild = el("span");
+    bild.innerHTML = '<svg viewBox="0 0 150 90" aria-hidden="true"><ellipse cx="75" cy="84" rx="62" ry="5" fill="rgba(0,0,0,.18)"/><path d="M50 50h50v34H50z" fill="#e8c24a" stroke="#6b4a08" stroke-width="1.5"/><path d="M14 64h36v20H14zM100 70h36v14h-36z" fill="#cfd3d9" stroke="#5a5f66" stroke-width="1.5"/><path d="M100 70h36v14h-36z" fill="#c9874a" stroke="#6b3a12"/><path d="M75 50V14" stroke="#3a2508" stroke-width="2.4" stroke-linecap="round"/><path d="M76 15h26l-6 7 6 7H76z" fill="#c8402c" stroke="#4a0d06" stroke-width="1.4" stroke-linejoin="round"/><text x="75" y="74" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="16" fill="#6b4a08">?</text></svg>';
+    leer.append(bild, el("b", null, HALLE.art === "tag" ? "An diesem Tag hat noch niemand gespielt." : "Diese Liste ist noch leer."), hinweis("Sei der Erste!"));
     box.replaceChildren(leer); $("halle-blaettern").hidden = true; return;
   }
   const meinIdx = ich ? d.findIndex(x => x.k === ich.k) : -1;
@@ -1560,7 +1598,7 @@ function liveFehler(text) {
   zeitStoppen();
   const p = el("section", "panel kr-lobby"), b = el("div", "body");
   b.append(hinweis(text), knopfMit("haus", "Zum Start", "kr-haupt", zumStart));
-  p.append(el("h2", null, "Lobby"), b);
+  p.append(band("Lobby"), b);
   $("lobby").replaceChildren(p);
   zeige("lobby");
 }
@@ -1591,7 +1629,7 @@ async function lobbyGast(id) {
     lobbyStarten(raum, ich);
   }), knopf("Ablehnen", "kr-gross", () => { raum.schliessen(); zumStart(); }));
   b.append(lobbyKopf(gastgeber + " lädt dich in eine Lobby ein.", d), schildReihe(d, null), z);
-  p.append(el("h2", null, "Lobby"), b);
+  p.append(band("Lobby"), b);
   $("lobby").replaceChildren(p);
   zeige("lobby");
 }
@@ -1636,7 +1674,7 @@ function lobbyZeichnen(d) {
   } else { const w = el("p", "kr-hinweis kr-wartet", "Du bist dabei. Der Gastgeber beginnt das Spiel"); unten.appendChild(w); }
   unten.appendChild(knopf("Lobby verlassen", "kr-gross", zumStart));
   b.appendChild(unten);
-  p.append(el("h2", null, "Lobby"), b);
+  p.append(band("Lobby"), b);
   $("lobby").replaceChildren(p);
 }
 function lobbyStand(d) {
@@ -1747,14 +1785,7 @@ function lobbyEnde() {
                       : sieger.join(" und ") + (sieger.length > 1 ? " gewinnen" : " gewinnt") + " mit " + K.zahl(tab[0] ? tab[0].summe : 0) + " Punkten. Du hast " + K.zahl(ich.summe) + " Punkte gesammelt.");
   if (ich.platz === 1 && !RUHIG) konfetti(b.parentNode);
   const tr = el("div", "kr-treppchen");
-  [1, 0, 2].forEach(i => {
-    const z = tab[i], s = el("div", "stufe s" + (i + 1));
-    if (z) { const kopfz = el("div", "wer"); kopfz.append(schild(lobbyFarbe(d, z.k), z.name, "gross"), el("b", null, z.name), el("span", null, K.zahl(z.summe))); s.appendChild(kopfz); }
-    const sockel = el("div", "sockel");
-    sockel.append(i === 0 ? zeichen("krone") : el("span"), el("b", null, z ? z.platz + "." : ""));
-    s.appendChild(sockel);
-    tr.appendChild(s);
-  });
+  treppchenBauen(tr, tab.slice(0, 3).map(z => ({name: z.name, wert: K.zahl(z.summe), farbe: lobbyFarbe(d, z.k), platz: z.platz})));
   b.appendChild(tr);
   b.parentNode.classList.add("lobby");
   const liste = el("div", "kr-runden kr-endliste" + (tab.length > 10 ? " eng" : "")), beste = Math.max(1, tab[0] ? tab[0].summe : 1);

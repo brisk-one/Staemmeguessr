@@ -727,9 +727,6 @@ button.tw.kr-haupt:hover:not(:disabled)::before,button.tw.kr-gross:hover:not(:di
   box-shadow:inset 0 0 0 2px rgba(255,255,255,.22), 0 18px 36px rgba(0,0,0,.6)}
 .kr-urkunde.panel::before,.kr-lobby.panel::before,.sg-halle.panel::before{content:""; position:absolute; inset:8px -9px -10px 7px; z-index:-1; border-radius:5px; background:linear-gradient(#e6d09a,#d2b877); border:1px solid #7d5a22;
   transform:rotate(.9deg); box-shadow:0 12px 24px rgba(0,0,0,.45)}
-.kr-urkunde>h2,.kr-lobby>h2,.sg-halle>h2{position:absolute; left:50%; top:-20px; z-index:3; transform:translateX(-50%); margin:0; padding:11px 54px 12px; white-space:nowrap;
-  font:700 15px/1 var(--titel); letter-spacing:.14em; color:#fbe9d0; text-shadow:0 1px 0 rgba(0,0,0,.4); border:0;
-  background:linear-gradient(#c8402c,#9c2415 60%,#7d180c); clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%)}
 .kr-urkunde .body,.kr-lobby .body{padding-top:34px}
 .kr-urkunde .body::before{inset:12px; border:1px solid rgba(184,137,42,.8); border-radius:3px; opacity:1; box-shadow:inset 0 0 0 3px transparent, inset 0 0 0 4px rgba(184,137,42,.4)}
 .kr-rz{padding:6px 14px 6px 10px; border:1px solid rgba(138,106,46,.45); border-radius:7px; background:linear-gradient(#fbf1d4,#efdfb4);
@@ -896,3 +893,90 @@ button.tw.sg-vergleichzu{width:26px; height:26px; padding:0; border-radius:50%; 
 .sg-vsumme{align-items:center}
 .sg-vsumme .kr-schild{width:16px; height:18px}
 .sg-leistenknopf[hidden]{display:none}
+
+/* ---------- Verzierungen, Runde 3 (Wunsch Dennis 20.12.2026 07:23) ----------
+   Wappen statt roter Punkt auf den Tafeln, Stoffbänder mit gefalteten Enden, Krone über der Rangliste, Siegerpodest. */
+.kr-tafel.panel::after{top:-15px; width:30px; height:36px; margin-left:-15px; border-radius:0; box-shadow:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 36'%3E%3Cpath d='M15 1.5l12.5 4v10c0 8.5-5.4 14-12.5 18.5C7.9 29.5 2.5 24 2.5 15.5v-10z' fill='%23a8291a' stroke='%234a0d06' stroke-width='1.4'/%3E%3Cpath d='M15 4.2l10 3.2v8.1c0 7-4.4 11.6-10 15.3-5.6-3.7-10-8.3-10-15.3V7.4z' fill='none' stroke='%23e0b021' stroke-width='1.4'/%3E%3Cpath d='M9.6 22v-8h1.6v1.6h1.5V14h1.6v1.6h1.5V14h1.6v1.6h1.5V14h1.6v8z' fill='%23f0d97a' stroke='%236b4a08' stroke-width='.6'/%3E%3Cpath d='M14 22v-2.6a1 1 0 0 1 2 0V22' fill='%234a0d06'/%3E%3Cpath d='M15 1.5l12.5 4v10c0 8.5-5.4 14-12.5 18.5z' fill='%23000' opacity='.13'/%3E%3C/svg%3E") center/contain no-repeat;
+  filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}
+.kr-tip::before{background:radial-gradient(circle at 35% 30%,#fbe9b0,#c9a227 55%,#7d5a12)}
+/* Stoffband */
+.sg-band{position:absolute; left:50%; top:-24px; z-index:3; transform:translateX(-50%); margin:0; padding:0; border:0; background:none; white-space:nowrap;
+  font:700 17px/1 var(--titel); letter-spacing:.16em; text-transform:uppercase}
+.sg-band::before,.sg-band::after{content:""; position:absolute; top:14px; width:60px; height:100%; z-index:-1;
+  box-shadow:inset 0 2px 0 #c9a227, inset 0 -2px 0 #9a7420; filter:drop-shadow(0 4px 5px rgba(0,0,0,.35))}
+.sg-band::before{left:-42px; clip-path:polygon(0 0,100% 0,100% 100%,0 100%,17px 50%);
+  background:linear-gradient(to bottom left,#3a0904 50%,transparent 51%) right bottom/18px 14px no-repeat, linear-gradient(#b3301f,#8a1c0f 55%,#6a1309)}
+.sg-band::after{right:-42px; clip-path:polygon(0 0,100% 0,calc(100% - 17px) 50%,100% 100%,0 100%);
+  background:linear-gradient(to bottom right,#3a0904 50%,transparent 51%) left bottom/18px 14px no-repeat, linear-gradient(#b3301f,#8a1c0f 55%,#6a1309)}
+.sg-bandtext{position:relative; display:inline-flex; align-items:center; gap:14px; padding:13px 30px 12px; overflow:hidden; color:#fbe9b0;
+  text-shadow:0 1px 0 #4a0d06, 0 0 8px rgba(0,0,0,.25); border-top:2px solid #e8c24a; border-bottom:2px solid #b8892a; border-radius:2px;
+  background:linear-gradient(90deg,rgba(246,227,176,.6) 55%,transparent 0) left 4px top 4px/9px 1px repeat-x, linear-gradient(90deg,rgba(246,227,176,.6) 55%,transparent 0) left 4px bottom 4px/9px 1px repeat-x,
+    repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 2px,transparent 2px 5px), linear-gradient(#d6513a,#a8291a 52%,#861a0c);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22), 0 6px 12px rgba(0,0,0,.35)}
+.sg-bandtext .zier{display:block; width:34px; height:14px; flex:none; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 14'%3E%3Cpath d='M1 7h10' stroke='%23f3d768' stroke-width='1.4' stroke-linecap='round'/%3E%3Ccircle cx='13.5' cy='7' r='1.6' fill='%23f3d768'/%3E%3Cpath d='M23 1l6 6-6 6-6-6z' fill='%23f3d768' stroke='%237d180c' stroke-width='.8'/%3E%3Ccircle cx='32' cy='7' r='1.4' fill='%23f3d768'/%3E%3C/svg%3E") center/contain no-repeat}
+.sg-bandtext .zier.rechts{transform:scaleX(-1)}
+.sg-bandtext::after{content:""; position:absolute; top:0; bottom:0; left:-30%; width:18%; transform:skewX(-20deg); pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,240,190,.35),transparent); animation:kr-glanz 7s 2s ease-in-out infinite}
+/* Krone im Lorbeer über der Rangliste */
+.sg-halle.panel{margin-top:54px}
+.sg-halle-krone{position:absolute; left:50%; top:-74px; z-index:4; width:110px; transform:translateX(-50%); pointer-events:none; filter:drop-shadow(0 4px 4px rgba(0,0,0,.45))}
+.sg-halle-krone svg{display:block; width:100%; animation:sg-krone 4s ease-in-out infinite; transform-origin:50% 80%}
+@keyframes sg-krone{0%,100%{transform:translateY(0) rotate(-2deg)} 50%{transform:translateY(-3px) rotate(2deg)}}
+.sg-halle>.sg-band{top:-30px}
+/* Rundenansage im gleichen Stoff */
+.kr-blende{padding:13px 70px 12px; border-top:2px solid #e8c24a; border-bottom:2px solid #b8892a; color:#fbe9b0;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 14'%3E%3Cpath d='M1 7h10' stroke='%23f3d768' stroke-width='1.4' stroke-linecap='round'/%3E%3Ccircle cx='13.5' cy='7' r='1.6' fill='%23f3d768'/%3E%3Cpath d='M23 1l6 6-6 6-6-6z' fill='%23f3d768' stroke='%237d180c' stroke-width='.8'/%3E%3Ccircle cx='32' cy='7' r='1.4' fill='%23f3d768'/%3E%3C/svg%3E") left 26px center/34px 14px no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 14'%3E%3Cg transform='matrix(-1 0 0 1 34 0)'%3E%3Cpath d='M1 7h10' stroke='%23f3d768' stroke-width='1.4' stroke-linecap='round'/%3E%3Ccircle cx='13.5' cy='7' r='1.6' fill='%23f3d768'/%3E%3Cpath d='M23 1l6 6-6 6-6-6z' fill='%23f3d768' stroke='%237d180c' stroke-width='.8'/%3E%3Ccircle cx='32' cy='7' r='1.4' fill='%23f3d768'/%3E%3C/g%3E%3C/svg%3E") right 26px center/34px 14px no-repeat,
+    linear-gradient(90deg,rgba(246,227,176,.6) 55%,transparent 0) left 4px top 4px/9px 1px repeat-x, linear-gradient(90deg,rgba(246,227,176,.6) 55%,transparent 0) left 4px bottom 4px/9px 1px repeat-x, linear-gradient(#d6513a,#a8291a 52%,#861a0c)}
+/* Siegerpodest */
+.sg-podest{grid-template-columns:repeat(3,minmax(0,1fr)); gap:0 2px; align-items:end; padding-top:30px}
+.sg-podest .stufe{position:relative; display:grid; gap:2px; min-width:0; animation:sg-aufsteigen .7s cubic-bezier(.2,.9,.3,1.15) both; transform-origin:50% 100%}
+.sg-podest .s3{animation-delay:.1s} .sg-podest .s2{animation-delay:.3s} .sg-podest .s1{animation-delay:.55s; z-index:1}
+@keyframes sg-aufsteigen{from{opacity:0; transform:translateY(26px) scaleY(.7)} to{opacity:1; transform:none}}
+.sg-podest .s1::before{content:""; position:absolute; left:-25%; right:-25%; top:-34px; bottom:35%; z-index:-1; pointer-events:none;
+  background:radial-gradient(50% 60% at 50% 35%,rgba(255,226,140,.5),transparent 72%); animation:sg-schein 4s ease-in-out infinite}
+@keyframes sg-schein{0%,100%{opacity:.75} 50%{opacity:1}}
+.sg-podest .wer{position:relative; display:grid; justify-items:center; gap:1px; min-width:0; text-align:center; white-space:nowrap}
+.sg-podest .wer b{max-width:100%; font:700 14px/1.25 var(--titel); overflow:hidden; text-overflow:ellipsis}
+.sg-podest .wer .wert{font:700 12.5px/1.2 Georgia,serif; color:#5c4415}
+.wappenplatz{position:relative; display:grid; place-items:center; width:62px; height:52px}
+.wappenplatz .kr-schild.gross{position:relative; z-index:1; width:38px; height:42px; transition:transform .3s cubic-bezier(.2,.9,.3,1.4)}
+.sg-podest .stufe:hover .kr-schild.gross{transform:translateY(-5px) rotate(-4deg)}
+.lorbeer{position:absolute; left:-4px; right:-4px; top:-6px; bottom:-10px; z-index:0}
+.lorbeer svg{display:block; width:100%; height:100%}
+.podestkrone{position:absolute; top:-26px; left:50%; width:36px; margin-left:-18px; z-index:2; animation:sg-krone 3.2s ease-in-out infinite; will-change:transform}
+.podestkrone svg{display:block; width:100%}
+.funke{position:absolute; z-index:2; width:11px; height:11px; opacity:0; pointer-events:none; animation:sg-funkeln 2.6s ease-in-out infinite;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0l1.2 3.8L10 5 6.2 6.2 5 10 3.8 6.2 0 5l3.8-1.2z' fill='%23fff3b0'/%3E%3C/svg%3E") center/contain no-repeat}
+.funke.f0{left:2px; top:6px} .funke.f1{right:0; top:16px; animation-delay:.7s} .funke.f2{left:8px; bottom:0; animation-delay:1.4s} .funke.f3{right:8px; top:-2px; animation-delay:2s}
+@keyframes sg-funkeln{0%,100%{opacity:0; transform:scale(.2) rotate(0)} 45%{opacity:1; transform:scale(1) rotate(45deg)} 60%{opacity:0; transform:scale(.4) rotate(90deg)}}
+.sg-podest .sockel{position:relative; display:grid; justify-items:center; align-content:start; margin-top:12px; padding-top:7px; border:1px solid rgba(40,25,5,.55); border-bottom:0; border-radius:3px 3px 0 0; color:#3a2508;
+  background:linear-gradient(90deg,rgba(0,0,0,.28),transparent 16%,rgba(255,255,255,.14) 42%,transparent 62%,rgba(0,0,0,.26)), repeating-linear-gradient(90deg,rgba(255,255,255,.08) 0 5px,rgba(0,0,0,.05) 5px 10px), var(--metall);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.5), inset 0 -12px 14px rgba(0,0,0,.16); font:inherit}
+.sg-podest .sockel::before{content:""; position:absolute; left:-1px; right:-1px; top:-12px; height:12px; background:linear-gradient(var(--deckel-hell),var(--deckel));
+  clip-path:polygon(8% 0,92% 0,100% 100%,0 100%)}
+.sg-podest .sockel::after{content:""; position:absolute; left:4%; right:4%; bottom:-7px; height:12px; z-index:-1; background:radial-gradient(closest-side,rgba(0,0,0,.5),transparent)}
+.sg-podest .s1 .sockel{--metall:linear-gradient(#f6dd75,#d6a91f 60%,#a87b14); --deckel-hell:#fff4b8; --deckel:#e8c24a}
+.sg-podest .s2 .sockel{--metall:linear-gradient(#f3f5f7,#bfc4cb 60%,#8e949c); --deckel-hell:#ffffff; --deckel:#d6dade}
+.sg-podest .s3 .sockel{--metall:linear-gradient(#e8b582,#b8743a 60%,#8a4f1c); --deckel-hell:#f6d0a6; --deckel:#d39462}
+.podestmedaille{position:relative; display:grid; place-items:center; width:30px; height:30px; border-radius:50%; border:2px solid rgba(40,25,5,.55);
+  box-shadow:0 2px 4px rgba(0,0,0,.4), inset 0 0 0 2px rgba(255,255,255,.4); background:radial-gradient(circle at 35% 30%,#fff7cf,var(--med) 58%,var(--med-dunkel))}
+.podestmedaille b{font:700 14px/1 Georgia,serif; color:#3a2508; text-shadow:0 1px 0 rgba(255,255,255,.5)}
+.s1 .podestmedaille{--med:#f0c02a; --med-dunkel:#a87b14} .s2 .podestmedaille{--med:#c9ced5; --med-dunkel:#7d838c} .s3 .podestmedaille{--med:#c9874a; --med-dunkel:#7d4618}
+.sg-podest .sockel .kr-zeichen{display:none}
+.sg-halle-treppchen.sg-podest .s1 .sockel{height:clamp(56px,10vh,100px)} .sg-halle-treppchen.sg-podest .s2 .sockel{height:clamp(46px,7.6vh,74px)} .sg-halle-treppchen.sg-podest .s3 .sockel{height:clamp(40px,6vh,56px)}
+/* Kleine Spielereien in der Rangliste */
+.sg-reiterleiste button::before{content:""; display:inline-block; width:16px; height:16px; margin-right:8px; vertical-align:-3px; background:center/contain no-repeat}
+.sg-reiterleiste button[data-art="tag"]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c9a227' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4.5' fill='%23f0c02a'/%3E%3Cpath d='M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1'/%3E%3C/svg%3E")}
+.sg-reiterleiste button[data-art="best"]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c9a227' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M7 3h10v5a5 5 0 0 1-10 0zM7 5H3.5c0 3 1.5 4.5 4 4.8M17 5h3.5c0 3-1.5 4.5-4 4.8M12 13v4M8.5 21h7M9.5 17h5v4h-5z' fill='%23f0c02a' fill-opacity='.35'/%3E%3C/svg%3E")}
+.sg-rz.ich{position:relative; overflow:hidden}
+.sg-rz.ich::after{content:""; position:absolute; top:0; bottom:0; left:-30%; width:16%; transform:skewX(-20deg); pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,250,220,.7),transparent); animation:kr-glanz 5s 1s ease-in-out infinite}
+.sg-halle-leer svg{width:150px; height:auto; margin-bottom:6px}
+@media (prefers-reduced-motion:reduce){ .sg-halle-krone svg,.podestkrone,.funke,.sg-podest .s1::before,.sg-bandtext::after,.sg-rz.ich::after{animation:none} .funke{display:none} }
+@media (min-width:900px) and (max-height:760px){ .sg-halle.panel{margin-top:46px} .sg-halle-krone{width:90px; top:-62px} .sg-band{font-size:15px} .sg-bandtext{padding:11px 26px 10px} }
+.panel>h2.sg-band{display:block; padding:0; border:0; background:none; font:700 17px/1 var(--titel); letter-spacing:.16em; color:inherit}
+@media (min-width:900px) and (max-height:760px){ .panel>h2.sg-band{font-size:15px} }
+.lorbeer{bottom:4px; top:-8px}
+.sg-podest .wer b{position:relative; z-index:1}
+.sg-podest .sockel{box-shadow:inset 0 2px 0 rgba(255,255,255,.5), inset 0 -12px 14px rgba(0,0,0,.16), inset 0 0 0 5px transparent, inset 0 0 0 6px rgba(255,255,255,.22), inset 0 0 0 7px rgba(0,0,0,.12)}
