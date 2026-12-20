@@ -1531,3 +1531,48 @@ button.tw.sg-spielen:disabled{filter:grayscale(.5)}
   button.tw.sg-spielen{padding:.4em 1.4em .4em .4em}
   button.tw.sg-spielen .kr-zeichen{width:2em; height:2em; padding:.42em}
 }
+
+/* ---------- Wartesaal als Tafelrunde (Dennis 20.12.2026 18:45: „deutlich schöner aufhübschen“) ---------- */
+.kr-lobby{max-width:1180px}
+.kr-lobby .kr-lobbykopf b{font-size:22px}
+.kr-chips{display:flex; flex-wrap:wrap; gap:6px 8px; margin-top:7px}
+.kr-chips .chip{display:inline-flex; align-items:center; gap:6px; padding:3px 12px 3px 4px; border:1px solid rgba(138,106,46,.55); border-radius:20px; white-space:nowrap;
+  background:linear-gradient(#fbf1d4,#ecd9a8); box-shadow:inset 0 1px 0 rgba(255,255,255,.7), 0 2px 0 rgba(138,106,46,.35); font:700 12.5px/1 var(--serif); color:#3a2508}
+.kr-chips .chip svg{width:24px; height:24px; flex:none}
+.kr-tafelrunde{display:grid; grid-template-columns:auto minmax(0,1fr); gap:16px 30px; align-items:center; min-height:0}
+.kr-tafelbild svg{display:block; width:clamp(220px,45vh,420px); height:auto; filter:drop-shadow(0 12px 16px rgba(60,30,5,.42))}
+.kr-tafelbild .sitz{transform-origin:0 0}
+.kr-tafelbild .sitz.neu{animation:tr-setzen .65s cubic-bezier(.3,1.4,.5,1) both}
+.kr-tafelbild .sitz.ich>circle{animation:tr-glanz 2.4s ease-in-out infinite alternate}
+.kr-tafelbild .flamme{transform-box:fill-box; transform-origin:50% 100%; animation:tr-flackern 1.7s ease-in-out infinite alternate}
+.kr-tafelbild .schein{animation:tr-schein 2.3s ease-in-out infinite alternate}
+@keyframes tr-setzen{0%{transform:translateY(-46px) scale(.3); opacity:0} 60%{transform:translateY(3px) scale(1.14); opacity:1} 100%{transform:none; opacity:1}}
+@keyframes tr-glanz{from{opacity:.55} to{opacity:1}}
+@keyframes tr-flackern{0%{transform:scale(.92,.86) skewX(-4deg)} 50%{transform:scale(1.04,1.08) skewX(3deg)} 100%{transform:scale(.97,1) skewX(-2deg)}}
+@keyframes tr-schein{from{opacity:.65} to{opacity:1}}
+@media (prefers-reduced-motion:reduce){ .kr-tafelbild *{animation:none !important} }
+.kr-tafelliste{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:9px 12px; align-content:center; min-width:0}
+.platte{position:relative; display:flex; align-items:center; gap:10px; min-width:0; height:42px; padding:0 14px 0 12px; border:1px solid #1e1105; border-radius:7px; color:#f6e3b0;
+  background:linear-gradient(90deg,var(--farbe,#8a6a2e) 0 5px,transparent 5px), repeating-linear-gradient(178deg,transparent 0 5px,rgba(0,0,0,.07) 5px 6px), linear-gradient(#6e3d16,#4a280c);
+  box-shadow:inset 0 1px 0 rgba(255,220,160,.28), 0 3px 0 #1e1105, 0 6px 10px rgba(0,0,0,.28)}
+.platte .kr-schild{flex:none; width:24px; height:26px}
+.platte b{flex:1 1 auto; min-width:0; font:700 15px/1.2 var(--titel); letter-spacing:.03em; color:#f6dd9a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 1px 0 rgba(0,0,0,.55)}
+.platte .krone{flex:none; width:19px; height:19px; color:#f0c64e}
+.platte .du{flex:none; padding:3px 8px 2px; border-radius:9px; font:700 11px/1 var(--titel); letter-spacing:.06em; color:#3a2508; background:linear-gradient(#f7e08a,#dcad34); box-shadow:0 1px 0 #6b4a08}
+.platte.ich{border-color:#8a6414; box-shadow:inset 0 0 0 1px #e0b021, inset 0 1px 0 rgba(255,220,160,.28), 0 3px 0 #5a3a08, 0 0 16px rgba(240,198,78,.55)}
+.platte.neu{animation:kr-hoch .45s both}
+.platte.frei{border:1.5px dashed rgba(138,106,46,.65); background:rgba(255,250,235,.5); box-shadow:none; color:#6e5428; font:italic 14.5px/1.2 var(--serif)}
+.platte.frei svg{flex:none; width:24px; height:24px}
+.tafelhinweis{grid-column:1 / -1; padding:2px 2px 4px; font:italic 14.5px/1.5 var(--serif); color:#5c4415}
+.kr-tafelliste.viele .platte{height:36px} .kr-tafelliste.viele .platte b{font-size:14px}
+.kr-tafelliste.voll{gap:7px 10px} .kr-tafelliste.voll .platte{height:32px} .kr-tafelliste.voll .platte b{font-size:13.5px}
+/* Einladung als Rolle mit aufgerollten Enden */
+.kr-lobby .kr-einladung{position:relative; margin:0 12px}
+.kr-lobby .kr-einladung::before,.kr-lobby .kr-einladung::after{content:""; position:absolute; top:-5px; bottom:-5px; width:16px; border:1px solid #6b4a12; border-radius:8px;
+  background:linear-gradient(90deg,#a8834a,#f6e7bf 42%,#d6b77a 78%,#8a6a2e); box-shadow:0 3px 5px rgba(0,0,0,.3)}
+.kr-lobby .kr-einladung::before{left:-12px} .kr-lobby .kr-einladung::after{right:-12px}
+@media (max-width:899px){ .kr-tafelrunde{grid-template-columns:minmax(0,1fr); justify-items:center} .kr-tafelbild svg{width:min(320px,80vw)} .kr-tafelliste{width:100%} }
+@media (min-width:900px) and (max-height:760px){ .kr-tafelliste.voll .platte{height:29px} .kr-tafelliste.viele{gap:6px 10px} .kr-tafelliste.viele .platte{height:32px} }
+/* Die Tafelrunde bekommt die Höhe, die im Fenster übrig ist; tafelEinpassen() verteilt die Schilder dann auf so viele Spalten, dass alle hineinpassen */
+.kr-lobby>.body.tafelsaal{grid-template-rows:auto minmax(0,1fr) auto auto}
+.kr-tafelliste.dicht{gap:4px 8px} .kr-tafelliste.dicht .platte{height:26px; padding:0 8px 0 10px; gap:7px} .kr-tafelliste.dicht .platte .kr-schild{width:18px; height:20px}

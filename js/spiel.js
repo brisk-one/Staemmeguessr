@@ -579,6 +579,38 @@ function knopfEinpassen() {
 }
 addEventListener("resize", () => { clearTimeout(knopfEinpassen.t); knopfEinpassen.t = setTimeout(knopfEinpassen, 120); });
 if (document.fonts) document.fonts.ready.then(knopfEinpassen);
+/* Spielernamen (bis 20 Zeichen) passen ganz in ihr Feld: In Lobby, Zwischenrangliste, Siegerehrung, Ranglisten und Spielerwappen wird
+   ein zu langer Name kleiner gesetzt statt abgeschnitten, höchstens bis auf drei Fünftel der Schrift (Dennis 20.12.2026 18:44). */
+const NAMENSFELDER = ".kr-mitspieler b, .platte b, .kr-rang .wer, .kr-treppchen .wer b, .kr-vz .wer, .sg-ichkarte b, .sg-rz .wer, .sg-podest .wer b, " +
+                     ".sg-vergleichkopf b, .sg-halle-leer .sieger b, .sg-spielerwappen b, .kr-gez b, .kr-namensschild .txt b";
+function namenEinpassen() {
+  document.querySelectorAll(NAMENSFELDER).forEach(e => {
+    if (!e.offsetParent) return;
+    e.style.fontSize = "";
+    if (e.scrollWidth <= e.clientWidth + 1) return;
+    const voll = parseFloat(getComputedStyle(e).fontSize), min = Math.max(10, voll * 0.6);
+    let fs = Math.max(min, Math.floor(voll * e.clientWidth / e.scrollWidth * 2) / 2);
+    e.style.fontSize = fs + "px";
+    while (e.scrollWidth > e.clientWidth + 1 && fs > min) { fs = Math.max(min, fs - 0.5); e.style.fontSize = fs + "px"; }
+    if (!e.title) e.title = e.textContent;                          // falls es auch so nicht reicht, steht der ganze Name im Hinweis
+  });
+}
+/* Schilder der Tafelrunde: so viele Spalten, dass alle in die verfügbare Höhe passen, zuletzt enger gesetzt. */
+function tafelEinpassen() {
+  document.querySelectorAll(".kr-tafelrunde").forEach(r => {
+    const l = r.querySelector(".kr-tafelliste");
+    if (!l || !r.offsetParent) return;
+    l.classList.remove("dicht");
+    const passt = () => l.getBoundingClientRect().height <= r.clientHeight + 1;
+    for (const m of [270, 235, 200, 170]) { l.style.gridTemplateColumns = "repeat(auto-fill,minmax(" + m + "px,1fr))"; if (passt()) return; }
+    l.classList.add("dicht");
+  });
+}
+let namenPlan = 0;
+function namenBald() { if (!namenPlan) namenPlan = requestAnimationFrame(() => { namenPlan = 0; tafelEinpassen(); namenEinpassen(); }); }
+new MutationObserver(namenBald).observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class"]});
+addEventListener("resize", namenBald);
+if (document.fonts) document.fonts.ready.then(namenBald);
 /* Angebot der Proberunde: nur bei Neuen, die noch nichts gespielt und das Angebot nicht weggeklickt haben. */
 function probeAngebot() {
   const alt = $("probe-angebot"), neu = !lesen("k259-staemmeguessr-probe") && !Object.keys(lesen("k259-staemmeguessr-best") || {}).length;
@@ -645,7 +677,21 @@ function einladungZeigen(l) {
   box.replaceChildren();
   $("einladung").hidden = false;
   if (l.live) {
-    box.append(hinweis("Du wurdest in eine Lobby eingeladen."), knopfMit("leute", "Einladung ansehen", "kr-haupt", () => lobbyGast(l.live)));
+    /* Erst nachsehen, ob die Lobby noch offen ist (Fund Dennis 20.12.2026 18:53): alte Links zeigen kein Einladungsband mehr. */
+    const warte = el("p", "kr-hinweis kr-wartet", "Einladung wird geprüft");
+    box.appendChild(warte);
+    const weg = text => {
+      box.replaceChildren(hinweis(text), knopf("Schließen", "kr-gross", () => { $("einladung").hidden = true; }));
+      history.replaceState(null, "", location.pathname + location.search);   // der alte Link verschwindet aus der Adresszeile
+    };
+    if (!L.verfuegbar()) { weg("Die Lobby ist gerade nicht erreichbar."); return; }
+    L.raumPruefen(l.live).then(z => {
+      if (z.weg) weg("Diese Lobby gibt es nicht mehr.");
+      else if (z.vorbei) weg("Diese Lobby ist schon vorbei.");
+      else if (z.laeuft) weg("In dieser Lobby läuft das Spiel schon, ein Beitritt ist nicht mehr möglich.");
+      else if (z.spieler >= K.LOBBY_MAX) weg("Diese Lobby ist voll.");
+      else box.replaceChildren(hinweis("Du wurdest in eine Lobby eingeladen."), knopfMit("leute", "Einladung ansehen", "kr-haupt", () => lobbyGast(l.live)));
+    }).catch(() => weg("Die Lobby ist gerade nicht erreichbar."));
     return;
   }
   box.append(hinweis("Jemand fordert dich heraus: " + MODI[l.modus].name + ", " + MODI[l.modus].runden + " Runden. " + einstText(l) + "."),
@@ -2201,7 +2247,8 @@ async function lobbyGast(id, sofort) {
     try { await raum.ergaenzen("spieler/" + ich, {name: meinName(), seen: Date.now()}); } catch (f) { raum.schliessen(); liveFehler("Der Beitritt hat nicht geklappt."); return; }
     lobbyStarten(raum, ich);
   }), knopf("Ablehnen", "kr-gross", () => { raum.schliessen(); zumStart(); }));
-  b.append(lobbyKopf(gastgeber + " lädt dich in eine Lobby ein.", d), schildReihe(d, null), z);
+  b.classList.add("tafelsaal");
+  b.append(lobbyKopf(gastgeber + " lädt dich in eine Lobby ein.", d), tafelrunde(d, null, id), z);
   p.append(band("Lobby"), b);
   $("lobby").replaceChildren(p);
   zeige("lobby");
@@ -2215,26 +2262,104 @@ function lobbyStarten(raum, ich) {
   lobbyStand(raum.daten);
 }
 function lobbyKopf(text, d) {
-  const k = el("div", "kr-lobbykopf"), t = el("div");
-  t.append(el("b", null, text), hinweis(einstText({zeit: d.cfg.z, gebiet: d.cfg.g, stamm: d.cfg.a, karte: d.cfg.k}) + " · " + K.LOBBY_RUNDEN + " Runden. Wer am Ende die meisten Punkte hat, gewinnt."));
+  const k = el("div", "kr-lobbykopf"), t = el("div"), chips = el("div", "kr-chips"), c = d.cfg || {};
+  const chip = (svg, txt) => { const s = el("span", "chip"); s.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true">' + svg + "</svg>"; s.appendChild(el("span", null, txt)); return s; };
+  chips.append(chip(BILDCHEN.zeit[c.z] || BILDCHEN.zeit[0], c.z ? c.z + " Sekunden" : "Ohne Zeitlimit"),
+               chip(BILDCHEN.gebiet[c.g] || BILDCHEN.gebiet.welt, c.g === "stamm" && W.stamm.get(c.a) ? W.stamm.get(c.a).tag : GEBIETNAME[c.g] || GEBIETNAME.welt),
+               chip(BILDCHEN.karte[c.k] || BILDCHEN.karte.mono, KARTENNAME[c.k] || KARTENNAME.mono),
+               chip('<path d="M12 33V7" stroke="' + I + '" stroke-width="2.4" stroke-linecap="round"/><path d="M12 8h17l-4 5.5 4 5.5H12z" fill="#a8291a" stroke="' + I + '" stroke-width="2" stroke-linejoin="round"/>',
+                    K.LOBBY_RUNDEN + " Runden, die meisten Punkte gewinnen"));
+  t.append(el("b", null, text), chips);
   k.append(zeichen("leute", "gross"), t);
   return k;
 }
-function schildReihe(d, ich) {
-  const box = el("div", "kr-schilde"), ids = lobbyIds(d);
-  ids.forEach(k => {
-    const s = el("div", "kr-mitspieler" + (k === ich ? " ich" : ""));
-    s.append(schild(lobbyFarbe(d, k), d.spieler[k].name), el("b", null, d.spieler[k].name || "Spieler"));
-    if (k === d.host) { const kr = zeichen("krone", "krone"); kr.title = "Gastgeber"; s.appendChild(kr); }
-    box.appendChild(s);
+/* ---------- Wartesaal als Tafelrunde (Dennis 20.12.2026 18:45: „deutlich schöner aufhübschen“) ----------
+   Links eine runde Tafel mit 20 Stühlen auf einem Teppich: Wer beitritt, setzt sein Wappen in seiner Farbe auf einen Stuhl, der
+   Gastgeber trägt die Krone, der eigene Platz leuchtet golden. Rechts die Namen als Holzschilder. Neue Gäste springen auf ihren Platz. */
+const TAFEL = {raum: null, gesehen: new Set()};
+function tafelBild(d, ich, neu) {
+  const ids = lobbyIds(d), N = K.LOBBY_MAX, R = 149, esc = x => String(x).replace(/[&<>"]/g, z => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[z]));
+  let s = '<svg viewBox="0 0 400 400" class="tafelbild" role="img" aria-label="Runde Tafel, ' + ids.length + " von " + N + ' Plätzen besetzt"><defs>' +
+    '<radialGradient id="tr-teppich"><stop offset="0" stop-color="#9a3320"/><stop offset=".72" stop-color="#7a2114"/><stop offset="1" stop-color="#55150b"/></radialGradient>' +
+    '<radialGradient id="tr-holz" cx=".42" cy=".38"><stop offset="0" stop-color="#c58b4a"/><stop offset=".6" stop-color="#9a6330"/><stop offset="1" stop-color="#6b4018"/></radialGradient>' +
+    '<radialGradient id="tr-licht"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".75"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>' +
+    '<radialGradient id="tr-gold"><stop offset="0" stop-color="#fff3bd"/><stop offset=".55" stop-color="#f0c64e" stop-opacity=".9"/><stop offset="1" stop-color="#f0c64e" stop-opacity="0"/></radialGradient></defs>';
+  /* Teppich mit Goldborte und Ziermuster */
+  s += '<circle cx="200" cy="200" r="197" fill="url(#tr-teppich)" stroke="#3a0e06" stroke-width="2"/>' +
+       '<circle cx="200" cy="200" r="188" fill="none" stroke="#e0b64a" stroke-width="2.2"/><circle cx="200" cy="200" r="182" fill="none" stroke="#e0b64a" stroke-width="1" stroke-dasharray="2 6" stroke-linecap="round"/>' +
+       [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const a = (i + 0.5) * Math.PI / 4, x = 200 + 185 * Math.cos(a), y = 200 + 185 * Math.sin(a);
+         return '<path transform="translate(' + x.toFixed(1) + " " + y.toFixed(1) + ") rotate(" + (a * 180 / Math.PI).toFixed(1) + ')" d="M0-5l3.2 5L0 5l-3.2-5z" fill="#f0c64e" stroke="#5a3a08" stroke-width=".8"/>'; }).join("") +
+       '<circle cx="200" cy="200" r="126" fill="none" stroke="#e0b64a" stroke-opacity=".5" stroke-width="1.2" stroke-dasharray="10 5"/>';
+  /* Stühle; an jedem besetzten sitzt ein Wappen */
+  let stuehle = "", wappen = "";
+  for (let i = 0; i < N; i++) {
+    const a = -Math.PI / 2 + i * 2 * Math.PI / N, x = 200 + R * Math.cos(a), y = 200 + R * Math.sin(a), k = ids[i];
+    stuehle += '<g transform="translate(' + x.toFixed(1) + " " + y.toFixed(1) + ") rotate(" + (a * 180 / Math.PI + 90).toFixed(1) + ')" class="stuhl' + (k ? "" : " leer") + '">' +
+      '<path d="M-14-15Q0-25 14-15L12-8Q0-15-12-8z" fill="#6b3f17" stroke="#2e1806" stroke-width="1.4" stroke-linejoin="round"/>' +
+      '<rect x="-12" y="-9" width="24" height="19" rx="5" fill="#8f5a28" stroke="#2e1806" stroke-width="1.4"/>' +
+      '<rect x="-8.5" y="-6" width="17" height="13" rx="4" fill="' + (k ? "#a8291a" : "#b98a4e") + '" opacity="' + (k ? ".85" : ".55") + '"/></g>';
+    if (!k) continue;
+    const farbe = lobbyFarbe(d, k), c = rgb(farbe), hell = (c[0] * 299 + c[1] * 587 + c[2] * 114) / 1000 > 150, name = d.spieler[k].name || "Spieler";
+    const wx = 200 + (R - 4) * Math.cos(a), wy = 200 + (R - 4) * Math.sin(a), nr = neu.indexOf(k);
+    wappen += '<g transform="translate(' + wx.toFixed(1) + " " + wy.toFixed(1) + ')"><g class="sitz' + (nr >= 0 ? " neu" : "") + (k === ich ? " ich" : "") + '"' +
+      (nr >= 0 ? ' style="animation-delay:' + (nr * 0.07).toFixed(2) + 's"' : "") + "><title>" + esc(name) + (k === d.host ? " (Gastgeber)" : "") + "</title>" +
+      (k === ich ? '<circle r="21" fill="url(#tr-gold)"/>' : "") +
+      '<g transform="scale(1.32)"><path d="M0-11.5l9 3v8.2c0 5.6-3.8 9.6-9 11.8-5.2-2.2-9-6.2-9-11.8v-8.2z" fill="' + farbe + '" stroke="#24160a" stroke-width="1.3"/>' +
+      '<path d="M0-11.5l9 3v8.2c0 5.6-3.8 9.6-9 11.8z" fill="rgba(0,0,0,.14)"/><path d="M-6.5-6.6l6.5-2.2" stroke="rgba(255,255,255,.45)" stroke-width="1.2" stroke-linecap="round"/>' +
+      '<text y="4.6" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="10.5" fill="' + (hell ? "#2b1d06" : "#fffbe8") + '">' + esc((String(name).trim()[0] || "?").toUpperCase()) + "</text></g>" +
+      (k === d.host ? '<path transform="translate(0 -24)" d="M-9 4h18l1.5-9-5 4L0-9l-5.5 8-5-4z" fill="#f0c64e" stroke="#5a3a08" stroke-width="1.3" stroke-linejoin="round"/>' : "") + "</g></g>";
+  }
+  s += stuehle;
+  /* Tafel aus Holz mit Maserung, darauf eine Karte mit Fahne und drei Kerzen */
+  s += '<ellipse cx="204" cy="210" rx="120" ry="118" fill="rgba(20,6,0,.4)"/>' +
+       '<circle cx="200" cy="200" r="116" fill="url(#tr-holz)" stroke="#3e230a" stroke-width="3"/><circle cx="200" cy="200" r="106" fill="none" stroke="#f2cf86" stroke-opacity=".38" stroke-width="1.6"/>' +
+       '<path d="M112 168a96 96 0 0 1 120-62" fill="none" stroke="#fff2cf" stroke-opacity=".22" stroke-width="7" stroke-linecap="round"/>' +
+       '<g fill="none" stroke="#5a3412" stroke-opacity=".28" stroke-width="1.3"><path d="M120 170q40-14 80-6t82 2"/><path d="M110 214q46-12 92-4t88-4"/><path d="M134 250q34-10 66-3t62-2"/><path d="M146 136q28-8 56-2t52-2"/></g>' +
+       '<g transform="rotate(-8 200 200)"><rect x="160" y="172" width="80" height="58" rx="3" fill="#f0deae" stroke="#8a6a2e" stroke-width="1.6"/>' +
+       '<path d="M160 190q20-6 40 2t40-4M160 212q22-8 42 0t38-2" stroke="#c7a466" stroke-width="1" fill="none"/>' +
+       '<g fill-opacity=".85"><circle cx="176" cy="186" r="5" fill="#c62828"/><circle cx="187" cy="194" r="4" fill="#c62828"/><circle cx="214" cy="183" r="5" fill="#1e4fa8"/><circle cx="224" cy="197" r="4.5" fill="#1e4fa8"/>' +
+       '<circle cx="180" cy="214" r="4.5" fill="#e6a100"/><circle cx="208" cy="218" r="5" fill="#2e7d32"/><circle cx="226" cy="214" r="3.5" fill="#6a1b9a"/></g>' +
+       '<path d="M201 204V184" stroke="#2b1d06" stroke-width="1.8" stroke-linecap="round"/><path d="M201 184h13l-3.5 4 3.5 4h-13z" fill="#a8291a" stroke="#2b1d06" stroke-width="1.1" stroke-linejoin="round"/>' +
+       '<circle cx="201" cy="205" r="3" fill="#fff" stroke="#a8291a" stroke-width="1.6"/></g>';
+  [[200, 120], [134, 246], [266, 246]].forEach(([x, y], i) => {
+    s += '<g class="kerze" transform="translate(' + x + " " + y + ')"><circle cy="-15" r="22" fill="url(#tr-licht)" class="schein"/>' +
+         '<ellipse cy="9" rx="9" ry="3.5" fill="#c9a24a" stroke="#5a3a08" stroke-width="1"/><rect x="-4" y="-7" width="8" height="16" rx="2" fill="#f6ecd2" stroke="#8a6a2e" stroke-width="1"/>' +
+         '<path d="M0-7v-2" stroke="#2b1d06" stroke-width="1.2"/><path class="flamme" style="animation-delay:' + (i * 0.37) + 's" d="M0-21c3.4 4 4.2 7 0 11.5-4.2-4.5-3.4-7.5 0-11.5z" fill="#ffc94a" stroke="#e8771a" stroke-width=".9"/></g>';
   });
-  for (let i = ids.length; i < K.LOBBY_MAX; i++) { const f = el("div", "kr-mitspieler frei"); f.append(el("i", "leer"), el("span", null, "frei")); box.appendChild(f); }   // Review I4
-  return box;
+  return s + wappen + "</svg>";
+}
+function tafelrunde(d, ich, raumId) {
+  const ids = lobbyIds(d), w = el("div", "kr-tafelrunde"), bild = el("div", "kr-tafelbild");
+  if (TAFEL.raum !== raumId) { TAFEL.raum = raumId; TAFEL.gesehen = new Set(); }
+  const neu = RUHIG ? [] : ids.filter(k => !TAFEL.gesehen.has(k));
+  ids.forEach(k => TAFEL.gesehen.add(k));
+  bild.innerHTML = tafelBild(d, ich, neu);
+  const ol = el("ol", "kr-tafelliste" + (ids.length > 8 ? " viele" : "") + (ids.length > 14 ? " voll" : ""));
+  ids.forEach(k => {
+    const li = el("li", "platte" + (k === ich ? " ich" : "") + (k === d.host ? " host" : "") + (neu.includes(k) ? " neu" : ""));
+    li.style.setProperty("--farbe", lobbyFarbe(d, k));
+    li.append(schild(lobbyFarbe(d, k), d.spieler[k].name), el("b", null, d.spieler[k].name || "Spieler"));
+    if (k === ich) li.appendChild(el("small", "du", "du"));
+    if (k === d.host) { const kr = zeichen("krone", "krone"); kr.title = "Gastgeber"; li.appendChild(kr); }
+    ol.appendChild(li);
+  });
+  const frei = K.LOBBY_MAX - ids.length;
+  if (ids.length < 4) ol.appendChild(el("li", "tafelhinweis", ich ? "Schick deinen Mitspielern den Link unten. Wer beitritt, setzt sich mit seinem Wappen an die Tafel."
+                                                                  : "Wenn du beitrittst, setzt du dich mit deinem Wappen an die Tafel."));
+  if (frei > 0) {
+    const f = el("li", "platte frei");
+    f.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14l-1 7H6z" fill="#b98a4e" stroke="#5a3a08" stroke-width="1.4" stroke-linejoin="round"/><rect x="4" y="11" width="16" height="4" rx="1.5" fill="#8f5a28" stroke="#5a3a08" stroke-width="1.4"/><path d="M6 15v6M18 15v6" stroke="#5a3a08" stroke-width="1.8" stroke-linecap="round"/></svg>';
+    f.appendChild(el("span", null, frei === 1 ? "Noch ein Platz frei" : "Noch " + frei + " Plätze frei"));
+    ol.appendChild(f);
+  }
+  w.append(bild, ol);
+  return w;
 }
 function lobbyZeichnen(d) {
   const p = el("section", "panel kr-lobby"), b = el("div", "body"), meld = el("span", "kr-meldung"), n = lobbyIds(d).length;
   const link = location.origin + location.pathname + "#lobby=" + LV.raum.id;
-  b.append(lobbyKopf("Wartesaal · " + n + " von " + K.LOBBY_MAX + " Spielern", d), schildReihe(d, LV.ich));
+  b.classList.add("tafelsaal");
+  b.append(lobbyKopf("Wartesaal · " + n + " von " + K.LOBBY_MAX + " Spielern", d), tafelrunde(d, LV.ich, LV.raum.id));
   /* Einladung als versiegelte Rolle mit Kopierknopf (Review I4) */
   const z = el("div", "kr-einladung"), siegel = el("span", "siegel"), text = el("div", "text");
   siegel.appendChild(zeichen("kette"));

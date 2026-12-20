@@ -118,7 +118,16 @@ const Rangliste = {
   tagEintragen: (datum, ich, e) => mitBeweis(ich, {["tag/" + datum + "/" + ich.k]: Object.assign({}, e, {t: SV})})
 };
 
-const api = {setzeDb, verfuegbar, neueId, neueKennung, neuesGeheim, setzen, flicken, Raum, Rangliste};
+/* Kurzer Blick auf einen Lobbyraum, ohne ihn ganz zu laden (shallow liefert nur die obersten Schlüssel): ob es ihn gibt,
+   ob er läuft oder vorbei ist und wie viele Spieler drin sind. */
+async function raumPruefen(id) {
+  const k = await jsonHolen("lobbys/" + encodeURIComponent(id), "?shallow=true");
+  if (!k || k.v !== 2) return {weg: true};
+  if (k.ende || k.runde) return {vorbei: !!k.ende, laeuft: !k.ende};
+  const sp = k.spieler ? await jsonHolen("lobbys/" + encodeURIComponent(id) + "/spieler", "?shallow=true") : {};
+  return {offen: true, spieler: Object.keys(sp || {}).length};
+}
+const api = {setzeDb, verfuegbar, neueId, neueKennung, neuesGeheim, setzen, flicken, Raum, Rangliste, raumPruefen};
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 else root.StaemmeguessrLive = api;
 })(typeof window !== "undefined" ? window : globalThis);
