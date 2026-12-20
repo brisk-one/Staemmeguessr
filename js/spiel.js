@@ -571,15 +571,16 @@ function startAktualisieren() {
 /* Angebot der Proberunde: nur bei Neuen, die noch nichts gespielt und das Angebot nicht weggeklickt haben. */
 function probeAngebot() {
   const alt = $("probe-angebot"), neu = !lesen("k259-staemmeguessr-probe") && !Object.keys(lesen("k259-staemmeguessr-best") || {}).length;
+  $("bestzeile").hidden = neu;                                      // für Neue ersetzt das Angebot die Zeile „Noch kein Bestwert“
   if (!neu) { if (alt) alt.remove(); return; }
   if (alt) return;
   const z = el("div", "sg-angebot"), t = el("div");
   z.id = "probe-angebot";
   t.append(el("b", null, "Neu hier?"), el("span", null, "Eine Proberunde mit kurzen Erklärungen, sie zählt nirgends."));
-  const x = knopf("×", "sg-angebot-zu", () => { merken("k259-staemmeguessr-probe", 1); z.remove(); });
+  const x = knopf("×", "sg-angebot-zu", () => { merken("k259-staemmeguessr-probe", 1); z.remove(); $("bestzeile").hidden = false; });
   x.setAttribute("aria-label", "Angebot schließen");
   z.append(t, knopf("Proberunde", "kr-messing", probeBeginnen), x);
-  document.querySelector(".sg-startblock").after(z);
+  document.querySelector(".sg-startlinks").appendChild(z);
 }
 /* Tagesrunde als eigenes Siegel neben dem Spielen-Knopf: offen mit Zeit bis zur nächsten, gespielt mit Platz (Review B4). */
 const TAGPLATZ = {tag: null, platz: 0, von: 0, laeuft: false};

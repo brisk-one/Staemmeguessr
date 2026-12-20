@@ -1483,3 +1483,9 @@ button.tw.sg-angebot-zu{width:26px; height:26px; padding:0; border-radius:50%; f
 .sg-blase button.tw.kr-messing{padding:8px 14px; font-size:13.5px}
 #regeln .kr-knoepfe{display:flex; gap:12px; flex-wrap:wrap}
 .sg-blase button.tw{white-space:nowrap}
+.sg-startlinks>.sg-angebot{order:2; margin-top:2px; padding:7px 10px 7px 14px; gap:10px}
+.sg-best[hidden]{display:none}
+@media (min-width:900px) and (max-height:860px){ .sg-angebot span{display:none} }
+@media (min-width:900px) and (max-width:1180px){ .sg-angebot span{display:none} .sg-angebot b{font-size:13.5px} }
+.sg-angebot b,.sg-angebot button.tw{white-space:nowrap}
+@media (min-width:900px) and (max-width:1180px){ .sg-angebot>div{display:none} .sg-angebot{padding:5px 6px 5px 6px; gap:8px} .sg-angebot button.tw.kr-messing{padding:7px 12px; font-size:13px} }
