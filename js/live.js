@@ -78,7 +78,34 @@ class Raum {
   schliessen() { if (this.es) this.es.close(); this.es = null; this.hoerer = []; }
 }
 
-const api = {setzeDb, verfuegbar, neueId, neueKennung, setzen, flicken, Raum};
+/* Rangliste unter rangliste/ (Wunsch Dennis 20.12.2026 06:39):
+     namen/<name klein>: Kennung            ein Name gehört genau einem Browser, einmal vergeben bleibt er
+     spieler/<kennung>: {name, seit}        Kennung: 12 Zeichen, im Browser gemerkt
+     allzeit/<liste>/<kennung>: {n, p, r, t, z}   bester Lauf; die Regeln lassen nur Verbesserungen zu
+     tag/<JJJJ-MM-TT>/<kennung>: {n, p, r, t}     Tagesrunde, nur ein Eintrag je Name und Tag
+   Gelesen werden höchstens die besten 100 einer Liste. */
+async function jsonHolen(pfad, frage) {
+  const r = await fetch(DB + "/" + pfad + ".json" + (frage || ""), {cache: "no-store"});
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}
+async function jsonSenden(methode, pfad, wert) {
+  const r = await fetch(DB + "/" + pfad + ".json", {method: methode, headers: {"Content-Type": "application/json"}, body: JSON.stringify(wert)});
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}
+const BESTE = '?orderBy="p"&limitToLast=100';
+const Rangliste = {
+  nameBelegt: name => jsonHolen("rangliste/namen/" + encodeURIComponent(name.toLowerCase())),
+  anmelden: (kennung, name) => jsonSenden("PATCH", "rangliste", {["namen/" + name.toLowerCase()]: kennung, ["spieler/" + kennung]: {name, seit: {".sv": "timestamp"}}}),
+  bestenliste: liste => jsonHolen("rangliste/allzeit/" + liste, BESTE),
+  tag: datum => jsonHolen("rangliste/tag/" + datum, BESTE),
+  eigener: (liste, kennung) => jsonHolen("rangliste/allzeit/" + liste + "/" + kennung),
+  eintragen: (liste, kennung, e) => jsonSenden("PUT", "rangliste/allzeit/" + liste + "/" + kennung, Object.assign({}, e, {t: {".sv": "timestamp"}})),
+  tagEintragen: (datum, kennung, e) => jsonSenden("PUT", "rangliste/tag/" + datum + "/" + kennung, Object.assign({}, e, {t: {".sv": "timestamp"}}))
+};
+
+const api = {setzeDb, verfuegbar, neueId, neueKennung, setzen, flicken, Raum, Rangliste};
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 else root.StaemmeguessrLive = api;
 })(typeof window !== "undefined" ? window : globalThis);

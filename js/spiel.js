@@ -56,7 +56,7 @@ const LV = {raum: null, ich: null, n: 0, aufgeloest: 0, aufgeloestUm: 0, frist: 
 function merken(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* Speicher gesperrt */ } }
 function lesen(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
 function zeige(id) {
-  ["lade", "start", "lobby", "spiel", "ende"].forEach(s => { $(s).hidden = s !== id; });
+  ["lade", "start", "lobby", "spiel", "ende", "halle"].forEach(s => { $(s).hidden = s !== id; });
   window.scrollTo(0, 0);
   if (id === "start") heldStarten(); else { heldStoppen(); regelnZu(); }
 }
@@ -98,6 +98,8 @@ function einstText(e) {
 const RUHIG = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 const ZEICHEN = {
   flagge: '<path d="M6 21V4"/><path d="M6 5h11l-2.5 3.5L17 12H6"/>',
+  feder: '<path d="M20 3c-6 1-11 5-13 12l-2 6"/><path d="M20 3c0 6-4 11-11 12"/><path d="M9 9l4 1"/>',
+  pokal: '<path d="M7 3h10v5a5 5 0 0 1-10 0zM7 5H3.5c0 3 1.5 4.5 4 4.8M17 5h3.5c0 3-1.5 4.5-4 4.8M12 13v4M8.5 21h7M9.5 17h5v4h-5z"/>',
   pfeil: '<path d="M5 12h13M13 6l6 6-6 6"/>',
   krone: '<path d="M4 19h16"/><path d="M4.5 16L3 7l5 4 4-7 4 7 5-4-1.5 9z"/>',
   leute: '<circle cx="8" cy="9" r="3"/><circle cx="17" cy="10" r="2.4"/><path d="M2.5 20c.5-3.4 2.6-5.2 5.5-5.2s5 1.8 5.5 5.2M14.5 15.2c.8-.4 1.6-.6 2.5-.6 2.3 0 4 1.5 4.5 4.4"/>',
@@ -327,6 +329,10 @@ function startBauen() {
   $("fuss").textContent = K.zahl(W.rows.length) + " Dörfer, " + K.zahl(W.spieler.filter(s => s && s[3] > 0).length) + " Spieler und " + K.zahl(W.stamm.size) +
     " Stämme liegen auf dieser Karte. Stämmeguessr ist ein inoffizielles Fanprojekt zu Die Stämme.";
   $("regeln-auf").addEventListener("click", () => $("regeln").showModal());
+  $("halle-auf").addEventListener("click", () => halleZeigen());
+  document.querySelectorAll(".sg-reiterleiste button").forEach(t => t.addEventListener("click", () => { HALLE.art = t.dataset.art; HALLE.seite = 0; HALLE.vergleich = null; halleLaden(); }));
+  $("halle-zurueck").addEventListener("click", () => { HALLE.seite--; halleListe(true); });
+  $("halle-vor").addEventListener("click", () => { HALLE.seite++; halleListe(true); });
   $("regelchips").addEventListener("click", regelnAuf);
   [$("regeln-schliessen"), $("regeln-fertig"), $("regeln-dunkel")].forEach(x => x.addEventListener("click", regelnZu));
   document.addEventListener("keydown", ev => { if (ev.key === "Escape") regelnZu(); });
@@ -1280,46 +1286,19 @@ function ende() {
   b.append(liste, miniKarte(S.erg));
   if (neuBest) { const nb = el("div", "kr-neubest"); nb.append(zeichen("krone"), "Neuer Bestwert in " + MODI[G.modus].name); b.querySelector(".kr-urtext").appendChild(nb); }
   if ((neuBest || r.stufe >= 3) && !RUHIG) konfetti(b.parentNode);
-  const kn = el("div", "kr-knoepfe"), meld = el("span", "kr-meldung");
-  const titel = "Stämmeguessr Welt 259 · " + MODI[G.modus].name + (S.tag ? " vom " + datumDe(S.tag) : "");
-  const text = wer ? titel + "\n" + S.erg.map(x => x.p ? "🟩" : "🟥").join("") + " " + summe + " von " + n + " richtig" : K.teilenText(titel, pl, K.MAX_PUNKTE);
-  kn.append(S.tag ? knopfMit("haus", "Zum Start", "kr-haupt", zumStart) : knopfMit("nochmal", "Noch eine Runde", "kr-haupt", () => { S.modus = G.modus; spielBeginnen(); }),
-            knopfMit("rolle", "Ergebnis kopieren", "kr-gross", () => kopieren(text, meld)));
-  const link = location.origin + location.pathname + "#" + K.linkBauen(e);
-  if (!S.tag) kn.append(knopfMit("kette", "Link zu dieser Runde kopieren", "kr-gross", () => kopieren(link, meld)), knopfMit("haus", "Zum Start", "kr-gross", zumStart));
-  if (!wer) kn.appendChild(knopfMit("leute", "Mit Freund vergleichen", "kr-gross", () => {
-    const dlg = $("vergleich"), zu = knopf("Schließen", "kr-haupt", () => dlg.close()), m = el("span", "kr-meldung");
-    dlg.replaceChildren(el("h2", null, "Mit einem Freund vergleichen"), hinweis("Spielt beide denselben Link, kopiert danach eure Ergebniscodes und tauscht sie aus."),
-                        vergleichBauen(e, pl, m), m, zu);
-    dlg.showModal();
-  }));
-  kn.appendChild(meld);
+  /* Nur noch die Wege weiter: nochmal oder zurück. Teilen und Vergleichen wandern in die Rangliste (Dennis 20.12.2026 06:49). */
+  const kn = el("div", "kr-knoepfe");
+  if (S.tag) kn.append(knopfMit("haus", "Zum Start", "kr-haupt", zumStart));
+  else kn.append(knopfMit("nochmal", "Noch eine Runde", "kr-haupt", () => { S.modus = G.modus; spielBeginnen(); }), knopfMit("haus", "Zum Start", "kr-gross", zumStart));
+  if (L.verfuegbar()) {
+    const zurListe = K.ranglisteListe(G), art = S.tag ? "tag" : "best";
+    kn.append(knopfMit("pokal", "Zur Rangliste", "kr-messing", () => halleZeigen(art, zurListe || HALLE.liste, S.tag || null)));
+    const status = el("div", "sg-rangstatus");
+    kn.appendChild(status);
+    if (!S.gezeigt) ergebnisMelden(pl, summe, status);
+  }
   b.appendChild(kn);
   zeige("ende");
-}
-function vergleichBauen(e, pl, meld) {
-  const v = el("div", "kr-vergleich"), code = K.codeErzeugen(e, pl), feld = el("input"), aus = el("div", "kr-vergleichbild");
-  feld.type = "text"; feld.className = "kr-linkfeld"; feld.placeholder = "Ergebniscode deines Freundes einfügen"; feld.setAttribute("aria-label", "Ergebniscode deines Freundes");
-  const kopfz = el("b");
-  kopfz.append(zeichen("leute"), "Mit einem Freund vergleichen");
-  v.append(kopfz, knopf("Meinen Ergebniscode kopieren", "kr-gross", () => kopieren(code, meld)), feld,
-           knopf("Vergleichen", "kr-gross", () => {
-             const c = K.codeLesen(feld.value);
-             aus.replaceChildren();
-             if (!c) { aus.appendChild(hinweis("Dieser Code ist nicht lesbar. Bitte vollständig einfügen.")); return; }
-             if (c.startwert !== e.startwert || c.modus !== e.modus) { aus.appendChild(hinweis("Dieser Code gehört zu einer anderen Runde. Für den Vergleich müsst ihr denselben Link spielen.")); return; }
-             const summe = pl.reduce((s, p) => s + p, 0), gross = Math.max(summe, c.summe, 1);
-             [["Du", summe, LOBBYFARBEN[0]], ["Dein Freund", c.summe, LOBBYFARBEN[1]]].forEach(([name, s, farbe]) => {
-               const z = el("div", "kr-vz"), bal = el("span", "balken"), fu = el("i");
-               fu.style.background = farbe; bal.appendChild(fu);
-               setTimeout(() => { fu.style.width = (s / gross * 100) + "%"; }, 30);
-               z.append(schild(farbe, name), el("span", "wer", name), bal, el("b", null, K.zahl(s)));
-               aus.appendChild(z);
-             });
-             aus.appendChild(hinweis((summe > c.summe ? "Du liegst vorn." : summe < c.summe ? "Dein Freund liegt vorn." : "Gleichstand.") + " Runden: " +
-                                     pl.map((p, i) => K.zahl(p) + " zu " + K.zahl(c.punkte[i] || 0)).join(" · ")));
-           }), aus);
-  return v;
 }
 function tagZeigen(alt) {
   S.modus = "tag"; S.tag = alt.tag;
@@ -1327,6 +1306,231 @@ function tagZeigen(alt) {
   S.erg = alt.erg.map(x => ({f: {x0: x.x0, y0: x.y0, gr: 10}, d: x.d, p: x.p, max: K.MAX_PUNKTE, pin: x.px != null ? {x: x.px, y: x.py} : null}));
   S.fenster = S.erg.map(x => x.f);
   S.gezeigt = true; ende(); S.gezeigt = false;
+}
+
+/* ---------- Rangliste (Wunsch Dennis 20.12.2026 06:39; Entscheidungen 1a, 2b, 3a) ----------
+   Tageswertung der Tagesrunde und Bestenliste je Spielart. Den Namen legt man einmal fest, danach landet jedes
+   Ergebnis von selbst in der Liste. Die Liste wird geblättert, nie gescrollt. */
+const HALLE = {art: "tag", liste: "klassik", datum: null, seite: 0, daten: [], vergleich: null, laeuft: 0};
+const LISTENNAME = {klassik: "Klassisch", aufdecken: "Aufdecken", erkunden: "Erkunden", staemme: "Stämme", "wer-leicht": "Wer wohnt hier? · Leicht", "wer-mittel": "Wer wohnt hier? · Mittel", "wer-schwer": "Wer wohnt hier? · Schwer"};
+function ichRang() { const r = lesen("k259-staemmeguessr-rang"); return r && r.k && r.name ? r : null; }
+function rangFarbe(k) { return LOBBYFARBEN[K.hashText(String(k)) % LOBBYFARBEN.length]; }
+function tagVerschieben(tag, d) { const t = new Date(tag + "T12:00:00Z"); t.setUTCDate(t.getUTCDate() + d); return t.toISOString().slice(0, 10); }
+/* Name festlegen: Schlüssel reservieren und Spieler anlegen in einem Schritt. */
+async function rangAnmelden(roh) {
+  const name = K.ranglisteName(roh);
+  if (!name) throw new Error("Bitte 2 bis 20 Zeichen, ohne Punkt, #, $, eckige Klammern und Schrägstrich.");
+  const belegt = await L.Rangliste.nameBelegt(name).catch(() => null);
+  const alt = lesen("k259-staemmeguessr-rang") || {};
+  if (belegt && belegt !== alt.k) throw new Error("Diesen Namen trägt schon jemand. Bitte wähle einen anderen.");
+  const k = alt.k && !alt.name ? alt.k : L.neueId();
+  merken("k259-staemmeguessr-rang", {k});
+  await L.Rangliste.anmelden(k, name);
+  merken("k259-staemmeguessr-rang", {k, name});
+  return {k, name};
+}
+function namensFormular(fertig, text) {
+  const box = el("div", "sg-namensform"), feld = el("input"), meld = el("span", "kr-meldung");
+  feld.type = "text"; feld.maxLength = 20; feld.placeholder = "Dein Name"; feld.value = (lesen("k259-staemmeguessr-name") || "").slice(0, 20);
+  feld.setAttribute("aria-label", "Name für die Rangliste");
+  const los = knopfMit("feder", "Eintragen", "kr-messing", async () => {
+    los.disabled = true; meld.textContent = "";
+    try { const r = await rangAnmelden(feld.value); fertig(r); } catch (e) { meld.textContent = e.message.startsWith("HTTP") ? "Das hat nicht geklappt. Bitte versuch es gleich noch einmal." : e.message; los.disabled = false; }
+  });
+  feld.addEventListener("keydown", ev => { if (ev.key === "Enter") los.click(); });
+  box.append(el("b", null, text || "Trag dich in die Rangliste ein"), hinweis("Einmal festlegen, danach zählt jedes Ergebnis von selbst."), feld, los, meld);
+  return box;
+}
+/* Nach dem Spiel: Ergebnis eintragen, wenn es zählt. Ohne Namen erscheint das Formular, danach wird nachgetragen. */
+async function ergebnisMelden(pl, summe, status) {
+  const liste = K.ranglisteListe(G), tag = S.tag, wer = G.modus === "wer";
+  if (!liste && !tag) { status.appendChild(hinweis("Für die Bestenliste zählen Spiele auf der ganzen Welt mit Weltkarte „Nur Dörfer“.")); return; }
+  const ich = ichRang();
+  if (!ich) { status.appendChild(namensFormular(() => { status.replaceChildren(); ergebnisMelden(pl, summe, status); })); return; }
+  const e = {n: ich.name, p: summe};
+  if (!wer) e.r = pl.slice(0, 5);
+  if (liste && !wer) e.z = G.zeit || 0;
+  const zeile = el("p", "sg-rangmeldung", "Wird in die Rangliste eingetragen …");
+  status.replaceChildren(zeile);
+  try {
+    if (tag) {
+      await L.Rangliste.tagEintragen(tag, ich.k, e);
+      const tab = K.ranglisteOrdnen(await L.Rangliste.tag(tag)), z = tab.find(x => x.k === ich.k);
+      zeile.replaceChildren(zeichen("pokal"), z ? "Platz " + z.platz + " von " + tab.length + " in der Tageswertung." : "In der Tageswertung eingetragen.");
+    } else {
+      const alt = await L.Rangliste.eigener(liste, ich.k).catch(() => null);
+      if (alt && alt.p >= summe) { zeile.replaceChildren(zeichen("pokal"), "Dein Bestwert in der Bestenliste bleibt " + (wer ? alt.p + " richtig" : K.zahl(alt.p) + " Punkte") + "."); return; }
+      await L.Rangliste.eintragen(liste, ich.k, e);
+      const tab = K.ranglisteOrdnen(await L.Rangliste.bestenliste(liste)), z = tab.find(x => x.k === ich.k);
+      zeile.classList.add("neu");
+      zeile.replaceChildren(zeichen("pokal"), "Neuer Bestwert in der Bestenliste" + (z ? ": Platz " + z.platz + "." : "."));
+    }
+  } catch (err) {
+    zeile.replaceChildren(tag ? "Für heute steht schon ein Ergebnis in der Tageswertung." : "Die Rangliste ist gerade nicht erreichbar.");
+  }
+}
+function halleZeigen(art, liste, datum) {
+  if (!L.verfuegbar()) return;
+  zeitStoppen(); liveSchliessen(); G = null; S.phase = "halle";
+  if (art) HALLE.art = art;
+  if (liste) HALLE.liste = liste;
+  HALLE.datum = datum || K.tagBerlin(); HALLE.seite = 0; HALLE.vergleich = null;
+  zeige("halle");
+  halleLaden();
+}
+async function halleLaden() {
+  const nr = ++HALLE.laeuft;
+  document.querySelectorAll(".sg-reiterleiste button").forEach(t => t.setAttribute("aria-selected", String(t.dataset.art === HALLE.art)));
+  halleWahl();
+  $("halle-liste").replaceChildren(el("p", "sg-halle-leer kr-wartet", "Die Liste wird geholt"));
+  $("halle-treppchen").replaceChildren(); $("halle-ich").replaceChildren(); $("halle-blaettern").hidden = true;
+  let daten = [];
+  try { daten = K.ranglisteOrdnen(HALLE.art === "tag" ? await L.Rangliste.tag(HALLE.datum) : await L.Rangliste.bestenliste(HALLE.liste)); }
+  catch (e) { if (nr === HALLE.laeuft) $("halle-liste").replaceChildren(el("p", "sg-halle-leer", "Die Rangliste ist gerade nicht erreichbar. Bitte versuch es gleich noch einmal.")); return; }
+  if (nr !== HALLE.laeuft) return;
+  HALLE.daten = daten;
+  halleStatistik(); halleTreppchen(); halleIch(); halleListe(false); halleKnoepfe();
+}
+function halleWahl() {
+  const box = $("halle-wahl");
+  box.replaceChildren();
+  if (HALLE.art === "tag") {
+    const heute = K.tagBerlin(), z = el("div", "sg-datumwahl");
+    const zur = knopf("‹", "kr-gross", () => { HALLE.datum = tagVerschieben(HALLE.datum, -1); HALLE.seite = 0; HALLE.vergleich = null; halleLaden(); });
+    const vor = knopf("›", "kr-gross", () => { HALLE.datum = tagVerschieben(HALLE.datum, 1); HALLE.seite = 0; HALLE.vergleich = null; halleLaden(); });
+    zur.setAttribute("aria-label", "Vortag"); vor.setAttribute("aria-label", "Nächster Tag"); vor.disabled = HALLE.datum >= heute;
+    z.append(zur, el("b", null, HALLE.datum === heute ? "Heute, " + datumDe(HALLE.datum) : HALLE.datum === tagVerschieben(heute, -1) ? "Gestern, " + datumDe(HALLE.datum) : datumDe(HALLE.datum)), vor);
+    box.appendChild(z);
+    return;
+  }
+  const modi = el("div", "sg-listenwahl");
+  ["klassik", "aufdecken", "erkunden", "staemme", "wer"].forEach(m => {
+    const b = el("button", "sg-listenkarte"), an = m === "wer" ? HALLE.liste.startsWith("wer") : HALLE.liste === m;
+    b.type = "button"; b.setAttribute("aria-pressed", String(an)); b.title = MODI[m].name;
+    b.innerHTML = '<svg viewBox="0 0 120 80" aria-hidden="true">' + KARTENBILD[m] + "</svg>";
+    b.appendChild(el("span", null, m === "wer" ? "Wer wohnt hier?" : MODI[m].name));
+    b.addEventListener("click", () => { HALLE.liste = m === "wer" ? (HALLE.liste.startsWith("wer") ? HALLE.liste : "wer-mittel") : m; HALLE.seite = 0; halleLaden(); });
+    modi.appendChild(b);
+  });
+  box.appendChild(modi);
+  if (HALLE.liste.startsWith("wer")) {
+    const st = el("div", "sg-stufenwahl");
+    K.WER_STUFEN.forEach(w => { const b = knopf(STUFENNAME[w], "", () => { HALLE.liste = "wer-" + w; HALLE.seite = 0; halleLaden(); }); b.setAttribute("aria-pressed", String(HALLE.liste === "wer-" + w)); st.appendChild(b); });
+    box.appendChild(st);
+  }
+  box.appendChild(hinweis("Es zählt der beste Lauf je Name. Gewertet werden Spiele auf der ganzen Welt mit Weltkarte „Nur Dörfer“."));
+}
+/* Drei Messingmarken mit Zahlen zur Liste: wie viele dabei sind, der Schnitt, das Beste. */
+function halleStatistik() {
+  const d = HALLE.daten, box = $("halle-statistik"), wer = HALLE.art === "best" && HALLE.liste.startsWith("wer");
+  box.replaceChildren();
+  if (!d.length) return;
+  const schnitt = d.reduce((s, e) => s + e.p, 0) / d.length;
+  const marke = (zahl, text) => { const m = el("div", "sg-statmarke"); m.append(el("b", null, zahl), el("span", null, text)); return m; };
+  box.append(marke(String(d.length), d.length === 1 ? "Teilnehmer" : "Teilnehmer"),
+             marke(wer ? schnitt.toFixed(1).replace(".", ",") : K.zahl(Math.round(schnitt)), "im Schnitt"),
+             HALLE.art === "tag" ? marke(String(d.reduce((s, e) => s + (e.r || []).filter(p => p >= 4500).length, 0)), "Runden über 4.500") : marke(wertText(d[0]), "Bestwert"));
+}
+function wertText(e) { return HALLE.art === "best" && HALLE.liste.startsWith("wer") ? e.p + " richtig" : K.zahl(e.p); }
+function halleTreppchen() {
+  const tr = $("halle-treppchen"), d = HALLE.daten;
+  tr.replaceChildren();
+  if (!d.length) return;
+  [1, 0, 2].forEach(i => {
+    const z = d[i], s = el("div", "stufe s" + (i + 1));
+    if (z) { const kopfz = el("div", "wer"); kopfz.append(schild(rangFarbe(z.k), z.n, "gross"), el("b", null, z.n), el("span", null, wertText(z))); s.appendChild(kopfz); }
+    const sockel = el("div", "sockel");
+    sockel.append(i === 0 ? zeichen("krone") : el("span"), el("b", null, z ? z.platz + "." : ""));
+    s.appendChild(sockel);
+    tr.appendChild(s);
+  });
+}
+function halleIch() {
+  const box = $("halle-ich"), ich = ichRang(), d = HALLE.daten;
+  box.replaceChildren();
+  $("halle-links").classList.toggle("vergleicht", !!HALLE.vergleich);
+  if (HALLE.vergleich) { box.appendChild(vergleichBild(HALLE.vergleich)); return; }
+  if (!ich) { box.appendChild(namensFormular(() => halleLaden(), "Noch nicht in der Rangliste")); return; }
+  const z = d.find(x => x.k === ich.k), k = el("div", "sg-ichkarte");
+  k.append(schild(rangFarbe(ich.k), ich.name), el("b", null, ich.name));
+  if (z) k.append(el("span", null, "Platz " + z.platz + " von " + d.length + " · " + wertText(z) + (HALLE.art === "best" && !HALLE.liste.startsWith("wer") ? " Punkte" : "")));
+  else k.append(el("span", null, HALLE.art === "tag" ? (HALLE.datum === K.tagBerlin() ? "Heute noch nicht gespielt." : "An diesem Tag nicht gespielt.") : "Noch kein Lauf in dieser Liste."));
+  box.appendChild(k);
+  if (HALLE.art === "tag" && d.length > 1) box.appendChild(hinweis(z ? "Klicke auf einen Namen, um Runde für Runde zu vergleichen." : "Klicke auf einen Namen, um seine Runden zu sehen."));
+}
+/* Vergleich Runde für Runde: nur in der Tageswertung, dort haben alle dieselben Gebiete gespielt. */
+function vergleichBild(andere) {
+  const ich = ichRang(), mein = ich && HALLE.daten.find(x => x.k === ich.k), box = el("div", "sg-vergleich");
+  const kopf = el("div", "sg-vergleichkopf");
+  kopf.append(el("b", null, mein && mein.k !== andere.k ? "Du gegen " + andere.n : andere.n), knopf("×", "sg-vergleichzu", () => { HALLE.vergleich = null; halleIch(); halleListe(false); }));
+  box.appendChild(kopf);
+  const reihen = [[mein && mein.k !== andere.k ? mein : null, "Du"], [andere, andere.n]].filter(x => x[0]);
+  for (let r = 0; r < 5; r++) {
+    const z = el("div", "sg-vz");
+    z.appendChild(el("span", "nr", String(r + 1)));
+    const spalte = el("div", "balkenpaar");
+    reihen.forEach(([e]) => {
+      const bal = el("span", "balken"), fu = el("i"), p = (e.r || [])[r] || 0;
+      fu.style.background = rangFarbe(e.k); bal.appendChild(fu);
+      setTimeout(() => { fu.style.width = (p / K.MAX_PUNKTE * 100) + "%"; }, RUHIG ? 0 : 60 + r * 70);
+      const zeile = el("span", "bz"); zeile.append(bal, el("em", null, K.zahl(p))); spalte.appendChild(zeile);
+    });
+    z.appendChild(spalte);
+    box.appendChild(z);
+  }
+  const summe = el("div", "sg-vsumme");
+  reihen.forEach(([e, name]) => summe.append(schild(rangFarbe(e.k), e.n), el("span", null, name + ": "), el("b", null, K.zahl(e.p))));
+  box.appendChild(summe);
+  if (reihen.length === 2) box.appendChild(hinweis(reihen[0][0].p > andere.p ? "Du liegst vorn, " + K.zahl(reihen[0][0].p - andere.p) + " Punkte." : reihen[0][0].p < andere.p ? andere.n + " liegt vorn, " + K.zahl(andere.p - reihen[0][0].p) + " Punkte." : "Gleichstand."));
+  return box;
+}
+function halleListe(blaettern) {
+  const box = $("halle-liste"), d = HALLE.daten, ich = ichRang();
+  if (!d.length) {
+    const leer = el("div", "sg-halle-leer");
+    leer.append(el("b", null, HALLE.art === "tag" ? "An diesem Tag hat noch niemand gespielt." : "Diese Liste ist noch leer."), hinweis("Sei der Erste!"));
+    box.replaceChildren(leer); $("halle-blaettern").hidden = true; return;
+  }
+  const meinIdx = ich ? d.findIndex(x => x.k === ich.k) : -1;
+  $("halle-blaettern").hidden = false;                              // erst mit Blätterleiste messen, sonst passt eine Zeile zu viel
+  const hoehe = box.clientHeight || 400, platz = Math.max(4, Math.floor((hoehe + 6) / 44)), proSeite = meinIdx >= platz ? platz - 1 : platz, seiten = Math.ceil(d.length / proSeite);
+  HALLE.seite = Math.max(0, Math.min(seiten - 1, HALLE.seite));
+  const teil = d.slice(HALLE.seite * proSeite, (HALLE.seite + 1) * proSeite);
+  const neu = el("div", "sg-seitenblatt" + (blaettern && !RUHIG ? " blatt" : ""));
+  teil.forEach((e, i) => {
+    const z = el("button", "sg-rz" + (ich && e.k === ich.k ? " ich" : "") + (HALLE.vergleich && HALLE.vergleich.k === e.k ? " gewaehlt" : ""));
+    z.type = "button"; z.disabled = HALLE.art !== "tag";
+    z.style.animationDelay = (blaettern ? 0 : 0.05 + i * 0.035) + "s";
+    const pl = el("span", "platz p" + Math.min(e.platz, 4), String(e.platz));
+    const mitte = el("span", "runden");
+    if (HALLE.art === "tag" && e.r) (e.r || []).slice(0, 5).forEach((p, j) => { const m = el("i", "m" + K.medaille(p, K.MAX_PUNKTE)); m.title = "Runde " + (j + 1) + ": " + K.zahl(p); mitte.appendChild(m); });
+    else if (e.t) mitte.appendChild(el("em", null, "am " + new Date(e.t).toLocaleDateString("de-DE", {day: "2-digit", month: "2-digit", year: "numeric"}) + (e.z ? " · " + e.z + " s" : e.z === 0 ? " · ohne Zeitlimit" : "")));
+    z.append(pl, schild(rangFarbe(e.k), e.n), el("b", "wer", e.n + (ich && e.k === ich.k ? " (du)" : "")), mitte, el("b", "summe", wertText(e)));
+    if (HALLE.art === "tag") z.addEventListener("click", () => { HALLE.vergleich = e; halleIch(); halleListe(false); });
+    neu.appendChild(z);
+  });
+  box.replaceChildren(neu);
+  const mein = ich && d.find(x => x.k === ich.k);
+  if (mein && !teil.includes(mein)) {
+    const z = el("div", "sg-rz ich angeheftet");
+    const rd = el("span", "runden");
+    if (HALLE.art === "tag" && mein.r) mein.r.slice(0, 5).forEach(p => rd.appendChild(el("i", "m" + K.medaille(p, K.MAX_PUNKTE))));
+    z.append(el("span", "platz p4", String(mein.platz)), schild(rangFarbe(mein.k), mein.n), el("b", "wer", mein.n + " (du)"), rd, el("b", "summe", wertText(mein)));
+    box.appendChild(z);
+  }
+  $("halle-blaettern").hidden = seiten < 2;
+  $("halle-seite").textContent = "Seite " + (HALLE.seite + 1) + " von " + seiten;
+  $("halle-zurueck").disabled = HALLE.seite === 0; $("halle-vor").disabled = HALLE.seite >= seiten - 1;
+}
+function halleKnoepfe() {
+  const kn = $("halle-knoepfe");
+  kn.replaceChildren();
+  if (HALLE.art === "tag") {
+    const alt = lesen("k259-staemmeguessr-tag") || {};
+    if (HALLE.datum === K.tagBerlin() && alt.tag !== HALLE.datum) kn.appendChild(knopfMit("flagge", "Tagesrunde spielen", "kr-haupt", () => { S.modus = "tag"; spielBeginnen(); }));
+  } else if (!HALLE.liste.startsWith("wer")) kn.appendChild(knopfMit("flagge", MODI[HALLE.liste].name + " spielen", "kr-haupt", () => { S.modus = HALLE.liste; S.gebiet = "welt"; S.karte = "mono"; spielBeginnen(); }));
+  else kn.appendChild(knopfMit("flagge", "Wer wohnt hier? spielen", "kr-haupt", () => { S.modus = "wer"; S.werStufe = HALLE.liste.slice(4); spielBeginnen(); }));
+  kn.appendChild(knopfMit("haus", "Zum Start", "kr-gross", zumStart));
 }
 
 /* ---------- Lobby: bis zu 20 Spieler, Rangliste nach Punkten (Dennis 20.12.2026 03:53) ---------- */
@@ -1585,6 +1789,7 @@ Promise.all([loadData("villages"), loadData("players"), loadData("allies"), load
     const snob = u && (u.units || []).find(x => x.id === "snob");
     if (snob && snob.min_per_field > 0) AG_MIN = snob.min_per_field;
     L.setzeDb(live && live.db);
+    $("halle-auf").hidden = !L.verfuegbar();
     const alt = lesen("k259-staemmeguessr-einst") || {};
     if (MODI[alt.modus]) S.modus = alt.modus;
     const e = K.einstellungen({modus: S.modus, startwert: "xxxx", zeit: alt.zeit, gebiet: alt.gebiet, stamm: alt.stamm, karte: alt.karte});

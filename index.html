@@ -7,7 +7,7 @@
 <title>Stämmeguessr · Welt 259</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 26'%3E%3Cpath d='M12 1.5l9 3v8.2c0 5.6-3.8 9.6-9 11.8-5.2-2.2-9-6.2-9-11.8V4.5z' fill='%23a8291a' stroke='%232b1d06' stroke-width='1.4'/%3E%3Cpath d='M12 6l3 6-3 6-3-6z' fill='%23f4e4bc'/%3E%3C/svg%3E">
 <link rel="preload" href="schrift/cinzel.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="spiel.css?v=202612200650">
+<link rel="stylesheet" href="spiel.css?v=202612200709">
 </head>
 <body>
 <header class="sg-leiste">
@@ -15,6 +15,7 @@
     <svg viewBox="0 0 24 26" aria-hidden="true"><path d="M12 1.5l9 3v8.2c0 5.6-3.8 9.6-9 11.8-5.2-2.2-9-6.2-9-11.8V4.5z" fill="#a8291a" stroke="#1c1104" stroke-width="1.4"/><path d="M12 5.5l3.2 6.5-3.2 6.5-3.2-6.5z" fill="#f4e4bc" stroke="#1c1104" stroke-width="1"/></svg>
     <b>Stämmeguessr</b><span>Welt 259</span>
   </a>
+  <button type="button" class="sg-leistenknopf messing" id="halle-auf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v5a5 5 0 0 1-10 0z" fill="currentColor" opacity=".25"/><path d="M7 3h10v5a5 5 0 0 1-10 0zM7 5H3.5c0 3 1.5 4.5 4 4.8M17 5h3.5c0 3-1.5 4.5-4 4.8M12 13v4M8.5 21h7M9.5 17h5v4h-5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg>Rangliste</button>
   <button type="button" class="sg-leistenknopf" id="regeln-auf">So wird gespielt</button>
 </header>
 
@@ -97,6 +98,32 @@
   </section>
 
   <section id="ende" hidden></section>
+
+  <!-- Rangliste (Wunsch Dennis 20.12.2026 06:39): Tageswertung und Bestenliste je Spielart -->
+  <section id="halle" hidden>
+    <div class="panel sg-halle">
+      <h2>Rangliste</h2>
+      <div class="sg-halle-links" id="halle-links">
+        <div class="sg-reiterleiste" role="tablist">
+          <button type="button" role="tab" data-art="tag">Tageswertung</button>
+          <button type="button" role="tab" data-art="best">Bestenliste</button>
+        </div>
+        <div class="sg-halle-wahl" id="halle-wahl"></div>
+        <div class="sg-statistik" id="halle-statistik"></div>
+        <div class="kr-treppchen sg-halle-treppchen" id="halle-treppchen"></div>
+        <div class="sg-halle-ich" id="halle-ich"></div>
+        <div class="kr-knoepfe sg-halle-knoepfe" id="halle-knoepfe"></div>
+      </div>
+      <div class="sg-halle-rechts">
+        <div class="sg-halle-liste" id="halle-liste"></div>
+        <div class="sg-blaettern" id="halle-blaettern">
+          <button type="button" class="tw kr-gross" id="halle-zurueck" aria-label="Vorige Seite">‹</button>
+          <span id="halle-seite"></span>
+          <button type="button" class="tw kr-gross" id="halle-vor" aria-label="Nächste Seite">›</button>
+        </div>
+      </div>
+    </div>
+  </section>
 </main>
 
 <dialog class="sg-dialog" id="regeln">
@@ -110,11 +137,9 @@
   <button type="button" class="tw kr-haupt" id="regeln-zu">Verstanden</button>
 </dialog>
 
-<dialog class="sg-dialog" id="vergleich"></dialog>
-
-<script src="js/basis.js?v=202612200650"></script>
-<script src="js/core.js?v=202612200650"></script>
-<script src="js/live.js?v=202612200650"></script>
-<script src="js/spiel.js?v=202612200650"></script>
+<script src="js/basis.js?v=202612200709"></script>
+<script src="js/core.js?v=202612200709"></script>
+<script src="js/live.js?v=202612200709"></script>
+<script src="js/spiel.js?v=202612200709"></script>
 </body>
 </html>

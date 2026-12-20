@@ -162,3 +162,21 @@ test("Wer wohnt hier: Stufen nach Punkten, nie unter 100.000", () => {
   fs.forEach((f, i) => { const q = K.werFrage(K.zufall("wer2|" + i), W, f, 0); assert.ok(q); });
   assert.equal(K.werFrage(K.zufall("x"), W, fs[0], grenze + 1), null);
 });
+
+test("Rangliste: welche Spiele in welche Liste zählen", () => {
+  assert.equal(K.ranglisteListe({modus: "klassik", gebiet: "welt", karte: "mono", zeit: 60}), "klassik");
+  assert.equal(K.ranglisteListe({modus: "klassik", gebiet: "front", karte: "mono"}), null);
+  assert.equal(K.ranglisteListe({modus: "klassik", gebiet: "welt", karte: "staemme"}), null);
+  assert.equal(K.ranglisteListe({modus: "klassik", gebiet: "welt", karte: "mono", ausLink: true}), null);
+  assert.equal(K.ranglisteListe({modus: "wer", stufe: "schwer", gebiet: "front", karte: "staemme"}), "wer-schwer");
+  assert.equal(K.ranglisteListe({modus: "tag", gebiet: "welt", karte: "mono"}), null);
+  assert.equal(K.ranglisteListe({modus: "lobby", gebiet: "welt", karte: "mono", live: true}), null);
+});
+test("Rangliste: Namen und Plätze", () => {
+  assert.equal(K.ranglisteName("  Graf   Zahl "), "Graf Zahl");
+  assert.equal(K.ranglisteName("a"), null);
+  assert.equal(K.ranglisteName("Punkt.Name"), null);
+  assert.equal(K.ranglisteName("x".repeat(21)), null);
+  const z = K.ranglisteOrdnen({a: {n: "A", p: 100, t: 5}, b: {n: "B", p: 300, t: 9}, c: {n: "C", p: 100, t: 2}, d: {n: "D"}});
+  assert.deepEqual(z.map(e => [e.k, e.platz]), [["b", 1], ["c", 2], ["a", 2]]);
+});

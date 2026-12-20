@@ -289,7 +289,30 @@ function werFrage(rand, w, f, minPunkte) {
   return {ziel, optionen: mischen(rand, [ziel].concat(falsch))};
 }
 
-const api = {MODI, GEBIETE, KARTEN, ZEITEN, WER_STUFEN, WER_MIN, werGrenze, MAX_PUNKTE, AUFDECK_STUFEN, LOBBY_MAX, LOBBY_RUNDEN, RAENGE, rang, medaille, rangliste, hashText, zufall, mischen, neuerStartwert,
+/* ---------- Rangliste (Wunsch Dennis 20.12.2026 06:39, Entscheidungen 1a, 2b, 3a) ----------
+   Tageswertung: jeder Name einmal je Tag. Bestenliste: je Liste der beste Lauf eines Namens. Damit die Bestenliste fair
+   bleibt, zählt sie nur Spiele auf der ganzen Welt mit Weltkarte „Nur Dörfer“, keine Spiele aus geteilten Links.
+   „Wer wohnt hier?“ hat je Schwierigkeit eine eigene Liste. */
+const RANGLISTEN = ["klassik", "aufdecken", "erkunden", "staemme", "wer-leicht", "wer-mittel", "wer-schwer"];
+function ranglisteListe(g) {
+  if (!g || g.live || g.ausLink || g.modus === "tag" || g.modus === "lobby") return null;
+  if (g.modus === "wer") return WER_STUFEN.indexOf(g.stufe) >= 0 ? "wer-" + g.stufe : null;
+  return RANGLISTEN.indexOf(g.modus) >= 0 && g.gebiet === "welt" && g.karte === "mono" ? g.modus : null;
+}
+/* Ein Name für die Rangliste: 2 bis 20 Zeichen, ohne die Zeichen, die die Datenbank in Schlüsseln verbietet. Schlüssel = klein geschrieben. */
+function ranglisteName(text) {
+  const n = String(text || "").replace(/\s+/g, " ").trim();
+  return n.length >= 2 && n.length <= 20 && !/[.#$\[\]\/]/.test(n) ? n : null;
+}
+/* Einträge sortieren und Plätze vergeben: mehr Punkte zuerst, bei Gleichstand wer früher dran war; gleiche Punkte, gleicher Platz. */
+function ranglisteOrdnen(obj) {
+  const z = Object.keys(obj || {}).map(k => Object.assign({k}, obj[k])).filter(e => typeof e.p === "number" && typeof e.n === "string");
+  z.sort((a, b) => b.p - a.p || (a.t || 0) - (b.t || 0) || (a.k < b.k ? -1 : 1));
+  z.forEach((e, i) => { e.platz = i > 0 && z[i - 1].p === e.p ? z[i - 1].platz : i + 1; });
+  return z;
+}
+
+const api = {RANGLISTEN, ranglisteListe, ranglisteName, ranglisteOrdnen, MODI, GEBIETE, KARTEN, ZEITEN, WER_STUFEN, WER_MIN, werGrenze, MAX_PUNKTE, AUFDECK_STUFEN, LOBBY_MAX, LOBBY_RUNDEN, RAENGE, rang, medaille, rangliste, hashText, zufall, mischen, neuerStartwert,
              welt, dorf, fenster, kontinent, passt, wahlOptionen, waehleFenster, runden, rundeNr, abstand, punkte,
              rangTitel, laufzeit, tagBerlin, tagesStartwert, teilenText, zahl, einstellungen, linkBauen,
              linkLesen, codeErzeugen, codeLesen, ziffernVerdecken, werFrage};
