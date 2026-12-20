@@ -126,6 +126,7 @@
         }
       },
       "spieler": {
+        ".read": true,
         "$k": {
           ".read": true,
           ".write": "newData.exists() && newData.parent().parent().child('beweis').child($k).child('t').val() === now",
