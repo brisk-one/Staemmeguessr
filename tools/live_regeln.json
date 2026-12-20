@@ -86,23 +86,49 @@
             }
           }
         },
+        "revanche": {
+          ".validate": "newData.isString() && newData.val().length === 12"
+        },
         "$sonst": {
           ".validate": false
         }
       }
     },
     "rangliste": {
+      "geheim": {
+        "$k": {
+          ".read": false,
+          ".write": "!data.exists()",
+          ".validate": "$k.length === 12 && newData.isString() && newData.val().length === 16"
+        }
+      },
+      "beweis": {
+        "$k": {
+          ".read": false,
+          ".write": true,
+          ".validate": "newData.hasChildren(['g', 't']) && newData.child('t').val() === now && newData.child('g').val() === newData.parent().parent().child('geheim').child($k).val()",
+          "g": {
+            ".validate": "newData.isString()"
+          },
+          "t": {
+            ".validate": "newData.isNumber()"
+          },
+          "$sonst": {
+            ".validate": false
+          }
+        }
+      },
       "namen": {
         "$s": {
           ".read": true,
-          ".write": "!data.exists()",
-          ".validate": "newData.isString() && newData.val().length === 12 && $s.length >= 2 && $s.length <= 20 && newData.parent().parent().child('spieler').child(newData.val()).child('name').val().toLowerCase() === $s"
+          ".write": "(!data.exists() && newData.exists()) || (data.exists() && !newData.exists() && newData.parent().parent().child('beweis').child(data.val()).child('t').val() === now && newData.parent().parent().child('spieler').child(data.val()).child('name').val().toLowerCase() !== $s)",
+          ".validate": "newData.isString() && newData.val().length === 12 && $s.length >= 2 && $s.length <= 20 && newData.parent().parent().child('spieler').child(newData.val()).child('name').val().toLowerCase() === $s && newData.parent().parent().child('beweis').child(newData.val()).child('t').val() === now"
         }
       },
       "spieler": {
         "$k": {
           ".read": true,
-          ".write": "!data.exists()",
+          ".write": "newData.exists() && newData.parent().parent().child('beweis').child($k).child('t').val() === now",
           ".validate": "$k.length === 12 && newData.hasChildren(['name', 'seit']) && newData.parent().parent().child('namen').child(newData.child('name').val().toLowerCase()).val() === $k",
           "name": {
             ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 20 && newData.val().matches(/^[^.#$\\[\\]\\/]+$/) && !newData.val().beginsWith(' ') && !newData.val().endsWith(' ')"
@@ -122,7 +148,7 @@
             "p"
           ],
           "$k": {
-            ".write": "$liste.matches(/^(klassik|aufdecken|erkunden|staemme|wer-leicht|wer-mittel|wer-schwer)-(0|20|40|60|90)$/) && (!data.exists() || newData.child('p').val() > data.child('p').val())",
+            ".write": "$liste.matches(/^(klassik|aufdecken|erkunden|staemme|wer-leicht|wer-mittel|wer-schwer)-(0|20|40|60|90)$/) && (!data.exists() || newData.child('p').val() > data.child('p').val()) && newData.parent().parent().parent().child('beweis').child($k).child('t').val() === now",
             ".validate": "newData.hasChildren(['n', 'p', 't']) && root.child('rangliste/spieler').child($k).child('name').val() === newData.child('n').val()",
             "p": {
               ".validate": "newData.isNumber() && newData.val() >= 0 && (($liste.beginsWith('wer') && newData.val() <= 10) || (!$liste.beginsWith('wer') && newData.val() <= 25000 && newData.val() === newData.parent().child('r/0').val() + newData.parent().child('r/1').val() + newData.parent().child('r/2').val() + newData.parent().child('r/3').val() + newData.parent().child('r/4').val()))"
@@ -154,7 +180,7 @@
             "p"
           ],
           "$k": {
-            ".write": "!data.exists() && $datum.matches(/^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$/)",
+            ".write": "!data.exists() && $datum.matches(/^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$/) && newData.parent().parent().parent().child('beweis').child($k).child('t').val() === now",
             ".validate": "newData.hasChildren(['n', 'p', 'r', 't']) && root.child('rangliste/spieler').child($k).child('name').val() === newData.child('n').val()",
             "p": {
               ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 25000 && newData.val() === newData.parent().child('r/0').val() + newData.parent().child('r/1').val() + newData.parent().child('r/2').val() + newData.parent().child('r/3').val() + newData.parent().child('r/4').val()"

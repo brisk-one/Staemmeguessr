@@ -58,6 +58,7 @@ function lesen(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); 
 function zeige(id) {
   ["lade", "start", "lobby", "spiel", "ende", "halle"].forEach(s => { $(s).hidden = s !== id; });
   document.body.dataset.ansicht = id;                               // im Spiel blendet CSS die Kopfleiste aus (Review E5, E2)
+  if (W && id !== "lade") spielerWappen();                          // Name und Rang sind überall aktuell
   window.scrollTo(0, 0);
   if (id === "start") heldStarten(); else { heldStoppen(); regelnZu(); }
 }
@@ -237,12 +238,6 @@ function blende(text) {
   b.textContent = text; b.classList.remove("an");
   if (RUHIG) return;
   void b.offsetWidth; b.classList.add("an");
-}
-function namensfeld() {
-  const name = el("input");
-  name.type = "text"; name.maxLength = 20; name.placeholder = "Dein Name"; name.setAttribute("aria-label", "Dein Name"); name.value = lesen("k259-staemmeguessr-name") || "";
-  name.addEventListener("input", () => merken("k259-staemmeguessr-name", name.value.trim().slice(0, 20)));
-  return name;
 }
 
 /* ---------- Start ---------- */
@@ -478,10 +473,12 @@ function startAktualisieren() {
                    hinweis("Runde vom " + datumDe(heute) + ". Fünf Gebiete, ohne Zeitlimit, für alle gleich."));
     }
   } else if (S.modus === "lobby") {
-    if (L.verfuegbar()) {
+    if (L.verfuegbar() && !ichRang()) {
+      zeile.appendChild(namensFormular(() => startAktualisieren(), "Wie heißt du?", "Name festlegen", "Unter diesem Namen sehen dich deine Mitspieler. Er gilt auch für die Rangliste."));
+    } else if (L.verfuegbar()) {
       const auf = knopfMit("leute", "Lobby eröffnen", "sg-spielen", lobbyEroeffnen);
       auf.disabled = fehltStamm;
-      zeile.append(namensfeld(), auf, hinweis("Du bekommst einen Link, über den bis zu " + K.LOBBY_MAX + " Spieler beitreten. Alle tippen gleichzeitig."));
+      zeile.append(auf, hinweis("Du spielst als " + ichRang().name + ". Über einen Link treten bis zu " + K.LOBBY_MAX + " Spieler bei."));
     } else zeile.append(hinweis("Die Lobby ist gerade nicht erreichbar."));
   } else {
     const los = mitKurz(knopfMit("flagge", name === "Wer wohnt hier?" ? "Wer wohnt hier? spielen" : name + " spielen", "sg-spielen", () => spielBeginnen()), "Spielen");
@@ -1504,13 +1501,18 @@ function urkunde(titel, siegel, ueberschrift, text, rangStufe, fehlt) {
   $("ende").replaceChildren(p);
   return b;
 }
-function rundenZeile(i, links, mitte, anteil, med, rechts, gut) {
-  const z = el("div", "kr-rz"), bal = el("span", "balken"), fuell = el("i");
+/* Rundenzeile der Urkunde (Review H6): Medaille vorn, Kontinent groß, Entfernung als Wort, Koordinaten klein dahinter. */
+function abstandWort(d) { return d == null ? "kein Tipp" : d < 1 ? "Volltreffer" : d < 6 ? "fast getroffen" : d < 20 ? "knapp daneben" : d < 50 ? "nah dran" : d < 120 ? "daneben" : "weit daneben"; }
+function rundenZeile(i, ort, ortKlein, dist, distKlein, anteil, med, rechts, gut) {
+  const z = el("div", "kr-rz"), bal = el("span", "balken"), fuell = el("i"), o = el("span", "ort"), w = el("span", "dist");
   z.style.animationDelay = (0.25 + i * 0.12) + "s";
   bal.appendChild(fuell);
   if (gut != null) fuell.className = gut ? "gut" : "schlecht";
   setTimeout(() => { fuell.style.width = Math.max(0, Math.min(100, anteil * 100)) + "%"; }, RUHIG ? 0 : 420 + i * 120);
-  z.append(el("span", "nr", String(i + 1)), el("span", "ort", links), el("span", "dist", mitte), bal, med, el("b", "pkt", rechts));
+  o.append(el("b", null, ort), el("small", null, ortKlein));
+  w.append(el("b", null, dist), el("small", null, distKlein));
+  med.classList.add("vorn");
+  z.append(el("span", "nr", String(i + 1)), med, o, w, bal, el("b", "pkt", rechts));
   return z;
 }
 function ende() {
@@ -1530,28 +1532,43 @@ function ende() {
                     r.stufe, r.fehlt ? "Noch " + (wer ? r.fehlt + (r.fehlt === 1 ? " Treffer" : " Treffer") : K.zahl(r.fehlt) + " Punkte") + " bis zum Rang „" + r.naechster + "“." : "Höher geht es nicht.");
   const liste = el("div", "kr-runden" + (wer ? " zwei ohnebalken" : ""));
   S.erg.forEach((x, i) => {
+    const kont = K.kontinent(x.f.x0 + x.f.gr / 2, x.f.y0 + x.f.gr / 2), koord = x.f.x0 + "|" + x.f.y0;
     if (wer) {
       const ok = !!x.p, m = el("span", "kr-med " + (ok ? "ja" : "nein"));
       m.appendChild(zeichen(ok ? "haken" : "kreuz"));
-      liste.appendChild(rundenZeile(i, W.spieler[x.ziel][1], x.wahl < 0 ? "keine Antwort" : ok ? ort(x.f) : "getippt: " + W.spieler[x.wahl][1], 1, m, ok ? "richtig" : "falsch", ok));
+      liste.appendChild(rundenZeile(i, W.spieler[x.ziel][1], kont + " · " + koord, x.wahl < 0 ? "keine Antwort" : ok ? "erkannt" : "verwechselt",
+                                    x.wahl >= 0 && !ok ? "getippt: " + W.spieler[x.wahl][1] : "", 1, m, ok ? "richtig" : "falsch", ok));
     } else {
-      liste.appendChild(rundenZeile(i, ort(x.f), x.d == null ? "kein Tipp" : x.d < 1 ? "getroffen" : K.zahl(Math.round(x.d)) + (Math.round(x.d) === 1 ? " Feld" : " Felder"),
+      const d = x.d == null ? null : Math.round(x.d);
+      liste.appendChild(rundenZeile(i, kont, koord, abstandWort(x.d), d == null ? "" : d === 1 ? "1 Feld" : K.zahl(d) + " Felder",
                                     x.p / (x.max || K.MAX_PUNKTE), medaille(K.medaille(x.p, x.max || K.MAX_PUNKTE)), K.zahl(x.p)));
     }
   });
   b.append(liste, miniKarte(S.erg));
   if (feiern) { const nb = el("div", "kr-neubest"); nb.append(zeichen("krone"), "Neuer Bestwert in " + MODI[G.modus].name); b.querySelector(".kr-urtext").appendChild(nb); }
   if (((feiern && summe >= max * 0.5) || r.stufe >= 3) && !RUHIG) konfetti(b.parentNode);
-  /* Nur noch die Wege weiter: nochmal oder zurück. Teilen und Vergleichen wandern in die Rangliste (Dennis 20.12.2026 06:49). */
-  const kn = el("div", "kr-knoepfe");
-  if (S.tag) kn.append(knopfMit("haus", "Zum Start", "kr-haupt", zumStart));
-  else kn.append(knopfMit("nochmal", "Noch eine Runde", "kr-haupt", () => { S.modus = G.modus; spielBeginnen(); }), knopfMit("haus", "Zum Start", "kr-gross", zumStart));
-  if (L.verfuegbar()) {
-    const zurListe = K.ranglisteListe(G), art = S.tag ? "tag" : "best";
-    kn.append(knopfMit("pokal", "Zur Rangliste", "kr-messing", () => halleZeigen(art, zurListe, S.tag || null)));
-    const status = el("div", "sg-rangstatus");
-    kn.appendChild(status);
-    if (!S.gezeigt) ergebnisMelden(pl, summe, status);
+  /* Eine Hauptaktion (Review H1): Rot für weiterspielen, Messing für die Rangliste, „Zum Start“ leise.
+     Unterschrift und Platz gehören zur Urkunde, nicht zu den Knöpfen (Review H2, H3). */
+  const kn = el("div", "kr-knoepfe"), zurListe = K.ranglisteListe(G), art = S.tag ? "tag" : "best", mitListe = L.verfuegbar();
+  if (S.tag) {
+    if (mitListe) kn.append(knopfMit("pokal", "Zur Tageswertung", "kr-haupt", () => halleZeigen("tag", null, S.tag)));
+    kn.appendChild(knopfMit("haus", "Zum Start", mitListe ? "kr-leise" : "kr-haupt", zumStart));
+  } else {
+    kn.appendChild(knopfMit("nochmal", "Noch eine Runde", "kr-haupt", () => { S.modus = G.modus; spielBeginnen(); }));
+    if (mitListe) kn.appendChild(knopfMit("pokal", "Zur Rangliste", "kr-messing", () => halleZeigen(art, zurListe, null)));
+    kn.appendChild(knopfMit("haus", "Zum Start", "kr-leise", zumStart));
+  }
+  if (mitListe) {
+    const sig = el("div", "kr-unterschrift"), platz = el("div", "kr-platz");
+    platz.hidden = true;
+    b.querySelector(".kr-urtext").appendChild(sig);
+    b.querySelector(".kr-urkopf").insertBefore(platz, b.querySelector(".kr-urtext"));
+    if (!S.gezeigt) ergebnisMelden(pl, summe, sig, platz);
+    else {
+      const ich = ichRang();
+      if (ich) sig.appendChild(gezeichnet(ich.name));
+      if (ich && S.tag) { const t = S.tag; L.Rangliste.tag(t).then(d => { const tab = K.ranglisteOrdnen(d), z = tab.find(x => x.k === ich.k); if (z && platz.isConnected) platzZeigen(platz, z.platz, tab.length, "Tageswertung"); }).catch(() => {}); }
+    }
   }
   b.appendChild(kn);
   zeige("ende");
@@ -1572,58 +1589,130 @@ const LISTENNAME = {klassik: "Klassisch", aufdecken: "Aufdecken", erkunden: "Erk
 function ichRang() { const r = lesen("k259-staemmeguessr-rang"); return r && r.k && r.name ? r : null; }
 function rangFarbe(k) { return LOBBYFARBEN[K.hashText(String(k)) % LOBBYFARBEN.length]; }
 function tagVerschieben(tag, d) { const t = new Date(tag + "T12:00:00Z"); t.setUTCDate(t.getUTCDate() + d); return t.toISOString().slice(0, 10); }
-/* Name festlegen: Schlüssel reservieren und Spieler anlegen in einem Schritt. */
+/* Ein Spielername für Rangliste und Lobby (Review B8, Anmerkung Dennis zu H2). Er gehört einer Kennung; ein Geheimnis im
+   Browser schützt Name und Einträge (Dennis 3a), der Übertragungscode aus beiden holt ihn auf ein anderes Gerät. */
 async function rangAnmelden(roh) {
   const name = K.ranglisteName(roh);
   if (!name) throw new Error("Bitte 2 bis 20 Zeichen, ohne Punkt, #, $, eckige Klammern und Schrägstrich.");
   const belegt = await L.Rangliste.nameBelegt(name).catch(() => null);
   const alt = lesen("k259-staemmeguessr-rang") || {};
   if (belegt && belegt !== alt.k) throw new Error("Diesen Namen trägt schon jemand. Bitte wähle einen anderen.");
-  const k = alt.k && !alt.name ? alt.k : L.neueId();
-  merken("k259-staemmeguessr-rang", {k});
-  await L.Rangliste.anmelden(k, name);
-  merken("k259-staemmeguessr-rang", {k, name});
-  return {k, name};
+  const ich = alt.k && !alt.name ? {k: alt.k, g: alt.g || L.neuesGeheim()} : {k: L.neueId(), g: L.neuesGeheim()};
+  merken("k259-staemmeguessr-rang", ich);
+  await L.Rangliste.anmelden(ich, name);
+  const fertig = {k: ich.k, g: ich.g, name};
+  merken("k259-staemmeguessr-rang", fertig); NAMEN.zeit = 0; spielerWappen();
+  return fertig;
 }
-function namensFormular(fertig, text) {
-  const box = el("div", "sg-namensform"), feld = el("input"), meld = el("span", "kr-meldung");
-  feld.type = "text"; feld.maxLength = 20; feld.placeholder = "Dein Name"; feld.value = (lesen("k259-staemmeguessr-name") || "").slice(0, 20);
-  feld.setAttribute("aria-label", "Name für die Rangliste");
-  const los = knopfMit("feder", "Eintragen", "kr-messing", async () => {
+/* Ältere Einträge ohne Geheimnis bekommen es beim ersten Schreiben nachgetragen. */
+async function sicherGeheim(ich) {
+  if (!ich || ich.g) return ich;
+  const neu = Object.assign({}, ich, {g: L.neuesGeheim()});
+  await L.Rangliste.geheimNachtragen(neu);
+  merken("k259-staemmeguessr-rang", neu);
+  return neu;
+}
+async function rangUmbenennen(roh) {
+  const ich = await sicherGeheim(ichRang()), name = K.ranglisteName(roh);
+  if (!name) throw new Error("Bitte 2 bis 20 Zeichen, ohne Punkt, #, $, eckige Klammern und Schrägstrich.");
+  if (name === ich.name) return ich;
+  if (name.toLowerCase() !== ich.name.toLowerCase()) {
+    const belegt = await L.Rangliste.nameBelegt(name).catch(() => null);
+    if (belegt && belegt !== ich.k) throw new Error("Diesen Namen trägt schon jemand. Bitte wähle einen anderen.");
+  }
+  const sp = await L.Rangliste.spieler(ich.k).catch(() => null);
+  await L.Rangliste.umbenennen(ich, ich.name, name, (sp && sp.seit) || Date.now());
+  const neu = Object.assign({}, ich, {name});
+  merken("k259-staemmeguessr-rang", neu); NAMEN.zeit = 0;
+  return neu;
+}
+function uebertragungsCode(ich) { return (ich.k + ich.g).toUpperCase().match(/.{1,4}/g).join("-"); }
+async function codeUebernehmen(roh) {
+  const z = String(roh || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (z.length !== 28) throw new Error("Der Code hat 28 Zeichen in Vierergruppen, etwa ABCD-EFGH-…");
+  const ich = {k: z.slice(0, 12), g: z.slice(12)};
+  try { await L.Rangliste.pruefen(ich); } catch (e) { throw new Error(e.message === "HTTP 401" ? "Dieser Code passt zu keinem Spieler." : "Das hat nicht geklappt. Bitte versuch es gleich noch einmal."); }
+  const sp = await L.Rangliste.spieler(ich.k).catch(() => null);
+  if (!sp || !sp.name) throw new Error("Zu diesem Code gibt es keinen Namen.");
+  const neu = {k: ich.k, g: ich.g, name: sp.name};
+  merken("k259-staemmeguessr-rang", neu);
+  return neu;
+}
+/* Aktuelle Namen aller Spieler, damit Umbenennungen auch in älteren Einträgen erscheinen; höchstens einmal je Minute geholt. */
+const NAMEN = {daten: {}, zeit: 0};
+async function namenHolen() {
+  if (Date.now() - NAMEN.zeit < 60000) return NAMEN.daten;
+  try { NAMEN.daten = (await L.Rangliste.alleSpieler()) || {}; NAMEN.zeit = Date.now(); } catch (e) { /* alte Namen bleiben */ }
+  return NAMEN.daten;
+}
+/* Eingabe mit Feder und Unterschriftslinie statt weißem Standardfeld (Review B8, H2). */
+function feld(platzhalter, wert, aria) {
+  const f = el("input", "sg-feld");
+  f.type = "text"; f.maxLength = 20; f.placeholder = platzhalter; f.value = wert || ""; f.setAttribute("aria-label", aria || platzhalter); f.autocomplete = "off"; f.spellcheck = false;
+  return f;
+}
+function namensFormular(fertig, text, knopfText, unter) {
+  const box = el("div", "sg-namensform"), f = feld("Dein Name", (lesen("k259-staemmeguessr-name") || "").slice(0, 20), "Dein Spielername"), meld = el("span", "kr-meldung");
+  const los = knopfMit("feder", knopfText || "Eintragen", "kr-messing", async () => {
     los.disabled = true; meld.textContent = "";
-    try { const r = await rangAnmelden(feld.value); fertig(r); } catch (e) { meld.textContent = e.message.startsWith("HTTP") ? "Das hat nicht geklappt. Bitte versuch es gleich noch einmal." : e.message; los.disabled = false; }
+    try { const r = await rangAnmelden(f.value); fertig(r); } catch (e) { meld.textContent = e.message.startsWith("HTTP") ? "Das hat nicht geklappt. Bitte versuch es gleich noch einmal." : e.message; los.disabled = false; }
   });
-  feld.addEventListener("keydown", ev => { if (ev.key === "Enter") los.click(); });
-  box.append(el("b", null, text || "Trag dich in die Rangliste ein"), hinweis("Einmal festlegen, danach zählt jedes Ergebnis von selbst."), feld, los, meld);
+  f.addEventListener("keydown", ev => { if (ev.key === "Enter") los.click(); });
+  box.append(el("b", null, text || "Trag dich in die Rangliste ein"), hinweis(unter || "Ein Name für Rangliste und Lobby. Einmal festlegen, danach zählt jedes Ergebnis von selbst."), f, los, meld);
   return box;
 }
-/* Nach dem Spiel: Ergebnis eintragen, wenn es zählt. Ohne Namen erscheint das Formular, danach wird nachgetragen. */
-async function ergebnisMelden(pl, summe, status) {
+/* Unterschrift auf der Urkunde: der Name in Handschrift auf der Linie. */
+function gezeichnet(name) { const g = el("div", "kr-gez"); g.append(el("span", null, "gez."), el("b", null, name)); return g; }
+/* Platz als Medaille neben dem Siegel; die Zahl zählt hoch, unter den ersten zehn mit Lorbeer (Review H3). */
+function platzZeigen(box, platz, von, wo) {
+  box.replaceChildren();
+  const m = el("div", "medaille" + (platz <= 10 ? " lorbeer" : "") + (platz <= 3 ? " p" + platz : "")), zahl = el("b");
+  m.appendChild(zahl);
+  box.append(m, el("span", "wo", wo), el("span", "von", "von " + von));
+  box.hidden = false;
+  zaehlen(zahl, Math.min(von, platz + 25), platz, RUHIG ? 0 : 1300, x => Math.round(x) + ".");
+}
+/* Nach dem Spiel: Ergebnis eintragen, wenn es zählt. Ohne Namen wird die Urkunde unterschrieben, danach nachgetragen (Review H2). */
+async function ergebnisMelden(pl, summe, sig, platzBox) {
   const liste = K.ranglisteListe(G), tag = S.tag, wer = G.modus === "wer";
-  if (!liste && !tag) { status.appendChild(hinweis(G.ausLink ? "Herausforderungen per Link zählen nicht für die Bestenliste." : "Für die Bestenliste zählen Spiele auf der ganzen Welt mit Weltkarte „Nur Dörfer“.")); return; }
-  const ich = ichRang();
-  if (!ich) { status.appendChild(namensFormular(() => { status.replaceChildren(); ergebnisMelden(pl, summe, status); })); return; }
+  sig.replaceChildren();
+  if (!liste && !tag) { sig.appendChild(hinweis(G.ausLink ? "Herausforderungen per Link zählen nicht für die Rangliste." : "Für die Bestenliste zählen Spiele auf der ganzen Welt mit Weltkarte „Nur Dörfer“.")); return; }
+  let ich = ichRang();
+  if (!ich) {
+    const form = namensFormular(() => ergebnisMelden(pl, summe, sig, platzBox), "Unterschreibe die Urkunde", "Unterschreiben", "und sieh deinen Platz in der Rangliste. Der Name gilt auch für die Lobby.");
+    form.classList.add("unterschrift");
+    sig.appendChild(form);
+    return;
+  }
+  const zeile = el("p", "sg-rangmeldung kr-wartet", "Wird in die Rangliste eingetragen");
+  sig.append(gezeichnet(ich.name), zeile);
   const e = {n: ich.name, p: summe};
   if (!wer) e.r = pl.slice(0, 5);
   if (liste && !wer) e.z = G.zeit || 0;
-  const zeile = el("p", "sg-rangmeldung", "Wird in die Rangliste eingetragen …");
-  status.replaceChildren(zeile);
   try {
+    ich = await sicherGeheim(ich);
     if (tag) {
-      await L.Rangliste.tagEintragen(tag, ich.k, e);
+      await L.Rangliste.tagEintragen(tag, ich, e);
       TAGPLATZ.tag = null; merken("k259-staemmeguessr-neu", 1);
       const tab = K.ranglisteOrdnen(await L.Rangliste.tag(tag)), z = tab.find(x => x.k === ich.k);
-      zeile.replaceChildren(zeichen("pokal"), z ? "Platz " + z.platz + " von " + tab.length + " in der Tageswertung." : "In der Tageswertung eingetragen.");
+      zeile.className = "sg-rangmeldung"; zeile.replaceChildren(zeichen("pokal"), "In der Tageswertung eingetragen.");
+      if (z) platzZeigen(platzBox, z.platz, tab.length, "Tageswertung");
     } else {
       const alt = await L.Rangliste.eigener(liste, ich.k).catch(() => null);
-      if (alt && alt.p >= summe) { zeile.replaceChildren(zeichen("pokal"), "Dein Bestwert in der Bestenliste bleibt " + (wer ? alt.p + " richtig" : K.zahl(alt.p) + " Punkte") + "."); return; }
-      await L.Rangliste.eintragen(liste, ich.k, e);
+      zeile.className = "sg-rangmeldung";
+      if (alt && alt.p >= summe) {
+        zeile.replaceChildren(zeichen("pokal"), "Dein Bestwert in der Bestenliste bleibt " + (wer ? alt.p + " richtig" : K.zahl(alt.p) + " Punkte") + ".");
+        return;
+      }
+      await L.Rangliste.eintragen(liste, ich, e);
       merken("k259-staemmeguessr-neu", 1);
       const tab = K.ranglisteOrdnen(await L.Rangliste.bestenliste(liste)), z = tab.find(x => x.k === ich.k);
       zeile.classList.add("neu");
-      zeile.replaceChildren(zeichen("pokal"), "Neuer Bestwert in der Bestenliste" + (z ? ": Platz " + z.platz + "." : "."));
+      zeile.replaceChildren(zeichen("pokal"), "Neuer Bestwert in der Bestenliste.");
+      if (z) platzZeigen(platzBox, z.platz, tab.length, "Bestenliste");
     }
   } catch (err) {
+    zeile.className = "sg-rangmeldung";
     zeile.replaceChildren(tag ? "Für heute steht schon ein Ergebnis in der Tageswertung." : "Die Rangliste ist gerade nicht erreichbar.");
   }
 }
@@ -1646,11 +1735,15 @@ async function halleLaden() {
   $("halle-liste").replaceChildren(el("p", "sg-halle-leer kr-wartet", "Die Liste wird geholt"));
   $("halle-treppchen").replaceChildren(); $("halle-ich").replaceChildren(); $("halle-blaettern").hidden = true;
   let daten = [];
-  try { daten = K.ranglisteOrdnen(HALLE.art === "tag" ? await L.Rangliste.tag(HALLE.datum) : await L.Rangliste.bestenliste(HALLE.liste + "-" + HALLE.zeit)); }
+  try {
+    const [roh, namen] = await Promise.all([HALLE.art === "tag" ? L.Rangliste.tag(HALLE.datum) : L.Rangliste.bestenliste(HALLE.liste + "-" + HALLE.zeit), namenHolen()]);
+    daten = K.ranglisteOrdnen(roh);
+    daten.forEach(e => { if (namen[e.k] && namen[e.k].name) e.n = namen[e.k].name; });   // umbenannte Spieler erscheinen mit neuem Namen
+  }
   catch (e) { if (nr === HALLE.laeuft) $("halle-liste").replaceChildren(el("p", "sg-halle-leer", "Die Rangliste ist gerade nicht erreichbar. Bitte versuch es gleich noch einmal.")); return; }
   if (nr !== HALLE.laeuft) return;
   HALLE.daten = daten;
-  halleStatistik(); halleTreppchen(); halleIch(); halleListe(false); halleKnoepfe();
+  halleStatistik(); halleTreppchen(); halleIch(); halleKnoepfe(); halleListe(false);
 }
 function halleWahl() {
   const box = $("halle-wahl");
@@ -1721,8 +1814,9 @@ function halleIch() {
   $("halle-links").classList.toggle("vergleicht", !!HALLE.vergleich);
   if (HALLE.vergleich) { box.appendChild(vergleichBild(HALLE.vergleich)); return; }
   if (!ich) { box.appendChild(namensFormular(() => halleLaden(), "Noch nicht in der Rangliste")); return; }
-  const z = d.find(x => x.k === ich.k), k = el("div", "sg-ichkarte");
+  const z = d.find(x => x.k === ich.k), k = el("div", "sg-ichkarte" + (z ? " mitplatz" : ""));
   k.append(schild(rangFarbe(ich.k), ich.name), el("b", null, ich.name));
+  if (z) { const pz = el("strong", "platzzahl" + (z.platz <= 3 ? " p" + z.platz : "")); zaehlen(pz, Math.min(d.length, z.platz + 12), z.platz, RUHIG ? 0 : 900, x => Math.round(x) + "."); k.appendChild(pz); }   // Dein Platz groß (Review J2)
   if (z) k.append(el("span", null, "Platz " + z.platz + " von " + d.length + " · " + wertText(z) + (HALLE.art === "best" && !HALLE.liste.startsWith("wer") ? " Punkte" : "")));
   else k.append(el("span", null, HALLE.art === "tag" ? (HALLE.datum === K.tagBerlin() ? "Heute noch nicht gespielt." : "An diesem Tag nicht gespielt.") : "Noch kein Lauf in dieser Liste."));
   box.appendChild(k);
@@ -1743,7 +1837,7 @@ function vergleichBild(andere) {
       const bal = el("span", "balken"), fu = el("i"), p = (e.r || [])[r] || 0;
       fu.style.background = rangFarbe(e.k); bal.appendChild(fu);
       setTimeout(() => { fu.style.width = (p / K.MAX_PUNKTE * 100) + "%"; }, RUHIG ? 0 : 60 + r * 70);
-      const zeile = el("span", "bz"); zeile.append(bal, el("em", null, K.zahl(p))); spalte.appendChild(zeile);
+      const zeile = el("span", "bz"); zeile.append(schild(rangFarbe(e.k), e.n, "mini"), bal, el("em", null, K.zahl(p))); spalte.appendChild(zeile);   // Wappen vor jedem Balken (Review J6)
     });
     z.appendChild(spalte);
     box.appendChild(z);
@@ -1759,8 +1853,24 @@ function halleListe(blaettern) {
   if (!d.length) {
     const leer = el("div", "sg-halle-leer"), bild = el("span");
     bild.innerHTML = '<svg viewBox="0 0 150 90" aria-hidden="true"><ellipse cx="75" cy="84" rx="62" ry="5" fill="rgba(0,0,0,.18)"/><path d="M50 50h50v34H50z" fill="#e8c24a" stroke="#6b4a08" stroke-width="1.5"/><path d="M14 64h36v20H14zM100 70h36v14h-36z" fill="#cfd3d9" stroke="#5a5f66" stroke-width="1.5"/><path d="M100 70h36v14h-36z" fill="#c9874a" stroke="#6b3a12"/><path d="M75 50V14" stroke="#3a2508" stroke-width="2.4" stroke-linecap="round"/><path d="M76 15h26l-6 7 6 7H76z" fill="#c8402c" stroke="#4a0d06" stroke-width="1.4" stroke-linejoin="round"/><text x="75" y="74" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="16" fill="#6b4a08">?</text></svg>';
-    leer.append(bild, el("b", null, HALLE.art === "tag" ? "An diesem Tag hat noch niemand gespielt." : "Diese Liste ist noch leer."), hinweis("Sei der Erste!"));
-    box.replaceChildren(leer); $("halle-blaettern").hidden = true; return;
+    const heute = HALLE.art === "tag" && HALLE.datum === K.tagBerlin();
+    leer.append(bild, el("b", null, heute ? "Heute hat noch niemand gespielt." : HALLE.art === "tag" ? "An diesem Tag hat niemand gespielt." : "Diese Liste ist noch leer."),
+                el("p", "aufruf", heute ? "Spiel die Tagesrunde und steh ganz oben!" : HALLE.art === "tag" ? "Blättere zu einem anderen Tag." : "Der erste Lauf mit diesen Settings steht sofort auf Platz 1."));
+    const kn = $("halle-knoepfe").querySelector("button.kr-haupt");
+    if (kn && (heute || HALLE.art !== "tag")) leer.appendChild(knopfMit("flagge", kn.textContent, "kr-haupt", () => kn.click()));
+    box.replaceChildren(leer); $("halle-blaettern").hidden = true;
+    if (heute) {                                                    // die Sieger von gestern als Anreiz
+      const gestern = tagVerschieben(HALLE.datum, -1), nr = HALLE.laeuft;
+      Promise.all([L.Rangliste.tag(gestern), namenHolen()]).then(([roh, namen]) => {
+        const tab = K.ranglisteOrdnen(roh).slice(0, 3);
+        if (!tab.length || nr !== HALLE.laeuft || !leer.isConnected) return;
+        const g = el("div", "gestern");
+        g.appendChild(el("span", "titel", "Gestern vorn"));
+        tab.forEach(z => { const n = namen[z.k] && namen[z.k].name || z.n, zl = el("span", "sieger p" + Math.min(3, z.platz)); zl.append(el("i", null, z.platz + "."), schild(rangFarbe(z.k), n), el("b", null, n), el("em", null, K.zahl(z.p))); g.appendChild(zl); });
+        leer.appendChild(g);
+      }).catch(() => {});
+    }
+    return;
   }
   const meinIdx = ich ? d.findIndex(x => x.k === ich.k) : -1;
   $("halle-blaettern").hidden = false;                              // erst mit Blätterleiste messen, sonst passt eine Zeile zu viel
@@ -1769,7 +1879,7 @@ function halleListe(blaettern) {
   const teil = d.slice(HALLE.seite * proSeite, (HALLE.seite + 1) * proSeite);
   const neu = el("div", "sg-seitenblatt" + (blaettern && !RUHIG ? " blatt" : ""));
   teil.forEach((e, i) => {
-    const z = el("button", "sg-rz" + (ich && e.k === ich.k ? " ich" : "") + (HALLE.vergleich && HALLE.vergleich.k === e.k ? " gewaehlt" : ""));
+    const z = el("button", "sg-rz" + (e.platz <= 3 ? " r" + e.platz : "") + (ich && e.k === ich.k ? " ich" : "") + (HALLE.vergleich && HALLE.vergleich.k === e.k ? " gewaehlt" : ""));
     z.type = "button"; z.disabled = HALLE.art !== "tag";
     z.style.animationDelay = (blaettern ? 0 : 0.05 + i * 0.035) + "s";
     const pl = el("span", "platz p" + Math.min(e.platz, 4), String(e.platz));
@@ -1804,10 +1914,56 @@ function halleKnoepfe() {
   kn.appendChild(knopfMit("haus", "Zum Start", "kr-gross", zumStart));
 }
 
-function spielerFenster() { if (L.verfuegbar()) halleZeigen(); }
+/* Spielerfenster hinter dem Wappen oben rechts: Name festlegen oder ändern (Dennis 2a), Übertragungscode (Dennis 3a). */
+function spielerFenster() {
+  const d = el("dialog", "sg-dialog sg-spielerfenster"), ich = ichRang(), r = besterRang();
+  const zu = () => { d.close(); d.remove(); if (!$("start").hidden) startAktualisieren(); else spielerWappen(); };
+  const neu = () => { zu(); spielerFenster(); };
+  const kopfz = el("div", "sg-sfkopf"), t = el("div"), unter = el("p");
+  unter.append(zeichen(RANGZEICHEN[r.stufe]), "Rang: " + r.name + (TAGPLATZ.tag === K.tagBerlin() && TAGPLATZ.platz ? " · heute Platz " + TAGPLATZ.platz + " von " + TAGPLATZ.von : ""));
+  t.append(el("h2", null, ich ? ich.name : "Dein Spielername"), unter);
+  kopfz.append(schild(ich ? rangFarbe(ich.k) : "#9a7a3e", ich ? ich.name : "?", "gross"), t);
+  d.appendChild(kopfz);
+  const teil = (titel, ...inhalt) => { const s = el("section", "sg-sfteil"); s.append(el("h3", "sg-orn", titel), ...inhalt); d.appendChild(s); };
+  if (!L.verfuegbar()) teil("Name", hinweis("Rangliste und Lobby sind gerade nicht erreichbar."));
+  else if (!ich) {
+    teil("Namen festlegen", namensFormular(neu, "Ein Name für Rangliste und Lobby", "Festlegen", "Einmal festlegen, danach zählt jedes Ergebnis von selbst."));
+    teil("Schon einen Namen auf einem anderen Gerät?", codeFormular(neu));
+  } else {
+    const box = el("div", "sg-namensform"), f = feld("Neuer Name", ich.name, "Neuer Spielername"), meld = el("span", "kr-meldung");
+    const los = knopfMit("feder", "Ändern", "kr-messing", async () => {
+      los.disabled = true; meld.textContent = "";
+      try { await rangUmbenennen(f.value); neu(); } catch (e) { meld.textContent = e.message.startsWith("HTTP") ? "Das hat nicht geklappt. Bitte versuch es gleich noch einmal." : e.message; los.disabled = false; }
+    });
+    f.addEventListener("keydown", ev => { if (ev.key === "Enter") los.click(); });
+    box.append(hinweis("Der alte Name wird frei, deine Bestwerte ziehen mit um."), f, los, meld);
+    teil("Namen ändern", box);
+    const code = el("div", "sg-code"), cm = el("span", "kr-meldung"), cz = el("code", null, ich.g ? uebertragungsCode(ich) : "");
+    if (ich.g) code.append(cz, knopfMit("kette", "Kopieren", "kr-gross", () => kopieren(uebertragungsCode(ich), cm)), cm);
+    else code.append(hinweis("Der Code entsteht mit deinem nächsten Eintrag in die Rangliste."));
+    teil("Übertragungscode", hinweis("Damit holst du deinen Namen auf einen anderen PC oder in einen anderen Browser. Gib ihn niemandem: Wer ihn kennt, spielt unter deinem Namen."), code);
+    teil("Code von einem anderen Gerät", codeFormular(neu));
+  }
+  const kn = el("div", "kr-knoepfe");
+  kn.appendChild(knopf("Fertig", "kr-haupt", zu));
+  d.appendChild(kn);
+  d.addEventListener("cancel", ev => { ev.preventDefault(); zu(); });
+  document.body.appendChild(d); d.showModal();
+}
+function codeFormular(fertig) {
+  const box = el("div", "sg-namensform"), f = feld("ABCD-EFGH-…", "", "Übertragungscode"), meld = el("span", "kr-meldung");
+  f.maxLength = 40;
+  const los = knopfMit("kette", "Übernehmen", "kr-gross", async () => {
+    los.disabled = true; meld.textContent = "";
+    try { await codeUebernehmen(f.value); fertig(); } catch (e) { meld.textContent = e.message; los.disabled = false; }
+  });
+  f.addEventListener("keydown", ev => { if (ev.key === "Enter") los.click(); });
+  box.append(f, los, meld);
+  return box;
+}
 
 /* ---------- Lobby: bis zu 20 Spieler, Rangliste nach Punkten (Dennis 20.12.2026 03:53) ---------- */
-function meinName() { return (lesen("k259-staemmeguessr-name") || "").trim().slice(0, 20) || "Spieler"; }
+function meinName() { const r = ichRang(); return r ? r.name : (lesen("k259-staemmeguessr-name") || "").trim().slice(0, 20) || "Spieler"; }
 function lobbyIds(d) { return Object.keys((d && d.spieler) || {}).sort(); }
 function lobbyFarbe(d, k) { const i = lobbyIds(d).indexOf(k); return LOBBYFARBEN[(i < 0 ? 0 : i) % LOBBYFARBEN.length]; }
 function lobbyLebt(k) { return k === LV.ich || Date.now() - (LV.zuletzt[k] || 0) < 50000; }
@@ -1825,7 +1981,7 @@ function liveSchliessen(bleiben) {
     if (!bleiben && LV.ich && !LV.n) LV.raum.loeschen("spieler/" + LV.ich);       // wer vor dem Start geht, räumt seinen Platz
     LV.raum.schliessen();
   }
-  LV.raum = null; LV.herz = null; LV.wache = null; LV.ich = null; LV.n = 0; LV.aufgeloest = 0; LV.tabelle = null; LV.zuletzt = {}; LV.gesehen = {}; LV.merkRang = null;
+  LV.raum = null; LV.herz = null; LV.wache = null; LV.ich = null; LV.n = 0; LV.aufgeloest = 0; LV.tabelle = null; LV.zuletzt = {}; LV.gesehen = {}; LV.merkRang = null; LV.plaetze = {};
   $("rangliste").hidden = true;
 }
 function liveFehler(text) {
@@ -1837,17 +1993,19 @@ function liveFehler(text) {
   $("lobby").replaceChildren(p);
   zeige("lobby");
 }
-async function lobbyEroeffnen() {
+async function lobbyEroeffnen(cfg) {
   liveSchliessen();
   const e = effektiv(), raum = new L.Raum(L.neueId()), ich = L.neueKennung(), spieler = {};
+  const c = cfg && typeof cfg.g === "string" ? {z: cfg.z, g: cfg.g, a: cfg.a, k: cfg.k} : {z: e.zeit, g: e.gebiet, a: e.stamm, k: e.karte};   // Revanche übernimmt die Regeln
   spieler[ich] = {name: meinName(), seen: Date.now()};
   try {
-    await raum.schreiben("", {v: 2, erstellt: Date.now(), D: W.D, cfg: {z: e.zeit, g: e.gebiet, a: e.stamm, k: e.karte}, host: ich, spieler});
+    await raum.schreiben("", {v: 2, erstellt: Date.now(), D: W.D, cfg: c, host: ich, spieler});
     await raum.verbinden();
-  } catch (f) { liveFehler("Die Lobby ist gerade nicht erreichbar. Bitte versuche es später noch einmal."); return; }
+  } catch (f) { liveFehler("Die Lobby ist gerade nicht erreichbar. Bitte versuche es später noch einmal."); return null; }
   lobbyStarten(raum, ich);
+  return raum.id;
 }
-async function lobbyGast(id) {
+async function lobbyGast(id, sofort) {
   liveSchliessen();
   if (!L.verfuegbar()) { liveFehler("Die Lobby ist gerade nicht erreichbar."); return; }
   const raum = new L.Raum(id);
@@ -1856,9 +2014,17 @@ async function lobbyGast(id) {
   if (!d || d.v !== 2 || d.ende) { raum.schliessen(); liveFehler("Diese Lobby gibt es nicht mehr."); return; }
   if (d.runde) { raum.schliessen(); liveFehler("Dieses Spiel hat schon begonnen."); return; }
   if (lobbyIds(d).length >= K.LOBBY_MAX) { raum.schliessen(); liveFehler("Diese Lobby ist voll."); return; }
-  const p = el("section", "panel kr-lobby"), b = el("div", "body"), z = el("div", "zeile"), name = namensfeld();
+  if (sofort && ichRang()) {                                        // Revanche: ohne Umweg beitreten
+    const ich = L.neueKennung();
+    try { await raum.ergaenzen("spieler/" + ich, {name: meinName(), seen: Date.now()}); } catch (f) { raum.schliessen(); liveFehler("Der Beitritt hat nicht geklappt."); return; }
+    lobbyStarten(raum, ich);
+    return;
+  }
+  const p = el("section", "panel kr-lobby"), b = el("div", "body"), z = el("div", "zeile");
   const gastgeber = (d.spieler && d.spieler[d.host] && d.spieler[d.host].name) || "Jemand";
-  z.append(name, knopfMit("leute", "Beitreten", "kr-haupt", async () => {
+  if (!ichRang()) z.append(namensFormular(() => { raum.schliessen(); lobbyGast(id); }, "Wie heißt du?", "Name festlegen", "Unter diesem Namen sehen dich deine Mitspieler. Er gilt auch für die Rangliste."),
+                           knopf("Ablehnen", "kr-gross", () => { raum.schliessen(); zumStart(); }));
+  else z.append(knopfMit("leute", "Als " + meinName() + " beitreten", "kr-haupt", async () => {
     const ich = L.neueKennung();
     try { await raum.ergaenzen("spieler/" + ich, {name: meinName(), seen: Date.now()}); } catch (f) { raum.schliessen(); liveFehler("Der Beitritt hat nicht geklappt."); return; }
     lobbyStarten(raum, ich);
@@ -1890,17 +2056,19 @@ function schildReihe(d, ich) {
     if (k === d.host) { const kr = zeichen("krone", "krone"); kr.title = "Gastgeber"; s.appendChild(kr); }
     box.appendChild(s);
   });
-  box.appendChild(el("span", "kr-anzahl", ids.length + " von " + K.LOBBY_MAX + " Spielern"));
+  for (let i = ids.length; i < K.LOBBY_MAX; i++) { const f = el("div", "kr-mitspieler frei"); f.append(el("i", "leer"), el("span", null, "frei")); box.appendChild(f); }   // Review I4
   return box;
 }
 function lobbyZeichnen(d) {
   const p = el("section", "panel kr-lobby"), b = el("div", "body"), meld = el("span", "kr-meldung"), n = lobbyIds(d).length;
   const link = location.origin + location.pathname + "#lobby=" + LV.raum.id;
-  b.append(lobbyKopf("Wartesaal", d), schildReihe(d, LV.ich));
-  const z = el("div", "zeile"), feld = el("input");
-  feld.type = "text"; feld.readOnly = true; feld.className = "kr-linkfeld"; feld.value = link; feld.setAttribute("aria-label", "Einladungslink");
-  z.append(feld, knopfMit("kette", "Link kopieren", "kr-gross", () => kopieren(link, meld)), meld);
-  b.append(hinweis("Über diesen Link treten deine Mitspieler bei."), z);
+  b.append(lobbyKopf("Wartesaal · " + n + " von " + K.LOBBY_MAX + " Spielern", d), schildReihe(d, LV.ich));
+  /* Einladung als versiegelte Rolle mit Kopierknopf (Review I4) */
+  const z = el("div", "kr-einladung"), siegel = el("span", "siegel"), text = el("div", "text");
+  siegel.appendChild(zeichen("kette"));
+  text.append(el("small", null, "Einladung · über diesen Link treten deine Mitspieler bei"), el("code", null, link));
+  z.append(siegel, text, knopfMit("kette", "Link kopieren", "kr-messing", () => kopieren(link, meld)), meld);
+  b.appendChild(z);
   const unten = el("div", "zeile");
   if (lobbyLeiter()) {
     const los = knopfMit("flagge", "Spiel beginnen", "kr-haupt", lobbyNaechste);
@@ -1914,6 +2082,7 @@ function lobbyZeichnen(d) {
 }
 function lobbyStand(d) {
   if (!LV.raum) return;
+  if (S.phase === "ende") { revancheKnopf(d); return; }             // nach dem Spiel hört der Raum nur noch auf eine Revanche
   if (!d) { liveFehler("Diese Lobby wurde geschlossen."); return; }
   lobbyIds(d).forEach(k => { const s = d.spieler[k].seen; if (LV.gesehen[k] !== s) { LV.gesehen[k] = s; LV.zuletzt[k] = Date.now(); } });
   if (!d.runde) { if (S.phase !== "ende") lobbyZeichnen(d); return; }
@@ -1969,22 +2138,25 @@ function lobbyAufloesen(d) {
 }
 function ranglisteZeichnen(d) {
   const box = $("rangliste"), b = el("div", "body kr-rangbody"), n = LV.n, t = (d.tipps && d.tipps[n]) || {}, f = S.fenster[n - 1];
-  const beste = Math.max(1, ...LV.tabelle.map(z => z.summe));
+  const beste = Math.max(1, ...LV.tabelle.map(z => z.summe)), vor = (LV.plaetze || {})[n - 1] || {};
+  LV.plaetze = LV.plaetze || {}; LV.plaetze[n] = {};
+  LV.tabelle.forEach(z => { LV.plaetze[n][z.k] = z.platz; });
   LV.tabelle.forEach((z, i) => {
     const r = el("div", "kr-rang" + (z.k === LV.ich ? " ich" : "")), bal = el("span", "balken"), fu = el("i"), tp = t[z.k];
     r.dataset.k = z.k;
     if (LV.n > 1) r.style.animation = "none"; else r.style.animationDelay = (i * 0.05) + "s";
     fu.style.background = lobbyFarbe(d, z.k); fu.style.width = (z.summe / beste * 100) + "%"; bal.appendChild(fu);
     const dist = !tp ? "kein Tipp" : tp.x < 0 ? "kein Tipp" : (() => { const a = K.abstand(tp.x, tp.y, f); return a < 1 ? "getroffen" : K.zahl(Math.round(a)) + (Math.round(a) === 1 ? " Feld" : " Felder"); })();
-    r.append(el("span", "platz p" + Math.min(z.platz, 4), String(z.platz)), schild(lobbyFarbe(d, z.k), z.name), el("b", "wer", z.name + (z.k === LV.ich ? " (du)" : "")),
+    const w = vor[z.k] ? vor[z.k] - z.platz : 0, wechsel = el("span", "wechsel" + (w > 0 ? " auf" : w < 0 ? " ab" : ""), w > 0 ? "▲" + w : w < 0 ? "▼" + (-w) : "");   // Überholen sichtbar (Review I2)
+    r.append(el("span", "platz p" + Math.min(z.platz, 4), String(z.platz)), wechsel, schild(lobbyFarbe(d, z.k), z.name), el("b", "wer", z.name + (z.k === LV.ich ? " (du)" : "")),
              el("span", "dist", dist), el("span", "plus", "+" + K.zahl(z.letzte)), bal, el("b", "summe", K.zahl(z.summe)));
     b.appendChild(r);
   });
-  const kopfz = el("h2"), aus = knopf("Ausschnitt zeigen", "", () => {
+  const kopfz = el("div", "kr-rangkopf"), aus = knopf("Ausschnitt zeigen", "kr-messing klein", () => {
     box.hidden = true;
     if (!$("aktion-aus").querySelector(".kr-zurueck")) $("aktion-aus").prepend(knopfMit("leute", "Rangliste zeigen", "kr-gross kr-zurueck", () => { box.hidden = false; $("aktion-aus").querySelector(".kr-zurueck").remove(); }));
   });
-  kopfz.append(el("span", null, "Rangliste nach Runde " + n + " von " + K.LOBBY_RUNDEN), aus);
+  kopfz.append(band("Nach Runde " + n + " von " + K.LOBBY_RUNDEN), aus);   // Band statt flacher Kopfzeile (Review I1, X2)
   b.style.gridTemplateRows = "repeat(" + LV.tabelle.length + ", minmax(0, min(46px, " + (100 / LV.tabelle.length).toFixed(3) + "%)))";
   b.classList.toggle("eng", LV.tabelle.length > 10);
   box.replaceChildren(kopfz, b);
@@ -2035,11 +2207,40 @@ function lobbyEnde() {
   });
   liste.style.gridTemplateRows = "repeat(" + tab.length + ", minmax(0, min(44px, " + (100 / Math.max(1, tab.length)).toFixed(3) + "%)))";
   b.appendChild(liste);
+  /* Eigene Platzierung als Plakette, Revanche mit denselben Spielern als Hauptweg (Review I3). Der Raum bleibt offen, damit
+     alle sehen, wenn jemand zur Revanche einlädt. */
+  const pl = el("div", "kr-eigenplatz"), med = el("div", "medaille" + (ich.platz <= 3 ? " p" + ich.platz : "") + (ich.platz <= 10 ? " lorbeer" : ""));
+  med.appendChild(el("b", null, ich.platz + "."));
+  const pt = el("div", "text");
+  pt.append(el("b", null, ich.platz === 1 ? "Du hast gewonnen!" : "Dein Platz: " + ich.platz + " von " + tab.length), el("span", null, K.zahl(ich.summe) + " Punkte · beste Runde " + K.zahl(Math.max(0, ...((ich.runden || [0]))))));
+  pl.append(med, pt);
+  b.appendChild(pl);
   const kn = el("div", "kr-knoepfe");
-  kn.appendChild(knopfMit("haus", "Zum Start", "kr-haupt", zumStart));
+  kn.id = "lobby-ende-knoepfe";
+  kn.append(knopfMit("nochmal", "Revanche", "kr-haupt", revanche), knopfMit("haus", "Zum Start", "kr-leise", zumStart));
   b.appendChild(kn);
-  liveSchliessen(true);
+  if (LV.herz) clearInterval(LV.herz);
+  if (LV.wache) clearInterval(LV.wache);
+  LV.herz = null; LV.wache = null; LV.revancheVon = d.revanche || null;
   zeige("ende");
+  revancheKnopf(d);
+}
+/* Revanche: Wer zuerst klickt, eröffnet eine neue Lobby mit denselben Regeln und hinterlegt sie im alten Raum; die anderen treten bei. */
+async function revanche() {
+  const alt = LV.raum, d = (alt && alt.daten) || {};
+  if (d.revanche) { const id = d.revanche; liveSchliessen(true); lobbyGast(id, true); return; }
+  if (!alt) { zumStart(); return; }
+  const cfg = d.cfg;
+  liveSchliessen(true);
+  const neu = await lobbyEroeffnen(cfg);
+  if (neu) alt.ergaenzen("", {revanche: neu}).catch(() => {});
+}
+function revancheKnopf(d) {
+  const kn = $("lobby-ende-knoepfe");
+  if (!kn || !d || !d.revanche) return;
+  const b = kn.querySelector("button.kr-haupt");
+  b.replaceChildren(zeichen("nochmal"), "Zur Revanche");
+  b.classList.add("lockt");
 }
 
 /* ---------- Start der Seite ----------

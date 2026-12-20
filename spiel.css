@@ -1324,3 +1324,133 @@ button.tw.sg-aendern{padding:7px 10px; font-size:13px}
 }
 @media (min-width:900px) and (max-height:760px){ .sg-tagsiegel{margin-top:0} }
 @media (min-width:900px) and (max-height:760px){ .sg-titel h1{font-size:clamp(34px,min(9.4cqw,7.4vh),96px)} }
+
+/* ---------- Design-Review, Etappe 4: Urkunde, Rangliste, Lobby (Dennis 20.12.2026 16:27) ---------- */
+/* B8: Eingabefelder als Pergamentstreifen mit Feder und Unterschriftslinie, nirgends ein weißes Standardfeld */
+input[type="text"],input.sg-feld{min-width:0; padding:9px 12px 8px 36px; font:italic 16px/1.3 var(--serif); color:#2b1d06; border:0; border-bottom:2px solid #6b4a12; border-radius:5px 5px 0 0;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b4a12' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 3c-6 1-11 5-13 12l-2 6'/%3E%3Cpath d='M20 3c0 6-4 11-11 12'/%3E%3Cpath d='M9 9l4 1'/%3E%3C/svg%3E") 10px 50%/17px no-repeat,
+    linear-gradient(#fdf6e2,#f1e2ba); box-shadow:inset 0 1px 3px rgba(60,40,10,.18)}
+input[type="text"]::placeholder{color:#9a7f4a; font-style:italic}
+input[type="text"]:focus{outline:none; border-bottom-color:#a8291a; box-shadow:inset 0 1px 3px rgba(60,40,10,.18), 0 0 0 3px rgba(168,41,26,.2)}
+select{font:15px/1.3 var(--serif); color:#2b1d06; padding:7px 10px; border:1px solid #8a6a2e; border-radius:6px; background:linear-gradient(#fdf6e2,#f1e2ba)}
+.sg-namensform{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px 10px; align-items:end; padding:0; border:0; background:none}
+.sg-namensform input{max-width:none; font-size:16px; border:0; border-bottom:2px solid #6b4a12; border-radius:5px 5px 0 0}
+.sg-namensform>b{font:700 16px/1.2 var(--titel); color:#3a2508}
+.sg-namensform>.kr-hinweis{margin:-2px 0 4px; font:italic 13px/1.4 var(--serif); color:#5c4415}
+.sg-los .sg-namensform{flex:1 1 100%; max-width:430px; padding:12px 14px; border-radius:8px; background:linear-gradient(#f6e8c2,#e6d09a); box-shadow:0 3px 0 #3f2607, 0 8px 14px rgba(0,0,0,.4)}
+.kr-lobby .sg-namensform{flex:1 1 320px}
+/* Knöpfe: Rot ist die Hauptsache, Messing für die Rangliste, „Zum Start“ leise (Review H1) */
+button.tw.kr-leise{padding:9px 14px; font:700 13px/1 var(--titel); letter-spacing:.05em; color:#5c3a0e; border:1px solid rgba(107,74,18,.55); border-radius:6px;
+  background:linear-gradient(rgba(255,250,235,.7),rgba(230,208,154,.7)); box-shadow:0 2px 0 rgba(107,74,18,.45); transition:transform .12s ease-out}
+button.tw.kr-leise:hover{transform:translateY(-1px); background:linear-gradient(#fff7e0,#efdcae)}
+button.tw.kr-leise .kr-zeichen{width:15px; height:15px}
+button.tw.kr-messing.klein{padding:6px 12px; font-size:12.5px}
+/* H5: Die Urkunde füllt den Tisch */
+.kr-urkunde{max-width:min(1500px,94vw)}
+.kr-mini canvas{width:min(380px,40vh); height:min(380px,40vh)}
+.kr-urkunde .kr-knoepfe{align-items:center}
+.kr-urkunde .kr-knoepfe button.tw.kr-haupt{padding:14px 26px; font-size:17px}
+/* H3: Platz als Medaille neben dem Siegel, unter den ersten zehn mit Lorbeer */
+.kr-platz{flex:none; display:grid; justify-items:center; gap:2px; animation:kr-plopp .6s .2s both}
+.kr-platz[hidden]{display:none}
+.kr-platz .medaille,.kr-eigenplatz .medaille{position:relative; display:grid; place-items:center; width:84px; height:84px; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#fff3c4,#d9a62e 55%,#8a6414); border:3px solid #6b4a08; box-shadow:inset 0 0 0 4px rgba(255,255,255,.28), 0 5px 10px rgba(0,0,0,.35)}
+.kr-platz .medaille.p2,.kr-eigenplatz .medaille.p2{background:radial-gradient(circle at 35% 30%,#ffffff,#c3c8cf 55%,#7d838c); border-color:#5a5f66}
+.kr-platz .medaille.p3,.kr-eigenplatz .medaille.p3{background:radial-gradient(circle at 35% 30%,#f6d0a6,#c07a3a 55%,#7d4618); border-color:#6b3a12}
+.kr-platz .medaille b,.kr-eigenplatz .medaille b{font:800 28px/1 var(--titel); color:#3a2508; text-shadow:0 1px 0 rgba(255,255,255,.6); font-variant-numeric:tabular-nums}
+.kr-platz .medaille.lorbeer::before,.kr-eigenplatz .medaille.lorbeer::before{content:""; position:absolute; inset:-14px -16px -6px; z-index:-1;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 70'%3E%3Cg fill='%236f8f2e' stroke='%233f5418' stroke-width='.9'%3E%3Cellipse cx='10' cy='46' rx='7' ry='3' transform='rotate(-60 10 46)'/%3E%3Cellipse cx='8' cy='33' rx='7' ry='3' transform='rotate(-80 8 33)'/%3E%3Cellipse cx='12' cy='20' rx='7' ry='3' transform='rotate(-110 12 20)'/%3E%3Cellipse cx='18' cy='57' rx='7' ry='3' transform='rotate(-30 18 57)'/%3E%3Cellipse cx='70' cy='46' rx='7' ry='3' transform='rotate(60 70 46)'/%3E%3Cellipse cx='72' cy='33' rx='7' ry='3' transform='rotate(80 72 33)'/%3E%3Cellipse cx='68' cy='20' rx='7' ry='3' transform='rotate(110 68 20)'/%3E%3Cellipse cx='62' cy='57' rx='7' ry='3' transform='rotate(30 62 57)'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
+.kr-platz .wo{font:700 12.5px/1.1 var(--titel); letter-spacing:.08em; text-transform:uppercase; color:#5c3a0e}
+.kr-platz .von{font:italic 12.5px/1.1 var(--serif); color:#7a6435}
+/* H2: Unterschrift auf der Urkunde */
+.kr-unterschrift{display:grid; gap:6px; margin-top:6px; max-width:520px}
+.kr-unterschrift .sg-namensform.unterschrift{padding:10px 14px 12px; border:1px dashed rgba(138,106,46,.6); border-radius:8px; background:rgba(255,250,235,.5)}
+.kr-gez{display:flex; align-items:baseline; gap:10px; padding:0 8px 3px; border-bottom:1.5px solid #6b4a12; max-width:360px}
+.kr-gez span{font:italic 13px/1 var(--serif); color:#7a6435}
+.kr-gez b{font:italic 700 24px/1.2 "Brush Script MT","Segoe Script","Lucida Handwriting",cursive; color:#1f2a6b; transform:rotate(-2deg); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+/* H6: Rundenzeilen mit Medaille vorn, Kontinent groß, Entfernung als Wort */
+.kr-urkunde .kr-rz{grid-template-columns:22px 32px minmax(92px,.9fr) minmax(128px,1.1fr) minmax(60px,1.3fr) 66px}
+.kr-urkunde .kr-runden.ohnebalken .kr-rz{grid-template-columns:22px 32px minmax(0,1.3fr) minmax(0,1.2fr) 70px}
+.kr-rz .kr-med.vorn{width:30px; height:30px; display:grid; place-items:center; margin:0}
+.kr-rz .kr-med.vorn svg{width:100%; height:100%}
+.kr-rz .kr-med.vorn:empty{border:2px dashed rgba(122,84,30,.35); border-radius:50%; box-sizing:border-box; width:24px; height:24px; justify-self:center}
+.kr-rz .nr{opacity:.75}
+.kr-rz .ort,.kr-rz .dist{display:grid; gap:1px; min-width:0; overflow:hidden}
+.kr-rz .ort b{font:700 17px/1.1 var(--titel); letter-spacing:.03em; color:#2b1d06; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.kr-rz .ort small,.kr-rz .dist small{font:12px/1.2 var(--serif); color:#7a6435; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.kr-rz .dist b{font:italic 700 15px/1.15 var(--serif); color:#3a2508; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+/* J1: Ehrentafel statt Tabelle: Plätze 1 bis 3 mit Gold, Silber und Bronze, ab Platz 4 nur Trennlinien */
+.sg-rz .runden{justify-content:flex-end}
+.sg-rz.r1{background:linear-gradient(#fbe9a6,#ecc95a); border-color:#b8892a; box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 2px 0 #b8892a}
+.sg-rz.r2{background:linear-gradient(#f6f7f9,#d3d7dc); border-color:#8e949c; box-shadow:inset 0 1px 0 rgba(255,255,255,.7), 0 2px 0 #8e949c}
+.sg-rz.r3{background:linear-gradient(#f3d2b0,#d9a273); border-color:#a8693a; box-shadow:inset 0 1px 0 rgba(255,255,255,.55), 0 2px 0 #a8693a}
+.sg-rz:not(.r1):not(.r2):not(.r3):not(.ich):not(.angeheftet){background:none; border-color:transparent; border-bottom:1px dashed rgba(125,81,15,.4); border-radius:0; box-shadow:none}
+.sg-rz:not(.r1):not(.r2):not(.r3):not(.ich):not(:disabled):hover{background:rgba(255,246,220,.7)}
+/* J2: keine Löcher in der linken Spalte; dein Platz groß; Leerzustand mit Aufruf und den Siegern von gestern */
+.sg-halle-treppchen{margin-top:0}
+.sg-halle-knoepfe{margin-top:auto}
+.sg-ichkarte{grid-template-columns:auto minmax(0,1fr) auto; padding:12px 14px}
+.sg-ichkarte .kr-schild{width:38px; height:42px}
+.sg-ichkarte b{font-size:18px}
+.sg-ichkarte .platzzahl{grid-column:3; grid-row:1 / span 2; font:800 34px/1 var(--titel); color:#8a5a12; text-shadow:0 1px 0 #fff}
+.sg-ichkarte .platzzahl.p1{color:#b8892a} .sg-ichkarte .platzzahl.p2{color:#7d838c} .sg-ichkarte .platzzahl.p3{color:#9a5a28}
+.sg-halle-leer .aufruf{margin:0 0 6px; font:italic 15px/1.4 var(--serif); color:#5c4415}
+.sg-halle-leer button.tw.kr-haupt{margin-top:4px}
+.sg-halle-leer .gestern{display:grid; gap:6px; margin-top:16px; padding:12px 18px; min-width:280px; border:1px solid rgba(138,106,46,.5); border-radius:8px; background:rgba(255,250,235,.6); font-style:normal}
+.sg-halle-leer .gestern .titel{font:700 13px/1 var(--titel); letter-spacing:.1em; text-transform:uppercase; color:#5c3a0e}
+.sg-halle-leer .sieger{display:grid; grid-template-columns:24px 24px minmax(0,1fr) auto; align-items:center; gap:8px; text-align:left}
+.sg-halle-leer .sieger i{font:700 14px/1 var(--titel); font-style:normal; color:#8a5a12}
+.sg-halle-leer .sieger b{font:700 14px/1.2 var(--titel); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.sg-halle-leer .sieger em{font:700 14px/1 var(--titel); font-style:normal}
+/* J6: Wappen vor jedem Vergleichsbalken */
+.kr-schild.mini{width:16px; height:18px}
+.balkenpaar .bz{grid-template-columns:18px minmax(0,1fr) auto}
+/* I1, I2: Zwischenrangliste der Lobby mit Band, Messingknopf und Platzwechseln */
+.kr-rangtafel{border:1px solid #8a6a2e; border-radius:6px; background:linear-gradient(#fbf1d4,#efdfb4); box-shadow:0 10px 22px rgba(0,0,0,.35)}
+.kr-rangkopf{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 14px 4px}
+.kr-rangkopf .sg-band{margin:0; transform:scale(.82); transform-origin:0 50%}
+.kr-rang .wechsel{font:700 12px/1 Verdana,Geneva,sans-serif; text-align:center; white-space:nowrap}
+.kr-rang .wechsel.auf{color:#2e6b1f} .kr-rang .wechsel.ab{color:#a8291a}
+.kr-rang{grid-template-columns:28px 26px 22px minmax(90px,1.2fr) minmax(74px,.8fr) 60px minmax(60px,1.6fr) 62px}
+.kr-rang.ich{border-color:#b8892a; background:linear-gradient(#fff6d6,#f3dc9c); box-shadow:inset 0 0 0 1px #e0b021, 0 2px 0 #b8892a}
+/* I4: Wartesaal mit freien Plätzen und Einladung als Siegelrolle */
+.kr-schilde{grid-template-columns:repeat(4,minmax(0,1fr))}
+.kr-mitspieler.frei{border:1.5px dashed rgba(138,106,46,.55); background:rgba(255,250,235,.35); box-shadow:none; color:#9a7f4a; font:italic 13px/1 var(--serif); animation:none}
+.kr-mitspieler.frei i.leer{width:20px; height:22px; flex:none; border:1.5px dashed rgba(138,106,46,.55); border-radius:3px 3px 10px 10px}
+.kr-einladung{display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:14px; padding:12px 16px; border:1px solid #8a6a2e; border-radius:10px;
+  background:linear-gradient(90deg,#d9be86,#f6e9c6 6%,#f6e9c6 94%,#d9be86); box-shadow:inset 0 0 0 3px rgba(255,255,255,.3), 0 3px 0 rgba(107,74,18,.45)}
+.kr-einladung .siegel{display:grid; place-items:center; width:44px; height:44px; border-radius:50%; color:#fbe0c8;
+  background:radial-gradient(circle at 38% 32%,#d8503a,#a8291a 55%,#6e1309); box-shadow:inset 0 0 0 3px rgba(255,190,160,.25), 0 2px 4px rgba(0,0,0,.45)}
+.kr-einladung .text{display:grid; gap:3px; min-width:0}
+.kr-einladung small{font:italic 13px/1.2 var(--serif); color:#5c4415}
+.kr-einladung code{font:700 15px/1.3 var(--serif); color:#2b1d06; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.kr-einladung .kr-meldung{grid-column:1 / -1}
+.kr-einladung .kr-meldung:empty{display:none}
+/* I3: Siegerehrung mit eigener Plakette und Revanche */
+.kr-eigenplatz{display:flex; align-items:center; gap:16px; padding:12px 16px; border:1px solid #b8892a; border-radius:10px; background:linear-gradient(#fff6d6,#f3dc9c); box-shadow:inset 0 0 0 1px #e0b021, 0 3px 0 #b8892a}
+.kr-eigenplatz .medaille{width:64px; height:64px} .kr-eigenplatz .medaille b{font-size:22px}
+.kr-eigenplatz .text{display:grid; gap:3px}
+.kr-eigenplatz .text b{font:700 18px/1.2 var(--titel)} .kr-eigenplatz .text span{font:italic 14px/1.3 var(--serif); color:#5c4415}
+button.tw.kr-haupt.lockt{animation:sg-neu 1.6s ease-in-out infinite}
+/* Spielerfenster */
+.sg-spielerfenster{max-width:min(560px,94vw)}
+.sg-sfkopf{display:flex; align-items:center; gap:14px; margin-bottom:6px}
+.sg-sfkopf h2{margin:0} .sg-sfkopf h2::after{display:none}
+.sg-sfkopf p{display:flex; align-items:center; gap:6px; margin:4px 0 0; font:italic 14px/1.3 var(--serif); color:#5c4415}
+.sg-sfteil{margin:14px 0 0}
+.sg-orn{display:flex; align-items:center; gap:10px; margin:0 0 8px; font:700 13px/1.2 var(--titel); letter-spacing:.12em; text-transform:uppercase; color:#5a3a0e}
+.sg-orn::after{content:""; flex:1; height:8px; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 8'%3E%3Cpath d='M0 4h52M68 4h52' stroke='%238a5a12' stroke-width='1.2'/%3E%3Cpath d='M60 0l4 4-4 4-4-4z' fill='%238a5a12'/%3E%3C/svg%3E") left center/auto 100% no-repeat}
+.sg-code{display:flex; flex-wrap:wrap; align-items:center; gap:10px}
+.sg-code code{padding:8px 12px; font:700 15px/1.2 Consolas,"Courier New",monospace; letter-spacing:.04em; color:#2b1d06; border:1px dashed #8a6a2e; border-radius:6px; background:rgba(255,250,235,.7)}
+.sg-spielerfenster .kr-knoepfe{margin-top:18px; justify-content:flex-end}
+.sg-spielerfenster .kr-meldung{grid-column:1 / -1; color:var(--bad); font-size:13px}
+.sg-spielerfenster .kr-meldung:empty{display:none}
+.kr-rangkopf{padding:12px 14px 6px 30px}
+.kr-rangkopf .sg-band{position:relative; left:auto; top:auto; transform:scale(.8); transform-origin:0 50%; margin:0 -40px 0 0; font:700 16px/1 var(--titel); letter-spacing:.14em}
+.kr-urkunde.lobby .body{grid-template-areas:"kopf liste" "trepp liste" "platz liste" "knoepfe liste"}
+@media (min-width:900px) and (min-height:540px){ .kr-urkunde.lobby .body{grid-template-rows:auto minmax(0,1fr) auto auto} }
+.kr-urkunde.lobby .kr-eigenplatz{grid-area:platz; align-self:end}
+.sg-halle-leer svg{width:auto; margin:0}
+.sg-halle-leer>span:first-child svg{width:150px; height:auto; margin-bottom:6px}
+.sg-halle-leer .sieger .kr-schild{width:20px; height:22px}
+.sg-halle-leer .sieger .kr-schild svg{width:100%; height:100%}

@@ -79,11 +79,13 @@ class Raum {
 }
 
 /* Rangliste unter rangliste/ (Wunsch Dennis 20.12.2026 06:39):
-     namen/<name klein>: Kennung            ein Name gehört genau einem Browser, einmal vergeben bleibt er
+     namen/<name klein>: Kennung            ein Name gehört genau einem Spieler; wer umbenennt, gibt den alten frei (Dennis 2a)
      spieler/<kennung>: {name, seit}        Kennung: 12 Zeichen, im Browser gemerkt
+     geheim/<kennung>: 16 Zeichen           nicht lesbar; nur wer es kennt, kann unter der Kennung schreiben (Dennis 3a)
+     beweis/<kennung>: {g, t}               wird bei jedem Schreiben mitgeschickt; die Regeln prüfen g gegen geheim und t gegen die Serverzeit
      allzeit/<liste>/<kennung>: {n, p, r, t, z}   bester Lauf; die Regeln lassen nur Verbesserungen zu
      tag/<JJJJ-MM-TT>/<kennung>: {n, p, r, t}     Tagesrunde, nur ein Eintrag je Name und Tag
-   Gelesen werden höchstens die besten 100 einer Liste. */
+   Gelesen werden höchstens die besten 100 einer Liste. Der Übertragungscode ist Kennung und Geheimnis zusammen. */
 async function jsonHolen(pfad, frage) {
   const r = await fetch(DB + "/" + pfad + ".json" + (frage || ""), {cache: "no-store"});
   if (!r.ok) throw new Error("HTTP " + r.status);
@@ -94,18 +96,29 @@ async function jsonSenden(methode, pfad, wert) {
   if (!r.ok) throw new Error("HTTP " + r.status);
   return r.json();
 }
-const BESTE = '?orderBy="p"&limitToLast=100';
+function neuesGeheim() { return (neueId() + neueId()).slice(0, 16); }
+const BESTE = '?orderBy="p"&limitToLast=100', SV = {".sv": "timestamp"};
+const mitBeweis = (ich, werte) => jsonSenden("PATCH", "rangliste", Object.assign({["beweis/" + ich.k]: {g: ich.g, t: SV}}, werte));
 const Rangliste = {
   nameBelegt: name => jsonHolen("rangliste/namen/" + encodeURIComponent(name.toLowerCase())),
-  anmelden: (kennung, name) => jsonSenden("PATCH", "rangliste", {["namen/" + name.toLowerCase()]: kennung, ["spieler/" + kennung]: {name, seit: {".sv": "timestamp"}}}),
+  spieler: k => jsonHolen("rangliste/spieler/" + k),
+  alleSpieler: () => jsonHolen("rangliste/spieler"),
+  anmelden: (ich, name) => mitBeweis(ich, {["geheim/" + ich.k]: ich.g, ["namen/" + name.toLowerCase()]: ich.k, ["spieler/" + ich.k]: {name, seit: SV}}),
+  geheimNachtragen: ich => mitBeweis(ich, {["geheim/" + ich.k]: ich.g}),
+  pruefen: ich => mitBeweis(ich, {}),
+  umbenennen: (ich, alt, neu, seit) => {
+    const w = {["spieler/" + ich.k]: {name: neu, seit}};
+    if (alt.toLowerCase() !== neu.toLowerCase()) { w["namen/" + alt.toLowerCase()] = null; w["namen/" + neu.toLowerCase()] = ich.k; }
+    return mitBeweis(ich, w);
+  },
   bestenliste: liste => jsonHolen("rangliste/allzeit/" + liste, BESTE),
   tag: datum => jsonHolen("rangliste/tag/" + datum, BESTE),
   eigener: (liste, kennung) => jsonHolen("rangliste/allzeit/" + liste + "/" + kennung),
-  eintragen: (liste, kennung, e) => jsonSenden("PUT", "rangliste/allzeit/" + liste + "/" + kennung, Object.assign({}, e, {t: {".sv": "timestamp"}})),
-  tagEintragen: (datum, kennung, e) => jsonSenden("PUT", "rangliste/tag/" + datum + "/" + kennung, Object.assign({}, e, {t: {".sv": "timestamp"}}))
+  eintragen: (liste, ich, e) => mitBeweis(ich, {["allzeit/" + liste + "/" + ich.k]: Object.assign({}, e, {t: SV})}),
+  tagEintragen: (datum, ich, e) => mitBeweis(ich, {["tag/" + datum + "/" + ich.k]: Object.assign({}, e, {t: SV})})
 };
 
-const api = {setzeDb, verfuegbar, neueId, neueKennung, setzen, flicken, Raum, Rangliste};
+const api = {setzeDb, verfuegbar, neueId, neueKennung, neuesGeheim, setzen, flicken, Raum, Rangliste};
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 else root.StaemmeguessrLive = api;
 })(typeof window !== "undefined" ? window : globalThis);
