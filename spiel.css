@@ -987,3 +987,25 @@ button.tw.sg-vergleichzu{width:26px; height:26px; padding:0; border-radius:50%; 
 .sg-zeitknopf svg{width:20px; height:20px; flex:none}
 .sg-zeitknopf:hover{transform:translateY(-1px)}
 .sg-zeitknopf[aria-pressed="true"]{background:linear-gradient(#f7e08a,#dcad34 55%,#b8892a); border-color:#6b4a08; box-shadow:inset 0 1px 0 rgba(255,255,255,.55), 0 2px 0 #6b4a08}
+/* Mittlere Fenster 900 bis 1180 Pixel (Fund in der Kontrolle 20.12.2026 07:52): Spielkarten in einer Reihe und kompakt,
+   Spielen-Knopf und Settings-Karte nebeneinander, damit nichts überlappt und nichts scrollt. */
+@media (min-width:900px) and (max-width:1180px){
+  .sg-karten{grid-template-columns:repeat(7,minmax(0,1fr)); gap:8px}
+  .sg-spielkarte .text{display:none}
+  .sg-spielkarte .bild{aspect-ratio:5/3}
+  .sg-spielkarte b{white-space:normal; font-size:11.5px; line-height:1.15; min-height:2.3em; margin:6px 2px 2px}
+  .sg-spielkarte .fuss{font-size:10px; margin-top:4px}
+  .sg-startblock{flex-wrap:nowrap; gap:12px}
+  .sg-startlinks{flex:1 1 180px}
+  .sg-regelkarte{flex:0 1 240px; min-width:210px}
+  button.tw.sg-spielen{font-size:15px; padding:12px 18px 12px 16px}
+  #startzeile button.tw.sg-spielen .lang{display:none}
+  #startzeile button.tw.sg-spielen .kurz{display:inline}
+}
+@media (min-width:900px) and (max-height:640px){
+  .sg-unter{display:none}
+  .sg-regelkarte h3{display:none}
+  .sg-regelkarte ul{margin-bottom:5px}
+  .sg-best{display:none}
+}
+button.tw.sg-spielen .kurz{display:none}

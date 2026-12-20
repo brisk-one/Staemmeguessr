@@ -125,6 +125,14 @@ function zeichen(name, cls) {
   return s;
 }
 function knopfMit(name, text, cls, fn) { const b = knopf(text, cls, fn); b.prepend(zeichen(name)); return b; }
+/* Knopf mit kurzer Beschriftung für mittlere Fenster: Beschriftungen bleiben einzeilig (Designregel Dennis). */
+function mitKurz(b, kurz) {
+  const t = [...b.childNodes].find(n => n.nodeType === 3);
+  if (!t) return b;
+  const lang = el("span", "lang", t.textContent), k = el("span", "kurz", kurz);
+  t.replaceWith(lang, k);
+  return b;
+}
 function medaille(stufe) {
   const s = el("span", "kr-med");
   if (!stufe) return s;
@@ -417,10 +425,10 @@ function startAktualisieren() {
   if (S.modus === "tag") {
     const heute = K.tagBerlin(), alt = lesen("k259-staemmeguessr-tag");
     if (alt && alt.tag === heute) {
-      zeile.append(knopfMit("rolle", "Ergebnis von heute ansehen", "sg-spielen", () => tagZeigen(alt)),
+      zeile.append(mitKurz(knopfMit("rolle", "Ergebnis von heute ansehen", "sg-spielen", () => tagZeigen(alt)), "Ergebnis ansehen"),
                    hinweis("Die Tagesrunde vom " + datumDe(heute) + " hast du schon gespielt. Morgen wartet eine neue."));
     } else {
-      zeile.append(knopfMit("flagge", "Tagesrunde spielen", "sg-spielen", () => spielBeginnen()),
+      zeile.append(mitKurz(knopfMit("flagge", "Tagesrunde spielen", "sg-spielen", () => spielBeginnen()), "Spielen"),
                    hinweis("Runde vom " + datumDe(heute) + ". Fünf Gebiete, ohne Zeitlimit, für alle gleich."));
     }
   } else if (S.modus === "lobby") {
@@ -430,7 +438,7 @@ function startAktualisieren() {
       zeile.append(namensfeld(), auf, hinweis("Du bekommst einen Link, über den bis zu " + K.LOBBY_MAX + " Spieler beitreten. Alle tippen gleichzeitig."));
     } else zeile.append(hinweis("Die Lobby ist gerade nicht erreichbar."));
   } else {
-    const los = knopfMit("flagge", name === "Wer wohnt hier?" ? "Wer wohnt hier? spielen" : name + " spielen", "sg-spielen", () => spielBeginnen());
+    const los = mitKurz(knopfMit("flagge", name === "Wer wohnt hier?" ? "Wer wohnt hier? spielen" : name + " spielen", "sg-spielen", () => spielBeginnen()), "Spielen");
     los.disabled = fehltStamm;
     zeile.append(los);
   }
