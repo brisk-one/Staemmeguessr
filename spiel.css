@@ -60,7 +60,7 @@ select,input[type="text"]{font:inherit; font-size:12px; padding:4px 8px; color:v
 .sg-los{display:flex; flex-wrap:wrap; align-items:center; gap:12px 14px; margin-top:22px}
 .sg-los .kr-hinweis{flex:1 1 100%; color:var(--kr-titel-2); font-size:12.5px}
 .sg-los input[type="text"]{width:190px; font-size:14px; padding:10px 12px}
-button.tw.sg-spielen{position:relative; font:700 19px/1 var(--titel); letter-spacing:.05em; color:#fff3e2; padding:16px 30px 16px 26px; border:1px solid #4a0d06; border-radius:6px; white-space:nowrap;
+button.tw.sg-spielen{position:relative; will-change:transform; font:700 19px/1 var(--titel); letter-spacing:.05em; color:#fff3e2; padding:16px 30px 16px 26px; border:1px solid #4a0d06; border-radius:6px; white-space:nowrap;
   background:linear-gradient(#d24a33,#9c2415 58%,#7d180c); box-shadow:inset 0 1px 0 rgba(255,255,255,.35), inset 0 -3px 0 rgba(0,0,0,.25), 0 5px 0 #4a0d06, 0 12px 18px rgba(0,0,0,.5); transition:transform .08s, box-shadow .08s}
 button.tw.sg-spielen:hover:not(:disabled){background:linear-gradient(#e2553d,#aa2a19 58%,#8a1c0f)}
 button.tw.sg-spielen:active:not(:disabled){transform:translateY(4px); box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 1px 0 #4a0d06, 0 4px 8px rgba(0,0,0,.5)}
@@ -75,7 +75,8 @@ button.tw.sg-spielen .kr-zeichen{width:1.05em; height:1.05em; margin-right:.5em}
   background:radial-gradient(130% 130% at 30% 20%,#f3e3b5,#dcc082 78%,#c9a865); border:1px solid #7d510f;
   box-shadow:inset 0 0 0 2px rgba(255,255,255,.25), inset 0 0 40px rgba(125,81,15,.45), 0 28px 40px rgba(0,0,0,.6), 0 4px 0 #a98548}
 .sg-pergament canvas{display:block; width:100%; height:100%; border-radius:2px; box-shadow:0 0 0 1px rgba(74,52,24,.5)}
-.sg-rose{position:absolute; right:-2%; bottom:0; width:23%; color:#4a3418; filter:drop-shadow(0 8px 8px rgba(0,0,0,.55)); transform:rotate(8deg)}
+.sg-rose{position:absolute; right:-2%; bottom:0; width:23%; color:#4a3418; transform:rotate(8deg); border-radius:50%; box-shadow:0 10px 14px -2px rgba(0,0,0,.55)}
+.sg-rose .nadel{will-change:transform}
 .sg-rose .nadel{transform-origin:50% 50%; transform-box:fill-box; animation:kr-nadel 5s ease-in-out infinite}
 @keyframes kr-nadel{0%,100%{transform:rotate(-9deg)} 50%{transform:rotate(11deg)}}
 @media (max-width:900px){ .sg-buehne{grid-template-columns:minmax(0,1fr)} .sg-tisch{order:-1; width:min(100%,420px)} }
@@ -87,9 +88,10 @@ button.tw.sg-spielen .kr-zeichen{width:1.05em; height:1.05em; margin-right:.5em}
 @media (max-width:640px){ .sg-karten{grid-template-columns:repeat(2,minmax(0,1fr))} }
 .sg-spielkarte{position:relative; display:grid; grid-template-rows:auto auto 1fr auto; gap:0; min-width:0; padding:7px 7px 9px; text-align:left; font:inherit; color:var(--ink); cursor:pointer;
   background:linear-gradient(#f6e8c2,#e9d5a2); border:1px solid #6b4310; border-radius:9px; box-shadow:inset 0 0 0 3px rgba(255,255,255,.3), 0 6px 0 #3f2607, 0 14px 18px rgba(0,0,0,.5);
-  transition:transform .14s, box-shadow .14s}
+  transition:transform .32s cubic-bezier(.2,.9,.25,1.15); will-change:transform}
 .sg-spielkarte:nth-child(odd){transform:rotate(-.8deg)} .sg-spielkarte:nth-child(even){transform:rotate(.7deg)}
-.sg-spielkarte:hover{transform:translateY(-6px) rotate(0)}
+.sg-spielkarte:hover{transform:translateY(-7px) rotate(0)}
+.sg-spielkarte:active{transform:translateY(-3px) rotate(0) scale(.985); transition-duration:.1s}
 .sg-spielkarte .bild{display:block; aspect-ratio:3/2; border:1px solid #8a6a2e; border-radius:5px; overflow:hidden; background:#e4cf9a}
 .sg-spielkarte .bild svg{display:block; width:100%; height:100%}
 .sg-spielkarte b{margin:9px 4px 3px; font:700 clamp(12px,1.02vw,15px)/1.15 var(--titel); letter-spacing:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
@@ -219,10 +221,9 @@ button.tw .kr-zeichen{margin-right:.45em}
   background:radial-gradient(circle,#fffbe0 0 22%,#ffd24a 40%,#ff7a1a 62%,rgba(255,90,20,0) 72%);
   box-shadow:0 0 8px 2px rgba(255,160,40,.8), 5px -5px 0 -5px #ffd24a, -3px -7px 0 -5.5px #ff9a3a, 6px 4px 0 -5.5px #ffb347; animation:kr-funke .18s linear infinite alternate}
 .kr-lunte.knapp #lunte-rest::after{width:18px; height:18px; margin-top:-9px; right:-9px}
-@keyframes kr-funke{from{transform:scale(.85) rotate(0); filter:brightness(1)} to{transform:scale(1.2) rotate(40deg); filter:brightness(1.3)}}
-.kr-buehne.knapp .kr-rahmen{animation:kr-eile 1s ease-in-out infinite}
-@keyframes kr-eile{0%,100%{box-shadow:0 0 0 1px var(--holz-3), inset 0 0 0 1px rgba(0,0,0,.55), 0 4px 12px rgba(0,0,0,.4)}
-  50%{box-shadow:0 0 0 1px var(--holz-3), inset 0 0 0 1px rgba(0,0,0,.55), 0 0 0 3px rgba(200,64,44,.9), 0 0 18px 4px rgba(200,64,44,.6)}}
+@keyframes kr-funke{from{transform:scale(.85) rotate(0); opacity:.85} to{transform:scale(1.2) rotate(40deg); opacity:1}}
+.kr-buehne.knapp .kr-rahmen::after{content:""; position:absolute; inset:0; z-index:3; pointer-events:none; border-radius:inherit; box-shadow:0 0 0 3px rgba(200,64,44,.9), 0 0 18px 4px rgba(200,64,44,.6); animation:kr-eile 1s ease-in-out infinite; will-change:opacity}
+@keyframes kr-eile{0%,100%{opacity:0} 50%{opacity:1}}
 /* Rundenansage über dem Ausschnitt */
 .kr-blende{position:absolute; left:50%; top:50%; z-index:4; pointer-events:none; padding:10px 30px; white-space:nowrap; opacity:0; transform:translate(-50%,-50%);
   font:700 30px/1.2 var(--serif); letter-spacing:.08em; font-variant:small-caps; color:#3a2508;
@@ -334,7 +335,7 @@ body::before{content:""; position:fixed; inset:0; z-index:0; pointer-events:none
 .sg-leiste,main.kr{position:relative; z-index:1}
 /* Das Pergament entrollt sich beim Laden */
 .sg-pergament{animation:sg-entrollen 1.25s cubic-bezier(.3,.9,.3,1) both}
-@keyframes sg-entrollen{0%{clip-path:inset(0 49% 0 49%); filter:brightness(.7)} 100%{clip-path:inset(-8% -8% -12% -8%); filter:none}}
+@keyframes sg-entrollen{0%{clip-path:inset(0 49% 0 49%)} 100%{clip-path:inset(-8% -8% -12% -8%)}}
 .sg-rose{animation:sg-ablegen .7s .9s cubic-bezier(.2,1.3,.4,1) both}
 @keyframes sg-ablegen{from{opacity:0; transform:translateY(-40px) rotate(-30deg) scale(1.2)} to{opacity:1; transform:rotate(8deg)}}
 .sg-titel h1{animation:sg-glanz 7s ease-in-out infinite; background-size:100% 240%}
@@ -479,40 +480,21 @@ button.tw.kr-haupt:active:not(:disabled){transform:translateY(2px); box-shadow:i
 .kr-antworten{grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:4px 6px; align-content:center; height:100%}
 .kr-antworten button.tw{padding:5px 8px; font-size:12.5px}
 
-/* ---------- Regelbuch (Wunsch Dennis 20.12.2026 06:05) ----------
-   Die Regeln liegen nicht mehr als Leiste unter den Spielkarten, sondern in einem Regelbuch, das über einen Lederreiter
-   am rechten Rand aufgeklappt wird. Unter dem Spielen-Knopf zeigen Plaketten die aktuellen Regeln. */
-.sg-plaketten{display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:min(14px,1.6vh); padding:5px 8px 5px 6px; font:inherit; text-align:left; cursor:pointer;
-  background:rgba(20,12,4,.35); border:1px solid rgba(240,217,122,.28); border-radius:22px; transition:background .15s, border-color .15s}
-.sg-plaketten:hover{background:rgba(240,217,122,.1); border-color:rgba(240,217,122,.6)}
-.sg-plakette{display:inline-flex; align-items:center; gap:5px; padding:3px 9px 3px 3px; white-space:nowrap; border-radius:16px; background:linear-gradient(#f3e3b5,#dcc082); border:1px solid #6b4310; box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
-.sg-plakette svg{width:22px; height:22px; flex:none; border-radius:50%; background:#efdcae}
-.sg-plakette b{font:700 12px/1 Verdana,Geneva,sans-serif; color:var(--ink)}
-.sg-plaketten em{padding:0 6px 0 4px; font:italic 12.5px/1 var(--serif); color:var(--gold-hell); white-space:nowrap}
-.sg-plaketten em::after{content:" ›"}
+/* ---------- Regelbuch, „Settings“ (Wunsch Dennis 20.12.2026 06:05) ----------
+   Die Regeln liegen nicht mehr als Leiste unter den Spielkarten, sondern in einem Regelbuch, das der Knopf „Settings ändern“
+   auf der Settings-Karte neben dem Spielen-Knopf aufklappt. Den Reiter am rechten Rand gibt es nicht mehr (Dennis 06:30). */
 
-/* Der Reiter: ein Lederlesezeichen am rechten Rand */
-.sg-reiter{position:fixed; right:0; top:50%; z-index:30; display:grid; justify-items:center; gap:10px; width:54px; padding:18px 0 22px 8px; cursor:pointer; color:#f6e3b0; font:inherit;
-  border:1px solid #1e1105; border-right:0; border-radius:10px 0 0 10px; transform:translate(10px,-50%); transition:transform .2s cubic-bezier(.2,.9,.3,1.3), box-shadow .2s;
-  background:linear-gradient(90deg,#6e3d14,#8c5220 40%,#5a300e); box-shadow:inset 0 0 0 3px rgba(0,0,0,.18), inset 4px 0 0 rgba(255,220,160,.12), -8px 6px 18px rgba(0,0,0,.55)}
-.sg-reiter::before{content:""; position:absolute; inset:5px 0 5px 5px; border:1px dashed rgba(246,227,176,.45); border-right:0; border-radius:7px 0 0 7px; pointer-events:none}
-.sg-reiter svg{width:24px; height:24px}
-.sg-reiter span{writing-mode:vertical-rl; transform:rotate(180deg); font:700 16px/1 var(--titel); letter-spacing:.16em; text-transform:uppercase}
-.sg-reiter:hover,.sg-reiter:focus-visible{transform:translate(0,-50%); box-shadow:inset 0 0 0 3px rgba(0,0,0,.18), inset 4px 0 0 rgba(255,220,160,.12), -12px 8px 24px rgba(0,0,0,.6), 0 0 18px rgba(240,217,122,.25)}
-body.buch-offen .sg-reiter{transform:translate(70px,-50%)}
-#start[hidden]~.sg-reiter{display:none}
-.sg-reiter{animation:sg-reiter-winken 1s 1.6s cubic-bezier(.3,1.4,.4,1) both}
-@keyframes sg-reiter-winken{0%{transform:translate(64px,-50%)} 60%{transform:translate(-6px,-50%)} 100%{transform:translate(10px,-50%)}}
-
-.sg-dunkel{position:fixed; inset:0; z-index:40; background:rgba(12,6,1,.58); backdrop-filter:blur(2px); animation:sg-blende .3s both}
+.sg-dunkel{position:fixed; inset:0; z-index:40; background:rgba(12,6,1,.66); animation:sg-blende .35s ease-out both}
 .sg-dunkel[hidden]{display:none}
 @keyframes sg-blende{from{opacity:0}}
 
 /* Das Buch: Ledereinband mit Naht und Messingecken, innen eine Pergamentseite */
-.sg-buch{position:fixed; top:0; right:0; bottom:0; z-index:50; width:min(560px,94vw); padding:14px 0 14px 16px; visibility:hidden; transform:translateX(105%) rotate(2deg); transform-origin:100% 50%;
-  transition:transform .5s cubic-bezier(.2,.9,.25,1.05), visibility 0s .5s;
-  background:linear-gradient(90deg,#3e200a,#6b3a14 18%,#5a300f 60%,#3e200a); box-shadow:-22px 0 50px rgba(0,0,0,.7), inset 0 0 0 1px #1e1105}
-.sg-buch.offen{visibility:visible; transform:none; transition:transform .55s cubic-bezier(.2,.9,.25,1.05), visibility 0s}
+.sg-buch{position:fixed; top:0; right:0; bottom:0; z-index:50; width:min(560px,94vw); padding:14px 0 14px 16px; visibility:hidden; transform:translateX(105%); transform-origin:100% 50%;
+  transition:transform .42s cubic-bezier(.4,0,.9,.6), visibility 0s .42s; will-change:transform; contain:layout paint;
+  background:linear-gradient(90deg,#3e200a,#6b3a14 18%,#5a300f 60%,#3e200a); box-shadow:-14px 0 34px rgba(0,0,0,.7), inset 0 0 0 1px #1e1105}
+.sg-buch:not(.offen) .sg-kachel::after{animation:none}
+.sg-buch.offen .sg-kachel[aria-pressed="true"]::after{animation-delay:.3s}
+.sg-buch.offen{visibility:visible; transform:none; transition:transform .6s cubic-bezier(.16,1,.3,1), visibility 0s}
 .sg-buch::before{content:""; position:absolute; inset:6px 0 6px 6px; border:1.5px dashed rgba(246,227,176,.4); border-right:0; border-radius:4px 0 0 4px; pointer-events:none}
 .sg-seite{position:relative; height:100%; overflow:hidden; display:flex; flex-direction:column; gap:min(14px,1.6vh); padding:min(22px,2.4vh) 24px min(18px,2vh) 28px; color:var(--ink);
   background:radial-gradient(120% 60% at 0% 50%,rgba(125,81,15,.22),transparent 40%), radial-gradient(90% 70% at 70% 0%,rgba(255,255,255,.35),transparent 60%), linear-gradient(90deg,#d9bf86,#f1dfb2 9%,#f4e4bc 60%,#ead5a0);
@@ -534,7 +516,7 @@ body.buch-offen .sg-reiter{transform:translate(70px,-50%)}
 .sg-wahl select[hidden]{display:none}
 .sg-kachel{position:relative; display:grid; justify-items:center; gap:3px; padding:clamp(5px,1vh,10px) 4px clamp(4px,.9vh,9px); cursor:pointer; font:inherit; color:var(--ink);
   background:linear-gradient(#f8ecc8,#e8d3a0); border:1px solid #8a6a2e; border-radius:7px; box-shadow:inset 0 1px 0 rgba(255,255,255,.5), 0 2px 0 #8a6a2e, 0 4px 6px rgba(0,0,0,.15);
-  transition:transform .12s, box-shadow .12s}
+  transition:transform .25s cubic-bezier(.2,.9,.25,1.2); will-change:transform}
 .sg-kachel svg{width:clamp(28px,5.2vh,48px); height:clamp(28px,5.2vh,48px)}
 .sg-kachel span{font:700 11.5px/1.15 Verdana,Geneva,sans-serif; white-space:nowrap}
 .sg-kachel:hover:not(:disabled){transform:translateY(-2px); box-shadow:inset 0 1px 0 rgba(255,255,255,.5), 0 4px 0 #8a6a2e, 0 8px 10px rgba(0,0,0,.2)}
@@ -549,4 +531,28 @@ body.buch-offen .sg-reiter{transform:translate(70px,-50%)}
 .sg-fest{padding:8px 10px; background:rgba(168,41,26,.08); border-left:3px solid var(--siegel-1); border-radius:3px}
 .sg-fertig{margin-top:auto; align-self:flex-end}
 @media (max-height:700px){ .sg-seite{gap:8px; padding-top:14px; padding-bottom:12px} .sg-buchkopf h2{font-size:21px} .sg-buchkopf::after{margin-top:6px} .sg-regel h3{margin-bottom:5px} .sg-regelhinweis{margin-top:3px; font-size:12px} .sg-fest{padding:5px 8px} }
-@media (prefers-reduced-motion:reduce){ .sg-buch,.sg-buch.offen{transition:none} .sg-reiter{animation:none} }
+@media (prefers-reduced-motion:reduce){ .sg-buch,.sg-buch.offen{transition:none} }
+
+/* ---------- Settings-Karte neben dem Spielen-Knopf (Wunsch Dennis 20.12.2026 06:23) ---------- */
+.sg-startblock{display:flex; flex-wrap:wrap; align-items:flex-start; gap:14px 22px; margin-top:min(22px,2.4vh)}
+.sg-startlinks{flex:1 1 230px; min-width:0}
+.sg-startblock .sg-los{margin-top:0}
+.sg-regelkarte{flex:0 1 270px; min-width:240px; padding:10px 12px 12px; color:var(--ink); border:1px solid #6b4310; border-radius:9px;
+  background:radial-gradient(120% 90% at 20% 0%,rgba(255,255,255,.4),transparent 55%), linear-gradient(#f6e8c2,#e6d09a);
+  box-shadow:inset 0 0 0 3px rgba(255,255,255,.28), 0 5px 0 #3f2607, 0 12px 18px rgba(0,0,0,.5)}
+.sg-regelkarte h3{margin:0 0 6px; display:flex; align-items:center; gap:8px; font:700 13px/1.2 var(--titel); letter-spacing:.12em; text-transform:uppercase; color:#5a3a0e}
+.sg-regelkarte h3::after{content:""; flex:1; height:1px; background:linear-gradient(90deg,rgba(125,81,15,.55),transparent)}
+.sg-regelkarte ul{list-style:none; margin:0 0 10px; padding:0; display:grid; gap:2px}
+.sg-regelkarte li{display:grid; grid-template-columns:26px minmax(0,auto) minmax(0,1fr); align-items:center; gap:8px; padding:3px 2px; border-bottom:1px dashed rgba(125,81,15,.3)}
+.sg-regelkarte li:last-child{border-bottom:0}
+.sg-regelkarte li svg{width:26px; height:26px; border-radius:50%; background:#efdcae; box-shadow:0 0 0 1px rgba(107,67,16,.5)}
+.sg-regelkarte li span{font:11.5px/1.2 Verdana,Geneva,sans-serif; color:var(--muted)}
+.sg-regelkarte li b{justify-self:end; font:700 12.5px/1.2 Verdana,Geneva,sans-serif; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%}
+button.tw.sg-aendern{display:flex; width:100%; align-items:center; justify-content:center; gap:8px; padding:9px 12px; font:700 14px/1 var(--titel); letter-spacing:.06em; color:#f6e3b0;
+  border:1px solid #2a1405; border-radius:6px; background:linear-gradient(#8f5624,#6e3d14 55%,#56300e); will-change:transform;
+  box-shadow:inset 0 1px 0 rgba(255,220,160,.3), inset 0 -2px 0 rgba(0,0,0,.25), 0 3px 0 #2a1405, 0 6px 10px rgba(0,0,0,.35); transition:transform .12s ease-out}
+button.tw.sg-aendern:hover:not(:disabled){background:linear-gradient(#a3652c,#7e4818 55%,#61360f); color:#fff2cf}
+button.tw.sg-aendern:active:not(:disabled){transform:translateY(3px); box-shadow:inset 0 1px 0 rgba(255,220,160,.3), 0 0 0 #2a1405, 0 2px 4px rgba(0,0,0,.35)}
+button.tw.sg-aendern svg{width:17px; height:17px}
+@media (max-height:760px){ .sg-regelkarte{padding:7px 10px 9px} .sg-regelkarte h3{margin-bottom:3px} .sg-regelkarte li{padding:1px 2px} .sg-regelkarte li svg{width:22px; height:22px} .sg-regelkarte ul{margin-bottom:7px} button.tw.sg-aendern{padding:7px 10px} }
+@media (prefers-reduced-motion:reduce){ .sg-spielkarte,button.tw.sg-aendern,.sg-kachel{transition:none} }

@@ -27,9 +27,17 @@
         <h1>Stämme<wbr>guessr</h1>
         <p class="sg-unter">Du siehst ein Stück von Welt 259, ohne Koordinaten. Zeig auf der Weltkarte, wo es liegt.</p>
         <section class="sg-einladung" id="einladung" hidden><div id="einladung-body"></div></section>
-        <div class="sg-los" id="startzeile"></div>
-        <button type="button" class="sg-plaketten" id="regelchips" aria-controls="einst" title="Regeln ändern"></button>
-        <p class="sg-best" id="bestzeile"></p>
+        <div class="sg-startblock">
+          <div class="sg-startlinks">
+            <div class="sg-los" id="startzeile"></div>
+            <p class="sg-best" id="bestzeile"></p>
+          </div>
+          <div class="sg-regelkarte">
+            <h3>Settings</h3>
+            <ul id="regelliste"></ul>
+            <button type="button" class="tw sg-aendern" id="regelchips" aria-controls="einst"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 3c-6 1-11 5-13 12l-2 6"/><path d="M20 3c0 6-4 11-11 12"/><path d="M9 9l4 1"/></svg><span>Settings ändern</span></button>
+          </div>
+        </div>
       </div>
       <div class="sg-tisch" aria-hidden="true">
         <div class="sg-pergament"><canvas id="cv-held" width="1040" height="1040"></canvas></div>
@@ -44,17 +52,13 @@
     <h2 class="sg-abschnitt">Wähle deine Spielart</h2>
     <div class="sg-karten" id="modi" role="radiogroup" aria-label="Spielart"></div>
 
-    <button type="button" class="sg-reiter" id="regeln-reiter" aria-controls="einst" aria-expanded="false" title="Regeln der Runde">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 3c-6 1-11 5-13 12l-2 6"/><path d="M20 3c0 6-4 11-11 12"/><path d="M9 9l4 1"/></svg>
-      <span>Regeln</span>
-    </button>
     <div class="sg-dunkel" id="regeln-dunkel" hidden></div>
-    <aside class="sg-buch" id="einst" aria-label="Regeln der Runde" aria-hidden="true">
+    <aside class="sg-buch" id="einst" aria-label="Settings" aria-hidden="true">
       <div class="sg-seite">
         <header class="sg-buchkopf">
-          <h2>Regeln der Runde</h2>
+          <h2>Settings</h2>
           <p id="regel-fuer"></p>
-          <button type="button" class="sg-zu" id="regeln-schliessen" aria-label="Regeln schließen">×</button>
+          <button type="button" class="sg-zu" id="regeln-schliessen" aria-label="Settings schließen">×</button>
         </header>
         <section class="sg-regel"><h3>Zeitlimit</h3><div class="sg-wahl" id="f-zeit"></div><p class="sg-regelhinweis" id="h-zeit"></p></section>
         <section class="sg-regel"><h3>Gebiet</h3><div class="sg-wahl" id="f-gebiet"></div></section>

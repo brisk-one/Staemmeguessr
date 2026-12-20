@@ -7,7 +7,7 @@
 const K = window.StaemmeguessrCore, L = window.StaemmeguessrLive;
 
 const MODI = {
-  klassik: {name: "Klassik", text: "Fünf Gebiete, alle Namen sichtbar.", runden: 5},
+  klassik: {name: "Klassisch", text: "Fünf Gebiete, alle Namen sichtbar.", runden: 5},
   aufdecken: {name: "Aufdecken", text: "Erst nur Dorfnamen. Jeder Hinweis kostet Punkte.", runden: 5},
   erkunden: {name: "Erkunden", text: "Sieh dich um: Der Ausschnitt lässt sich verschieben.", runden: 5},
   staemme: {name: "Stämme", text: "Nur Stammesfarben, keine Spielernamen.", runden: 5},
@@ -221,15 +221,15 @@ function seg(id, liste, holen, setzen) {
 function regelnAuf() {
   const buch = $("einst");
   buch.classList.add("offen"); buch.setAttribute("aria-hidden", "false"); $("regeln-dunkel").hidden = false;
-  $("regeln-reiter").setAttribute("aria-expanded", "true"); document.body.classList.add("buch-offen");
+  $("regelchips").setAttribute("aria-expanded", "true"); document.body.classList.add("buch-offen");
   setTimeout(() => { const b = buch.querySelector(".sg-kachel[aria-pressed=true]:not(:disabled)") || $("regeln-schliessen"); b.focus({preventScroll: true}); }, 60);
 }
 function regelnZu() {
   const buch = $("einst");
   if (!buch.classList.contains("offen")) return;
   buch.classList.remove("offen"); buch.setAttribute("aria-hidden", "true"); $("regeln-dunkel").hidden = true;
-  $("regeln-reiter").setAttribute("aria-expanded", "false"); document.body.classList.remove("buch-offen");
-  $("regeln-reiter").focus({preventScroll: true});
+  $("regelchips").setAttribute("aria-expanded", "false"); document.body.classList.remove("buch-offen");
+  $("regelchips").focus({preventScroll: true});
 }
 /* ---------- Start: Kartentisch mit lebendiger Weltkarte und Spielkarten (Wunsch Dennis 20.12.2026 05:00) ---------- */
 const T = "#3a2508";
@@ -253,12 +253,18 @@ function heldTipp(jetzt, alt) {
 }
 function heldZeichnen() {
   if (!HELD.lauf || !W) return;
-  const g = HELD.g, n = HELD.n, pal = PAL(), jetzt = performance.now(), ppf = n / MB.seite, X = x => (x - MB.x0) * ppf, Y = y => (y - MB.y0) * ppf;
-  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
-  g.drawImage(ebene("staemme", false), 0, 0, n, n);
-  g.strokeStyle = pal.gitterWelt; g.lineWidth = 1.5; g.beginPath();
-  for (let k = 0; k <= 1000; k += 100) { g.moveTo(X(k), 0); g.lineTo(X(k), n); g.moveTo(0, Y(k)); g.lineTo(n, Y(k)); }
-  g.stroke();
+  const g = HELD.g, n = HELD.n, pal = PAL(), jetzt = performance.now(), ppf = 1040 / MB.seite, X = x => (x - MB.x0) * ppf, Y = y => (y - MB.y0) * ppf;
+  if (!HELD.grund || HELD.grund.width !== n) {                                     // Grund einmal zeichnen, danach nur kopieren
+    const c = document.createElement("canvas"); c.width = c.height = n;
+    const h = c.getContext("2d"); h.imageSmoothingEnabled = true; h.imageSmoothingQuality = "high";
+    h.drawImage(ebene("staemme", false), 0, 0, n, n);
+    h.strokeStyle = pal.gitterWelt; h.lineWidth = Math.max(1, 1.5 * n / 1040); h.beginPath();
+    const f = n / MB.seite; for (let k = 0; k <= 1000; k += 100) { h.moveTo((k - MB.x0) * f, 0); h.lineTo((k - MB.x0) * f, n); h.moveTo(0, (k - MB.y0) * f); h.lineTo(n, (k - MB.y0) * f); }
+    h.stroke(); HELD.grund = c;
+  }
+  if (document.body.classList.contains("buch-offen") || document.hidden) { requestAnimationFrame(heldZeichnen); return; }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(HELD.grund, 0, 0);
+  g.setTransform(n / 1040, 0, 0, n / 1040, 0, 0);                                   // Tipps in fester 1040er-Zeichenfläche
   if (!RUHIG && jetzt >= HELD.naechster) { HELD.tipps.push(heldTipp(jetzt)); HELD.naechster = jetzt + 1500 + Math.random() * 900; }
   HELD.tipps = HELD.tipps.filter(e => jetzt - e.t0 < 4200);
   HELD.tipps.forEach(e => {
@@ -289,6 +295,8 @@ function heldZeichnen() {
 function heldStarten() {
   if (HELD.lauf || !W) return;
   const cv = $("cv-held");
+  const soll = Math.min(1040, Math.round(cv.getBoundingClientRect().width * Math.min(2, devicePixelRatio || 1)) || 1040);
+  if (cv.width !== soll) cv.width = cv.height = soll;                             // so fein wie nötig, nicht feiner
   HELD.g = cv.getContext("2d"); HELD.n = cv.width; HELD.lauf = true; HELD.naechster = 0;
   if (RUHIG && !HELD.tipps.length) { const j = performance.now(); HELD.tipps = [heldTipp(j, 2600), heldTipp(j, 2600), heldTipp(j, 2600)]; }
   requestAnimationFrame(heldZeichnen);
@@ -319,7 +327,6 @@ function startBauen() {
   $("fuss").textContent = K.zahl(W.rows.length) + " Dörfer, " + K.zahl(W.spieler.filter(s => s && s[3] > 0).length) + " Spieler und " + K.zahl(W.stamm.size) +
     " Stämme liegen auf dieser Karte. Stämmeguessr ist ein inoffizielles Fanprojekt zu Die Stämme.";
   $("regeln-auf").addEventListener("click", () => $("regeln").showModal());
-  $("regeln-reiter").addEventListener("click", regelnAuf);
   $("regelchips").addEventListener("click", regelnAuf);
   [$("regeln-schliessen"), $("regeln-fertig"), $("regeln-dunkel")].forEach(x => x.addEventListener("click", regelnZu));
   document.addEventListener("keydown", ev => { if (ev.key === "Escape") regelnZu(); });
@@ -343,20 +350,21 @@ function startAktualisieren() {
   const sel = $("stammwahl");
   sel.hidden = fest || S.gebiet !== "stamm"; sel.value = String(S.stamm || 0);
   /* Regelbuch: für welche Spielart, was hier nicht geht, und die Plaketten unter dem Spielen-Knopf */
-  $("regel-fuer").textContent = "für " + MODI[S.modus].name;
+  $("regel-fuer").textContent = "Für die Spielart " + MODI[S.modus].name;
   $("h-zeit").textContent = S.modus === "lobby" ? "In der Lobby gilt immer ein Zeitlimit, ohne Wahl sind es 40 Sekunden." : "";
   $("r-karte").hidden = S.modus === "wer";
   $("h-fest").textContent = fest ? "Die Tagesrunde hat feste Regeln, damit alle dieselbe Runde spielen. Nur die Dörfer kannst du dir anders anzeigen lassen." : "";
-  const chips = $("regelchips"), chip = (art, wert, text) => {
-    const c = el("span", "sg-plakette");
-    c.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true">' + (art === "stufe" ? stern(BILDCHEN.stufe[wert]) : BILDCHEN[art][wert]) + "</svg>";
-    c.appendChild(el("b", null, text));
-    return c;
+  /* Settings-Karte neben dem Spielen-Knopf: jede Einstellung eine Zeile (Wunsch Dennis 20.12.2026 06:23) */
+  const zeileRegel = (art, wert, name, text) => {
+    const li = el("li");
+    li.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true">' + (art === "stufe" ? stern(BILDCHEN.stufe[wert]) : BILDCHEN[art][wert]) + "</svg>";
+    li.append(el("span", null, name), el("b", null, text));
+    return li;
   };
-  chips.replaceChildren(chip("zeit", e.zeit, e.zeit ? e.zeit + " Sekunden" : "Ohne Zeitlimit"),
-                        chip("gebiet", e.gebiet, e.gebiet === "stamm" && W.stamm.get(S.stamm) ? W.stamm.get(S.stamm).tag : GEBIETNAME[e.gebiet]),
-                        S.modus === "wer" ? chip("stufe", S.werStufe, STUFENNAME[S.werStufe]) : chip("karte", e.karte, KARTENNAME[e.karte]),
-                        chip("dorf", S.dorf, DORFNAME[S.dorf]), el("em", null, "Regeln ändern"));
+  $("regelliste").replaceChildren(zeileRegel("zeit", e.zeit, "Zeitlimit", e.zeit ? e.zeit + " Sekunden" : "Ohne"),
+    zeileRegel("gebiet", e.gebiet, "Gebiet", e.gebiet === "stamm" && W.stamm.get(S.stamm) ? W.stamm.get(S.stamm).tag : GEBIETNAME[e.gebiet]),
+    S.modus === "wer" ? zeileRegel("stufe", S.werStufe, "Schwierigkeit", STUFENNAME[S.werStufe]) : zeileRegel("karte", e.karte, "Weltkarte", KARTENNAME[e.karte]),
+    zeileRegel("dorf", S.dorf, "Dörfer", DORFNAME[S.dorf]));
   const zeile = $("startzeile"), name = MODI[S.modus].name, best = bestwert(S.modus);
   zeile.replaceChildren();
   const fehltStamm = !fest && S.gebiet === "stamm" && !S.stamm;
