@@ -519,7 +519,7 @@ function rundeBeginnen() {
   zeitStarten(); kopf(); legende(); stammLegende(); aktionen(); ausZeichnen(); weltZeichnen();
   blende("Runde " + (S.r + 1));
   if (!RUHIG) { const ra = $("rahmen-aus"); ra.classList.remove("neu"); void ra.offsetWidth; ra.classList.add("neu"); }
-  $("plus").classList.remove("an");
+  $("ergband").hidden = true; $("zielring").hidden = true; $("wahl").hidden = G.modus !== "wer";
 }
 function zeitStarten() {
   zeitStoppen();
@@ -541,17 +541,14 @@ function zeitBild() {
   if (!S.timer) return;
   const a = Math.max(0, Math.min(1, (S.ende - Date.now()) / S.dauer));
   $("lunte-rest").style.width = (a * 100) + "%";
-  const ring = document.querySelector("#kr-zeit .ring");
-  if (ring) ring.style.strokeDashoffset = String(100 - a * 100);
+  const glut = $("lunte-zahl");                                     // die Sekunden glühen am brennenden Ende (Review E3)
+  glut.style.left = (a * 100) + "%"; glut.style.transform = "translate(-" + (a * 100).toFixed(1) + "%,-50%)";
   requestAnimationFrame(zeitBild);
 }
 function tick() {
   S.rest = Math.max(0, Math.ceil((S.ende - Date.now()) / 1000));
-  const z = $("kr-zeit"), knapp = S.rest <= 10;
-  if (z) {
-    z.querySelector("b").textContent = S.rest >= 60 ? Math.floor(S.rest / 60) + ":" + String(S.rest % 60).padStart(2, "0") : String(S.rest);
-    z.classList.toggle("knapp", knapp);
-  }
+  const knapp = S.rest <= 10;
+  $("lunte-zahl").textContent = S.rest >= 60 ? Math.floor(S.rest / 60) + ":" + String(S.rest % 60).padStart(2, "0") : String(S.rest);
   $("lunte").classList.toggle("knapp", knapp); $("buehne").classList.toggle("knapp", knapp && S.rest > 0);
   if (Date.now() >= S.ende) {
     zeitStoppen();
@@ -593,12 +590,8 @@ function aufloesen() {
   const ziel = {z: Math.max(1, Math.min(MAX_ZOOM, MB.seite / weit)), mx: sx, my: sy};
   if (RUHIG) { WELT.z = ziel.z; WELT.mx = ziel.mx; WELT.my = ziel.my; weltKlemmen(); }
   else { WELT.flug = {t0: performance.now(), dauer: 950, z0: WELT.z, mx0: WELT.mx, my0: WELT.my, z1: ziel.z, mx1: ziel.mx, my1: ziel.my}; S.aufZeit = performance.now() + 450; }
-  kopf(); legende(); aktionen(); ausZeichnen(); weltAnim(2600);
-  const marke = $("plus"), e0 = S.erg[S.r];
-  if (e0 && G.modus !== "wer" && !RUHIG) {
-    marke.textContent = "+" + K.zahl(e0.p); marke.className = "kr-plus" + (e0.p >= e0.max * 0.9 ? " gold" : e0.p < e0.max * 0.2 ? " matt" : "");
-    void marke.offsetWidth; marke.classList.add("an");
-  }
+  $("wahl").hidden = true;
+  kopf(); legende(); aktionen(); ausZeichnen(); weltAnim(2600); ergebnisBand();
   const sb = document.querySelector("#kr-summe b");
   if (sb && S.erg[S.r] && G.modus !== "wer") zaehlen(sb, vorher, vorher + S.erg[S.r].p, 900);
   S.frisch = false;
@@ -613,7 +606,7 @@ function weiter() {
 function wert(label, text, cls, id) {
   const s = el("span", "wert " + (cls || ""));
   if (id) s.id = id;
-  s.append(label + " ", el("b", null, text));
+  s.append(el("small", null, label), el("b", null, text));        // Zahl groß, Beschriftung klein darüber (Review E4)
   return s;
 }
 /* Ein Punkt je Runde, gefärbt wie die Medaille der Runde. */
@@ -640,13 +633,6 @@ function kopf() {
   if (G.live && LV.tabelle && LV.tabelle.length) {
     const ich = LV.tabelle.find(z => z.k === LV.ich);
     if (ich) box.append(wert("Platz", ich.platz + " von " + LV.tabelle.length));
-  }
-  if (S.phase === "runde" && S.timer) {
-    const u = el("span", "kr-uhr");
-    u.id = "kr-zeit";
-    u.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle class="bahn" cx="20" cy="20" r="16"/><circle class="ring" cx="20" cy="20" r="16" pathLength="100"/></svg>';
-    u.appendChild(el("b"));
-    box.append(u);
   }
   const r = el("span", "rechts");
   r.appendChild(knopf("Aufgeben", "", aufgeben));
@@ -718,22 +704,20 @@ function aktionen() {
     if (G.modus === "aufdecken") {
       const naechste = ["Stammesfarben", "Spielernamen", "größerer Ausschnitt"][S.stufe];
       if (naechste) {
-        a.append(knopf("Hinweis aufdecken", "kr-gross", aufdecken),
-                 hinweis("Als Nächstes: " + naechste + ". Danach gibt es höchstens " + K.zahl(K.AUFDECK_STUFEN[S.stufe + 1]) + " Punkte."));
+        a.append(hinweis("Als Nächstes: " + naechste + ". Danach gibt es höchstens " + K.zahl(K.AUFDECK_STUFEN[S.stufe + 1]) + " Punkte."), knopf("Hinweis aufdecken", "kr-gross", aufdecken));
       } else a.appendChild(hinweis("Alle Hinweise sind aufgedeckt. Höchstens " + K.zahl(K.AUFDECK_STUFEN[S.stufe]) + " Punkte."));
     } else if (G.modus === "erkunden") {
-      a.append(knopf("Zurück zum Ausgangspunkt", "kr-gross", () => { S.sicht = {x0: f.x0, y0: f.y0, gr: f.gr}; legende(); ausZeichnen(); }),
-               hinweis("Ziehe den Ausschnitt mit der Maus. Gesucht ist der Ausgangspunkt."));
+      a.append(hinweis("Ziehe den Ausschnitt mit der Maus. Gesucht ist der Ausgangspunkt."), knopf("Zurück zum Start", "kr-gross", () => { S.sicht = {x0: f.x0, y0: f.y0, gr: f.gr}; legende(); ausZeichnen(); }));
     } else if (G.modus === "staemme") a.appendChild(hinweis("Fahre mit der Maus über ein Dorf, um seinen Stamm zu sehen."));
-    else if (G.modus !== "wer") a.appendChild(hinweis("Fahre mit der Maus über ein Dorf, um mehr zu erfahren."));
+    else if (G.modus === "wer") a.appendChild(hinweis("Gesucht ist der Spieler mit den goldenen Dörfern."));
+    else a.appendChild(hinweis("Fahre mit der Maus über ein Dorf, um mehr zu erfahren."));
     if (G.modus === "wer") {
-      const box = el("div", "kr-antworten");
-      S.wer.optionen.forEach(p => box.appendChild(knopf(W.spieler[p][1], "", () => werAntwort(p))));
-      w.appendChild(box);
+      w.appendChild(hinweis("Wähle einen der vier Spieler, mit der Maus oder den Tasten 1 bis 4."));
+      werWahl();
     } else {
       const b = knopfMit("flagge", "Tipp abgeben", "kr-haupt", tippAbgeben);
       b.id = "tipp"; b.disabled = !S.pin;
-      w.append(hinweis(S.pin ? "Tipp gesetzt. Ein weiterer Klick versetzt ihn." : "Klicke auf die Karte, um deinen Tipp zu setzen. Das Mausrad vergrößert."), b);
+      w.append(hinweis(S.pin ? "Tipp gesetzt. Ein weiterer Klick versetzt ihn." : "Ein Klick auf die Karte setzt deinen Tipp."), b);
     }
     return;
   }
@@ -742,38 +726,66 @@ function aktionen() {
     w.appendChild(el("p", "kr-hinweis kr-wartet", "Dein Tipp ist abgegeben. " + gt.da + " von " + gt.alle + " haben getippt"));
     return;
   }
-  const e = S.erg[S.r], erg = el("div", "kr-ergebnis");
-  if (G.modus === "wer") {
-    const box = el("div", "kr-antworten");
-    S.wer.optionen.forEach(p => {
-      const b = knopf(W.spieler[p][1], p === e.ziel ? "richtig" : p === e.wahl ? "falsch" : "", () => {});
-      if (p === e.ziel) b.prepend(zeichen("haken")); else if (p === e.wahl) b.prepend(zeichen("kreuz"));
-      b.disabled = true;
-      box.appendChild(b);
-    });
-    erg.append(el("b", e.p ? "gut" : "schlecht", e.p ? "Richtig." : e.wahl < 0 ? "Die Zeit ist um." : "Leider falsch."),
-               "Hier wohnt " + W.spieler[e.ziel][1] + ". Das Gebiet liegt in " + K.kontinent(f.x0 + f.gr / 2, f.y0 + f.gr / 2) + ".");
-    a.appendChild(erg);
-    w.appendChild(box);
-  } else {
-    const kz = el("b", e.p >= e.max * 0.6 ? "gut" : e.p < e.max * 0.2 ? "schlecht" : null), zahl = el("span", "zaehler");
-    kz.append(e.d == null ? "Kein Tipp: " : e.d === 0 ? "Volltreffer: " : (e.d < 1 ? "Knapp" : K.zahl(Math.round(e.d)) + (Math.round(e.d) === 1 ? " Feld" : " Felder")) + " daneben: ", zahl, " Punkte");
-    if (S.frisch) zaehlen(zahl, 0, e.p, 900); else zahl.textContent = K.zahl(e.p);
-    const m = medaille(K.medaille(e.p, e.max));
-    if (S.frisch) m.classList.add("neu");
-    kz.appendChild(m);
-    erg.appendChild(kz);
-    let text = "Das Gebiet liegt in " + K.kontinent(f.x0 + f.gr / 2, f.y0 + f.gr / 2) + ".";
-    if (e.d >= 1) text += " Ein Adelsgeschlecht wäre " + K.laufzeit(e.d, AG_MIN) + " Stunden unterwegs.";
-    if (e.max < K.MAX_PUNKTE) text += " Möglich waren höchstens " + K.zahl(e.max) + " Punkte.";
-    erg.append(text);
-    w.appendChild(erg);
-  }
+  /* Auflösung: Das Ergebnis steht im Band über der Weltkarte (Review F2), hier bleibt nur der Weg weiter. */
+  a.appendChild(hinweis(G.modus === "wer" ? "Hier wohnt " + W.spieler[S.erg[S.r].ziel][1] + "." : "Das Gebiet liegt in " + K.kontinent(f.x0 + f.gr / 2, f.y0 + f.gr / 2) + ". Fahre über die Dörfer, um sie dir anzusehen."));
   if (G.live) {
     if (LV.n >= K.LOBBY_RUNDEN) w.appendChild(knopfMit("krone", "Zur Siegerehrung", "kr-haupt", lobbyEnde));
-    else if (lobbyLeiter()) w.appendChild(knopfMit("pfeil", "Nächste Runde", "kr-haupt", weiter));
+    else if (lobbyLeiter()) w.append(hinweis("Weiter mit Enter oder Leertaste."), knopfMit("pfeil", "Nächste Runde", "kr-haupt", weiter));
     else w.appendChild(el("p", "kr-hinweis kr-wartet", "Der Gastgeber startet die nächste Runde"));
-  } else w.appendChild(knopfMit(S.r + 1 < S.fenster.length ? "pfeil" : "krone", S.r + 1 < S.fenster.length ? "Nächste Runde" : "Zur Auswertung", "kr-haupt", weiter));
+  } else w.append(hinweis("Weiter mit Enter oder Leertaste."), knopfMit(S.r + 1 < S.fenster.length ? "pfeil" : "krone", S.r + 1 < S.fenster.length ? "Nächste Runde" : "Zur Auswertung", "kr-haupt", weiter));
+}
+/* Namensschild eines Spielers: Wappen in Stammesfarbe, Name, Stamm, Punkte (Review G1). */
+function namensSchild(p, cls, tag) {
+  const sp = W.spieler[p], st = sp[2] ? W.stamm.get(sp[2]) : null, b = el(tag || "div", "kr-namensschild " + (cls || ""));
+  const t = el("span", "txt");
+  t.append(el("b", null, sp[1]), el("small", null, (st ? "[" + st.tag + "]" : "ohne Stamm") + " · " + K.zahl(sp[4] || 0) + " Punkte · " + doerfer(sp[3] || 0)));
+  b.append(schild(stammFarbe(sp[2]), sp[1], "gross"), t);
+  return b;
+}
+/* „Wer wohnt hier?“: Die Antworten sind die Hauptsache und füllen die rechte Tafel, die Weltkarte kommt erst zur Auflösung. */
+function werWahl() {
+  const box = $("wahl");
+  box.replaceChildren();
+  S.wer.optionen.forEach((p, i) => {
+    const b = namensSchild(p, "", "button");
+    b.type = "button"; b.style.animationDelay = (0.08 + i * 0.07) + "s";
+    b.prepend(el("span", "taste", String(i + 1)));
+    b.addEventListener("click", () => werAntwort(p));
+    box.appendChild(b);
+  });
+  box.hidden = false;
+}
+/* Ergebnisband über der Weltkarte: Medaille, Entfernung, Punktbalken bis 5.000 (Review F2, G2). */
+function ergebnisBand() {
+  const box = $("ergband"), e = S.erg[S.r];
+  box.replaceChildren(); box.className = "kr-ergebnisband" + (G.modus === "wer" ? " wer" : "");
+  if (!e) { box.hidden = true; return; }
+  if (G.modus === "wer") {
+    const ok = !!e.p, st = el("span", "stempel " + (ok ? "ja" : "nein"), ok ? "Richtig" : e.wahl < 0 ? "Zeit um" : "Falsch"), z = el("div", "zeile");
+    st.prepend(zeichen(ok ? "haken" : "kreuz"));
+    z.append(st, namensSchild(e.ziel, "richtig"));
+    box.appendChild(z);
+    if (!ok && e.wahl >= 0) { const g = el("div", "getippt"); g.append("Getippt: ", el("s", null, W.spieler[e.wahl][1])); box.appendChild(g); }
+  } else {
+    const med = K.medaille(e.p, e.max), z = el("div", "zeile"), txt = el("div", "txt");
+    const titel = e.d == null ? "Kein Tipp" : e.d < 1 ? "Volltreffer!" : K.zahl(Math.round(e.d)) + (Math.round(e.d) === 1 ? " Feld daneben" : " Felder daneben");
+    const unter = (e.d == null ? "Die Zeit ist abgelaufen." : e.d < 1 ? "Mitten ins gesuchte Gebiet." : "Ein Adelsgeschlecht wäre " + K.laufzeit(e.d, AG_MIN) + " Stunden unterwegs.") +
+                  (e.max < K.MAX_PUNKTE ? " Möglich waren höchstens " + K.zahl(e.max) + "." : "");
+    txt.append(el("b", null, titel), el("small", null, unter));
+    const m = medaille(med);
+    m.classList.add("gross"); if (!med) m.classList.add("leer");
+    const pkt = el("b", "pkt");
+    zaehlen(pkt, 0, e.p, RUHIG ? 0 : 1100, x => "+" + K.zahl(x));
+    z.append(m, txt, pkt);
+    const bal = el("div", "punktbalken"), fu = el("i", "m" + med);
+    bal.appendChild(fu);
+    [0.3, 0.6, 0.9].forEach((q, i) => { const k = el("s", "m" + (i + 1)); k.style.left = (q * 100) + "%"; bal.appendChild(k); });
+    if (e.max < K.MAX_PUNKTE) { const gs = el("em"); gs.style.left = (e.max / K.MAX_PUNKTE * 100) + "%"; bal.appendChild(gs); }
+    setTimeout(() => { fu.style.width = (e.p / K.MAX_PUNKTE * 100) + "%"; }, RUHIG ? 0 : 380);
+    box.append(z, bal);
+  }
+  box.hidden = false;
+  if (!RUHIG) { void box.offsetWidth; box.classList.add("an"); }
 }
 function aufdecken() {
   if (S.phase !== "runde" || S.stufe >= 3) return;
@@ -1038,34 +1050,54 @@ function ausZiehen() {
 
 /* ---------- Weltkarte ---------- */
 function rgb(hex) { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
-/* Die Weltkarte zeigt die Dichte der Dörfer als Tusche auf Pergament, in Blöcken von 2 x 2 Feldern und weich
-   vergrößert. Einzelne Dörfer sind so nicht abzählbar: Die Karte soll zum Schätzen einladen, nicht zum Absuchen. */
-function ebene(art, scharf) {
-  const key = art + "|" + (scharf ? "scharf|" : "") + (document.documentElement.dataset.theme || "classic");
+/* Die Weltkarte als gezeichnete Karte (Review E1, F1): Die Dichte der Dörfer liegt als weiche Tusche auf dem Pergament,
+   je Feld gerechnet und zweimal weichgezeichnet, damit sie auch stark vergrößert nicht in Blöcke zerfällt. Darunter
+   Wälder, Seen und Hügel, soweit der Sammler sie schon geholt hat, und Kontinente im Wechsel leicht getönt. Einzelne
+   Dörfer bleiben bewusst unscharf: Die Karte lädt zum Schätzen ein, nicht zum Abzählen. */
+function weich(a, m, r) {                                           // Kastenweichzeichner, erst waagrecht, dann senkrecht
+  const t = new Float32Array(a.length), q = 1 / (2 * r + 1), k = i => Math.min(m - 1, Math.max(0, i));
+  for (let y = 0; y < m; y++) {
+    const o = y * m; let s = 0;
+    for (let x = -r; x <= r; x++) s += a[o + k(x)];
+    for (let x = 0; x < m; x++) { t[o + x] = s * q; s += a[o + k(x + r + 1)] - a[o + k(x - r)]; }
+  }
+  for (let x = 0; x < m; x++) {
+    let s = 0;
+    for (let y = -r; y <= r; y++) s += t[k(y) * m + x];
+    for (let y = 0; y < m; y++) { a[y * m + x] = s * q; s += t[k(y + r + 1) * m + x] - t[k(y - r) * m + x]; }
+  }
+}
+const LANDFARBE = {1: [70, 112, 50, 92], 2: [78, 128, 168, 150], 3: [150, 138, 84, 70]};
+function ebene(art) {
+  const key = art + (LAND ? "|land" : "");
   if (EBENEN[key]) return EBENEN[key];
-  const pal = PAL(), B = 2, m = MB.seite / B, zahl = new Uint8Array(m * m), stimmen = art === "staemme" ? new Map() : null;
+  const pal = PAL(), m = MB.seite, N = m * m, farbig = art === "staemme", A = new Float32Array(N);
+  const R = farbig ? new Float32Array(N) : null, Gr = farbig ? new Float32Array(N) : null, Bl = farbig ? new Float32Array(N) : null, cache = new Map();
   for (let i = 0; i < W.rows.length; i++) {
-    const r = W.rows[i], bx = ((((r[0] / 1000) | 0) - MB.x0) / B) | 0, by = ((r[0] % 1000 - MB.y0) / B) | 0;
-    if (bx < 0 || by < 0 || bx >= m || by >= m) continue;
-    const k = by * m + bx;
-    zahl[k]++;
-    if (stimmen) {
-      const sp = r[1] >= 0 ? W.spieler[r[1]] : null, farbe = sp ? stammFarbe(sp[2]) : pal.barbar;
-      if (!stimmen.has(k)) stimmen.set(k, {});
-      stimmen.get(k)[farbe] = (stimmen.get(k)[farbe] || 0) + 1;
+    const r = W.rows[i], x = ((r[0] / 1000) | 0) - MB.x0, y = r[0] % 1000 - MB.y0;
+    if (x < 0 || y < 0 || x >= m || y >= m) continue;
+    const k = y * m + x;
+    A[k] = 1;
+    if (farbig) {
+      const sp = r[1] >= 0 ? W.spieler[r[1]] : null, hex = sp ? stammFarbe(sp[2]) : pal.barbar;
+      if (!cache.has(hex)) cache.set(hex, rgb(hex));
+      const c = cache.get(hex); R[k] = c[0]; Gr[k] = c[1]; Bl[k] = c[2];
     }
   }
-  const klein = document.createElement("canvas"), kg = klein.getContext("2d");
-  klein.width = klein.height = m;
-  const bild = kg.createImageData(m, m), tinte = rgb(pal.tinte), deck = stimmen ? [0, 135, 188, 224, 244] : [0, 96, 150, 196, 232];
-  for (let k = 0; k < m * m; k++) {
-    if (!zahl[k]) continue;
-    let f = tinte;
-    if (stimmen) { const st = stimmen.get(k); f = rgb(Object.keys(st).sort((x, y) => st[y] - st[x])[0]); }
-    bild.data[k * 4] = f[0]; bild.data[k * 4 + 1] = f[1]; bild.data[k * 4 + 2] = f[2]; bild.data[k * 4 + 3] = deck[Math.min(4, zahl[k])];
+  [2, 2].forEach(r => [A, R, Gr, Bl].forEach(f => { if (f) weich(f, m, r); }));
+  const tusche = document.createElement("canvas"), tg = tusche.getContext("2d");
+  tusche.width = tusche.height = m;
+  const bild = tg.createImageData(m, m), tinte = rgb(pal.tinte);
+  for (let k = 0; k < N; k++) {
+    const a = A[k];
+    if (a < 0.012) continue;
+    const o = k * 4;
+    if (farbig) { bild.data[o] = R[k] / a; bild.data[o + 1] = Gr[k] / a; bild.data[o + 2] = Bl[k] / a; }
+    else { bild.data[o] = tinte[0]; bild.data[o + 1] = tinte[1]; bild.data[o + 2] = tinte[2]; }
+    bild.data[o + 3] = (farbig ? 246 : 232) * (1 - Math.exp(-(farbig ? 4.6 : 3.8) * a));
   }
-  kg.putImageData(bild, 0, 0);
-  const n = MB.seite * 2, cv = document.createElement("canvas"), g = cv.getContext("2d");
+  tg.putImageData(bild, 0, 0);
+  const n = m * 2, cv = document.createElement("canvas"), g = cv.getContext("2d");
   cv.width = cv.height = n;
   g.fillStyle = pal.pergament; g.fillRect(0, 0, n, n);
   const rand = K.zufall("pergament");
@@ -1073,10 +1105,40 @@ function ebene(art, scharf) {
     g.fillStyle = pal.fleck;
     ell(g, rand() * n, rand() * n, 20 + rand() * 90, 14 + rand() * 60); g.fill();
   }
-  g.imageSmoothingEnabled = !scharf; g.imageSmoothingQuality = "high";
-  g.drawImage(klein, 0, 0, m, m, 0, 0, n, n);
+  const f = n / m;
+  g.fillStyle = "rgba(122,84,30,.06)";                              // Kontinente im Wechsel leicht getönt
+  for (let ky = 0; ky < 10; ky++) for (let kx = 0; kx < 10; kx++) if ((kx + ky) % 2) g.fillRect((kx * 100 - MB.x0) * f, (ky * 100 - MB.y0) * f, 100 * f, 100 * f);
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+  if (LAND && LAND.abschnitte) {                                    // Landschaft grob eingefärbt, nur wo kein Dorf steht
+    const land = document.createElement("canvas"), lg = land.getContext("2d"), ln = LAND.n;
+    land.width = land.height = m;
+    const lb = lg.createImageData(m, m);
+    Object.keys(LAND.abschnitte).forEach(key => {
+      const teil = key.split("_"), sx = +teil[0] * ln - MB.x0, sy = +teil[1] * ln - MB.y0, z = LAND.abschnitte[key];
+      for (let j = 0; j < z.length; j++) {
+        const kl = z.charCodeAt(j) - 48, x = sx + j % ln, y = sy + ((j / ln) | 0);
+        if (!LANDFARBE[kl] || x < 0 || y < 0 || x >= m || y >= m || W.gitter[(y + MB.y0) * 1000 + x + MB.x0] >= 0) continue;
+        const o = (y * m + x) * 4, c = LANDFARBE[kl];
+        lb.data[o] = c[0]; lb.data[o + 1] = c[1]; lb.data[o + 2] = c[2]; lb.data[o + 3] = c[3];
+      }
+    });
+    lg.putImageData(lb, 0, 0);
+    g.globalAlpha = farbig ? 0.55 : 0.8; g.drawImage(land, 0, 0, n, n); g.globalAlpha = 1;
+  }
+  g.drawImage(tusche, 0, 0, n, n);
   EBENEN[key] = cv;
   return cv;
+}
+/* Zielfahne am gesuchten Gebiet: golden, mit Schwalbenschwanz, damit sie sich von den roten Tipps abhebt (Review F3). */
+function zielFahne(g, x, y, dpr, k) {
+  k = (k || 1) * dpr;
+  g.lineJoin = "round";
+  g.lineWidth = 2.2 * k; g.strokeStyle = "#1e1105";
+  g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 30 * k); g.stroke();
+  g.fillStyle = "#f0c02a"; g.lineWidth = 1.5 * k;
+  g.beginPath(); g.moveTo(x, y - 30 * k); g.lineTo(x + 20 * k, y - 30 * k); g.lineTo(x + 14 * k, y - 24.5 * k); g.lineTo(x + 20 * k, y - 19 * k); g.lineTo(x, y - 19 * k); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = "#a8291a"; ell(g, x + 7 * k, y - 24.5 * k, 2.6 * k, 2.6 * k); g.fill();
+  g.fillStyle = "#1e1105"; ell(g, x, y - 31 * k, 2 * k, 2 * k); g.fill();
 }
 function weltKlemmen() {
   WELT.z = Math.max(1, Math.min(MAX_ZOOM, WELT.z));
@@ -1108,7 +1170,7 @@ function weltZeichnen() {
   g.setTransform(1, 0, 0, 1, 0, 0);
   /* Nah herangezoomt werden die Blöcke scharf gezeichnet, sonst verschwimmt die Karte (Rückmeldung Dennis 20.12.2026 03:32). */
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
-  g.drawImage(ebene(G && G.karte === "staemme" ? "staemme" : "mono", WELT.z >= 1.6), (links - MB.x0) * 2, (oben - MB.y0) * 2, n / ppf * 2, n / ppf * 2, 0, 0, n, n);
+  g.drawImage(ebene(G && G.karte === "staemme" ? "staemme" : "mono"), (links - MB.x0) * 2, (oben - MB.y0) * 2, n / ppf * 2, n / ppf * 2, 0, 0, n, n);
   // Kontinente
   g.strokeStyle = pal.gitterWelt; g.lineWidth = dpr; g.fillStyle = pal.schrift;
   g.font = "700 " + Math.round(12.5 * dpr) + "px Georgia, 'Palatino Linotype', serif"; g.textBaseline = "top";
@@ -1118,14 +1180,16 @@ function weltZeichnen() {
     if (Y(k) >= 0 && Y(k) <= n) { g.moveTo(0, Math.round(Y(k)) + 0.5); g.lineTo(n, Math.round(Y(k)) + 0.5); }
   }
   g.stroke();
+  /* Kontinentnummern groß als Wasserzeichen in der Mitte (Review E1) */
+  const ks = Math.max(16 * dpr, Math.min(110 * dpr, ppf * 100 * 0.3));
+  g.font = "700 " + Math.round(ks) + "px Cinzel, Georgia, serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
   for (let ky = 0; ky < 10; ky++) for (let kx = 0; kx < 10; kx++) {
-    const x = X(kx * 100), y = Y(ky * 100);
-    if (!(x > -ppf * 60 && x < n - 30 * dpr && y > -ppf * 60 && y < n - 16 * dpr && x + ppf * 100 > 34 * dpr && y + ppf * 100 > 18 * dpr)) continue;
-    const lx = Math.max(x, 0) + 5 * dpr, ly = Math.max(y, 0) + 4 * dpr;
-    if (ly > n - 62 * dpr && (lx < 64 * dpr || lx > n - 150 * dpr)) continue;        // Platz für Windrose und Maßstab
-    g.lineWidth = 3.5 * dpr; g.lineJoin = "round"; g.strokeStyle = pal.pergament; g.strokeText("K" + ky + kx, lx, ly);
-    g.fillText("K" + ky + kx, lx, ly);
+    const x = X(kx * 100 + 50), y = Y(ky * 100 + 50);
+    if (x < ks * 0.9 || x > n - ks * 0.9 || y < ks * 0.4 || y > n - ks * 0.4) continue;
+    g.lineWidth = Math.max(2, ks * 0.08); g.strokeStyle = "rgba(255,248,225,.22)"; g.strokeText("K" + ky + kx, x, y);
+    g.fillStyle = "rgba(74,52,24,.17)"; g.fillText("K" + ky + kx, x, y);
   }
+  g.textAlign = "left"; g.textBaseline = "top";
   // Auflösung: Linien wachsen vom Tipp zum Ziel, dann erscheint das Ziel mit einem Ring (Wunsch Dennis 20.12.2026 03:53)
   const f = S.fenster[S.r], offen = G && S.phase !== "runde" && S.phase !== "warten" && f, jetzt = performance.now();
   if (offen) {
@@ -1138,14 +1202,19 @@ function weltZeichnen() {
     };
     S.andere.forEach(p => linie(p, p.farbe, 1.4));
     if (S.pin) linie(S.pin, pal.pin, 2.2);
+    const zr = $("zielring");
     if (a > 0.6) {
-      const t = (a - 0.6) / 0.4, b = Math.max(f.gr * ppf, 9 * dpr);
+      const t = (a - 0.6) / 0.4, b = Math.max(f.gr * ppf, 10 * dpr);
       g.globalAlpha = t;
-      g.lineWidth = 4 * dpr; g.strokeStyle = pal.hell; g.strokeRect(zx - b / 2, zy - b / 2, b, b);
-      g.lineWidth = 2 * dpr; g.strokeStyle = pal.ziel; g.strokeRect(zx - b / 2, zy - b / 2, b, b);
-      if (t < 1) { g.globalAlpha = 1 - t; g.lineWidth = 3 * dpr; g.strokeStyle = pal.gold; ell(g, zx, zy, b / 2 + t * 34 * dpr, b / 2 + t * 34 * dpr); g.stroke(); }
+      g.fillStyle = "rgba(240,192,42,.28)"; g.fillRect(zx - b / 2, zy - b / 2, b, b);
+      g.lineWidth = 4.5 * dpr; g.strokeStyle = pal.hell; g.strokeRect(zx - b / 2, zy - b / 2, b, b);
+      g.lineWidth = 2.2 * dpr; g.strokeStyle = pal.ziel; g.strokeRect(zx - b / 2, zy - b / 2, b, b);
+      zielFahne(g, zx, zy - b / 2 + 1 * dpr, dpr, Math.min(1.3, 0.8 + t * 0.4));
       g.globalAlpha = 1;
-    }
+      if (zr && zx > -20 && zx < n + 20 && zy > -20 && zy < n + 20) {
+        zr.hidden = false; zr.style.left = (zx / dpr) + "px"; zr.style.top = (zy / dpr) + "px"; zr.style.setProperty("--d", Math.round(b / dpr + 16) + "px");
+      } else if (zr) zr.hidden = true;
+    } else if (zr) zr.hidden = true;
     /* Funkenregen am Ziel, umso stärker, je mehr Punkte der Tipp bringt */
     const e = S.erg[S.r], tf = (jetzt - (S.aufZeit || 0) - 600) / 1300;
     if (!RUHIG && e && e.p > 0 && G.modus !== "wer" && tf > 0 && tf < 1) {
@@ -1172,6 +1241,24 @@ function weltZeichnen() {
     }
     pinZeichnen(g, px, py + dy, pal.pin, pal, dpr);
   }
+  /* Zierrand wie auf alten Karten: Leiste mit abwechselnden Feldern, zugleich ein Maßstab (Review E1) */
+  const kante = 6 * dpr, schritt = ppf * 10 >= 8 * dpr ? 10 : ppf * 50 >= 8 * dpr ? 50 : 100;
+  g.fillStyle = "#f4e4bc";
+  g.fillRect(0, 0, n, kante); g.fillRect(0, n - kante, n, kante); g.fillRect(0, 0, kante, n); g.fillRect(n - kante, 0, kante, n);
+  g.fillStyle = "#3a2508";
+  for (let k = Math.floor(links / schritt) * schritt; k < links + n / ppf; k += schritt) {
+    if (((k / schritt) % 2 + 2) % 2) continue;
+    const a0 = Math.max(0, X(k)), a1 = Math.min(n, X(k + schritt));
+    if (a1 > a0) { g.fillRect(a0, 0, a1 - a0, kante / 2); g.fillRect(a0, n - kante / 2, a1 - a0, kante / 2); }
+  }
+  for (let k = Math.floor(oben / schritt) * schritt; k < oben + n / ppf; k += schritt) {
+    if (((k / schritt) % 2 + 2) % 2) continue;
+    const a0 = Math.max(0, Y(k)), a1 = Math.min(n, Y(k + schritt));
+    if (a1 > a0) { g.fillRect(0, a0, kante / 2, a1 - a0); g.fillRect(n - kante / 2, a0, kante / 2, a1 - a0); }
+  }
+  g.strokeStyle = "#3a2508"; g.lineWidth = Math.max(1, dpr);
+  g.strokeRect(kante + 0.5, kante + 0.5, n - 2 * kante - 1, n - 2 * kante - 1);
+  g.strokeRect(kante / 2, kante / 2, n - kante, n - kante);
   // Windrose und Maßstab
   const mass = [100, 50, 20, 10].find(m => m * ppf <= n * 0.3) || 10, mx = n - 14 * dpr, my = n - 16 * dpr;
   g.globalAlpha = 0.86; g.fillStyle = pal.pergament;
@@ -1250,16 +1337,27 @@ function weltBedienen() {
 }
 function groesse() {
   if ($("spiel").hidden) return;
-  /* So groß, dass Karte und eine kurze Legende ohne Scrollen ins Fenster passen: gemessen wird, wo der Rahmen wirklich beginnt
-     (die Kopfleiste der Seite ist je nach Fensterbreite ein- bis dreizeilig). */
-  const spalte = $("tafel-aus").clientWidth, oben = $("rahmen-welt").getBoundingClientRect().top + window.scrollY;
-  const unten = $("legende").offsetHeight + 12 + 2 + 16;           // Legende, Rahmen, Kante der Tafel, Rand der Seite
-  const seite = Math.max(260, Math.min(spalte - 36, window.innerHeight - oben - unten, 780));
-  $("buehne").style.setProperty("--kr-seite", seite + "px");
+  /* Das Spielfeld ist das größte Bild (Review E2): Die Karten werden so groß, wie Breite und Höhe es zulassen, die Legende
+     steht als schmale Spalte neben dem Ausschnitt. Gemessen wird, wo der Rahmen wirklich beginnt. */
+  const bu = $("buehne"), ta = $("tafel-aus"), cs = getComputedStyle(ta), bs = getComputedStyle(bu), schmal = window.innerWidth < 900;
+  $("stammlegende").hidden = !G || G.karte !== "staemme";
+  const neben = Math.round(Math.max(170, Math.min(240, window.innerWidth * 0.115)));
+  const stamm = $("stammlegende").hidden ? 0 : Math.round(Math.max(120, Math.min(150, window.innerWidth * 0.075)));
+  bu.style.setProperty("--kr-neben", neben + "px"); bu.style.setProperty("--kr-neben-stamm", stamm + "px");
+  $("tafel-welt").classList.toggle("mitleg", !!stamm);
+  const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), rand = 16, lueck = schmal ? 0 : parseFloat(bs.columnGap) || 26;
+  const innen = bu.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight);
+  const nachBreite = schmal ? innen - pad - rand - neben : (innen - lueck - 2 * pad - 2 * rand - neben - stamm) / 2;
+  const oben = $("rahmen-aus").getBoundingClientRect().top + window.scrollY;
+  const nachHoehe = schmal ? 640 : window.innerHeight - oben - rand - parseFloat(cs.paddingBottom) - 16;
+  const seite = Math.floor(Math.max(260, Math.min(nachBreite, nachHoehe, 940)));
+  bu.style.setProperty("--kr-seite", seite + "px");
+  $("spiel").style.setProperty("--kr-breite", (schmal ? innen : 2 * (seite + rand + pad + 2) + neben + stamm + lueck) + "px");
   [AUS, WELT].forEach(c => {
     c.dpr = Math.min(window.devicePixelRatio || 1, 2); c.css = seite; c.px = Math.round(seite * c.dpr);
     if (c.cv.width !== c.px) c.cv.width = c.cv.height = c.px;
   });
+  if (G && S.sicht) legende();
   ausZeichnen(); weltZeichnen();
 }
 
@@ -1884,13 +1982,16 @@ Promise.all([loadData("villages"), loadData("players"), loadData("allies"), load
     const e = K.einstellungen({modus: S.modus, startwert: "xxxx", zeit: alt.zeit, gebiet: alt.gebiet, stamm: alt.stamm, karte: alt.karte});
     S.zeit = e.zeit; S.gebiet = e.gebiet; S.karte = e.karte; if (DORFNAME[alt.dorf]) S.dorf = alt.dorf; if (STUFENNAME[alt.stufe]) S.werStufe = alt.stufe; S.stamm = W.stamm.has(e.stamm) ? e.stamm : 0;
     startBauen(); ausZiehen(); weltBedienen();
-    loadData("landschaft").then(d => { if (d && d.abschnitte && d.n) { LAND = d; ausZeichnen(); } }).catch(() => {});
+    loadData("landschaft").then(d => { if (d && d.abschnitte && d.n) { LAND = d; EBENEN = {}; HELD.grund = null; ausZeichnen(); weltZeichnen(); } }).catch(() => {});
     const l = K.linkLesen(location.hash);
     if (l) einladungZeigen(l);
     zeige("start"); startAktualisieren();
     window.addEventListener("resize", groesse);
     window.addEventListener("pagehide", () => { if (LV.raum && LV.ich && !LV.n) LV.raum.loeschen("spieler/" + LV.ich); });
     document.addEventListener("keydown", ev => {
+      if (G && S.phase === "runde" && G.modus === "wer" && /^[1-4]$/.test(ev.key) && !/^(INPUT|SELECT|TEXTAREA)$/.test(ev.target.tagName) && !document.querySelector("dialog[open]")) {
+        werAntwort(S.wer.optionen[+ev.key - 1]); return;                 // Tasten 1 bis 4 wählen ein Namensschild
+      }
       if (!G || /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(ev.target.tagName) || (ev.key !== "Enter" && ev.key !== " ")) return;
       if (S.phase === "runde" && S.pin) { ev.preventDefault(); tippAbgeben(); }
       else if (S.phase === "aufloesung") { ev.preventDefault(); weiter(); }

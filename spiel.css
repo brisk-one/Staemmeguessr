@@ -1040,3 +1040,143 @@ button.tw.sg-pfeilknopf{display:grid; place-items:center; width:38px; height:38p
 button.tw.sg-pfeilknopf:hover:not(:disabled){transform:translateY(-1px); background:radial-gradient(circle at 35% 30%,#fff6d6,#e8c466 60%,#b8892a)}
 button.tw.sg-pfeilknopf:active:not(:disabled){transform:translateY(2px); box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 1px 0 #5a3d0c}
 button.tw.sg-pfeilknopf:disabled{visibility:hidden}
+
+/* ---------- Design-Review, Etappe 2: Rundenansicht (Dennis 20.12.2026 16:27) ----------
+   Das Spielfeld ist das größte Bild: Titel, Hinweis und Knopf teilen sich eine Zeile, die Legende steht als Spalte neben
+   dem Ausschnitt, die Zoomknöpfe liegen auf der Karte. Eine Uhr (die Lunte), große Statuswerte, Ergebnisband. */
+body[data-ansicht="spiel"] main.kr{max-width:none}
+#spiel>.kr-kopf,#spiel>.kr-lunte{width:var(--kr-breite,auto); max-width:100%; margin-inline:auto; box-sizing:border-box}
+.kr-buehne{grid-template-columns:auto auto; justify-content:center; align-items:start; gap:0 26px; padding:4px 0 0}
+.kr-buehne>.kr-tafel{grid-row:auto; grid-template-rows:58px auto; grid-template-columns:auto minmax(0,1fr) var(--leg,0px); align-self:start; align-content:start;
+  box-sizing:content-box; width:calc(var(--kr-seite,420px) + 16px + var(--leg,0px)); padding:6px 18px 18px; column-gap:0}
+#tafel-aus{--leg:var(--kr-neben,200px)}
+#tafel-welt.mitleg{--leg:var(--kr-neben-stamm,130px)}
+.kr-tafel>h2{grid-row:1; grid-column:1; align-self:center; padding:0 16px 0 0; white-space:nowrap}
+.kr-tafel>.kr-aktion{grid-row:1; grid-column:2 / 4; height:58px; padding:0; display:flex; flex-wrap:nowrap; align-items:center; justify-content:flex-end; gap:12px; overflow:visible; min-width:0}
+.kr-tafel>.kr-aktion .kr-hinweis{flex:1 1 auto; min-width:0; max-height:2.8em; overflow:hidden; margin:0; font-size:13.5px; line-height:1.4}
+.kr-tafel>.kr-aktion button.tw{flex:none; white-space:nowrap}
+.kr-tafel>.kr-rahmen{grid-row:2; grid-column:1 / 3; justify-self:start; margin:0}
+.kr-tafel>.kr-legende{grid-row:2; grid-column:3; height:calc(var(--kr-seite,420px) + 16px); min-height:0; box-sizing:border-box; padding:0 0 0 14px;
+  display:flex; flex-direction:column; gap:0; overflow:hidden}
+.kr-tafel>.kr-legende[hidden]{display:none}
+.kr-tafel>.kr-rangtafel{grid-row:2; grid-column:1 / -1; margin:0}
+@media (max-width:899px){ .kr-buehne{grid-template-columns:auto; gap:14px} }
+/* Legende als Spalte: Wappen, Name, darunter Stamm und Dörfer */
+.kr-legende .kr-leg{display:grid; grid-template-columns:22px auto minmax(0,1fr); column-gap:8px; row-gap:0; align-items:center; flex:none;
+  padding:6px 2px 6px 0; border-bottom:1px dashed rgba(125,81,15,.3); white-space:nowrap}
+.kr-legende .kr-leg>.kr-wappen{grid-column:1; grid-row:1 / span 2}
+.kr-legende .kr-leg>b{grid-column:2 / 4; grid-row:1; font-size:14px; overflow:hidden; text-overflow:ellipsis}
+.kr-legende .kr-leg>span{grid-column:2; grid-row:2; font-size:12.5px}
+.kr-legende .kr-leg>em{grid-column:3; grid-row:2; justify-self:end; font-size:12.5px; margin:0; padding:0}
+.kr-legende .kr-leg.kr-mehr{display:block; border-bottom:0; padding-top:8px}
+#stammlegende .kr-leg{grid-template-columns:24px minmax(0,1fr); padding:5px 0}
+#stammlegende .kr-leg>b{grid-column:2; grid-row:1 / span 2}
+.kr-legende>.kr-hinweis{margin:4px 0 0; font:italic 13.5px/1.5 var(--serif); color:#5c4415}
+/* Zoomknöpfe als Messingknöpfe auf der Karte */
+.kr-zoom{position:absolute; right:12px; top:12px; z-index:3; display:grid; gap:7px}
+.kr-zoom button.tw{display:grid; place-items:center; width:34px; height:34px; padding:0 0 1px; border-radius:50%; cursor:pointer; font:700 21px/1 Georgia,serif; color:#3a2508;
+  border:1px solid #5a3d0c; background:radial-gradient(circle at 35% 30%,#fff0bf,#dcb04a 60%,#a97c22);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 2px 0 #5a3d0c, 0 4px 8px rgba(0,0,0,.35); transition:transform .12s ease-out}
+.kr-zoom button.tw:hover{transform:translateY(-1px); background:radial-gradient(circle at 35% 30%,#fff6d6,#e8c466 60%,#b8892a)}
+.kr-zoom button.tw:active{transform:translateY(2px); box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 0 0 #5a3d0c}
+.kr-zoom svg{width:17px; height:17px}
+/* E3: eine Uhr. Die Sekunden glühen am brennenden Ende der Lunte */
+.kr-lunte{height:30px; margin:0 auto 4px}
+.kr-lunte #lunte-rest::after{display:none}
+.kr-glut{position:absolute; top:50%; z-index:2; left:100%; transform:translate(-100%,-50%); min-width:34px; height:26px; padding:0 8px; box-sizing:border-box; border-radius:13px;
+  display:grid; place-items:center; font:700 16px/1 var(--titel); font-variant-numeric:tabular-nums; color:#ffe08a; white-space:nowrap;
+  background:radial-gradient(circle at 50% 40%,#6a320c,#2a1204); border:1px solid #f0a030; box-shadow:0 0 12px 3px rgba(255,140,30,.55), inset 0 0 7px rgba(255,170,60,.45); text-shadow:0 0 7px rgba(255,190,80,.95)}
+.kr-glut:empty{display:none}
+.kr-lunte.knapp .kr-glut{color:#fff; background:radial-gradient(circle,#c8402c,#5a0e08); border-color:#ffb070; box-shadow:0 0 16px 5px rgba(255,80,40,.6); animation:kr-pochen .5s ease-in-out infinite alternate}
+/* E4, G3: Statuswerte sind die größten Zahlen im Kopf */
+.kr-kopf{min-height:66px}
+.kr-kopf .wert{display:inline-grid; grid-auto-flow:row; justify-items:start; align-content:center; gap:3px}
+.kr-kopf .wert small{font:700 11px/1 var(--titel); letter-spacing:.12em; text-transform:uppercase; color:#d9c08c}
+.kr-kopf .wert b{font:700 21px/1 var(--titel); color:#fff3d8}
+#kr-summe{grid-template-columns:auto auto; column-gap:8px}
+#kr-summe::before{grid-column:1; grid-row:1 / span 2; width:30px; height:30px; align-self:center}
+#kr-summe small{grid-column:2; grid-row:1} #kr-summe b{grid-column:2; grid-row:2; font-size:28px; color:#ffe39a; text-shadow:0 2px 0 rgba(0,0,0,.5), 0 0 10px rgba(240,192,42,.35)}
+.kr-pips{gap:5px}
+.kr-pips i{width:28px; height:33px}
+.kr-pips.viele i{width:24px; height:28px}
+.kr-pips text{font-size:10px}
+/* F2: Ergebnisband über der Weltkarte */
+.kr-ergebnisband{position:absolute; z-index:4; left:12px; right:58px; top:12px; padding:11px 16px 13px; border:1px solid #8a6a2e; border-radius:6px; color:#2b1d06; transform-origin:50% 0;
+  background:radial-gradient(120% 140% at 15% 0%,rgba(255,255,255,.6),transparent 60%), #f6e9c6;
+  box-shadow:0 12px 26px rgba(0,0,0,.45), inset 0 0 0 3px rgba(255,255,255,.35), inset 0 0 0 4px rgba(138,106,46,.3)}
+.kr-ergebnisband[hidden]{display:none}
+.kr-ergebnisband.an{animation:kr-band-ein .55s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes kr-band-ein{0%{opacity:0; transform:translateY(-22px) scaleY(.55)} 100%{opacity:1; transform:none}}
+.kr-ergebnisband .zeile{display:flex; align-items:center; gap:14px; min-width:0}
+.kr-ergebnisband .txt{flex:1 1 auto; min-width:0; display:grid; gap:3px}
+.kr-ergebnisband .txt b{font:700 19px/1.15 var(--titel); letter-spacing:.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.kr-ergebnisband .txt small{font:italic 13px/1.3 var(--serif); color:#5c4415; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.kr-ergebnisband .pkt{flex:none; font:800 30px/1 var(--titel); color:#a8291a; text-shadow:0 1px 0 #fff; font-variant-numeric:tabular-nums; white-space:nowrap}
+.kr-med.gross{display:block; flex:none; width:46px; height:46px; margin:0}
+.kr-med.gross svg{display:block; width:100%; height:100%}
+.kr-med.leer{border:2px dashed rgba(122,84,30,.45); border-radius:50%; box-sizing:border-box; width:40px; height:40px}
+.kr-ergebnisband.an .kr-med.gross:not(.leer){animation:kr-medaille-sprung .7s .95s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes kr-medaille-sprung{0%{transform:scale(0) rotate(-40deg)} 100%{transform:none}}
+.punktbalken{position:relative; height:13px; margin-top:10px; border-radius:7px; overflow:hidden; border:1px solid #8a6a2e;
+  background:linear-gradient(#d6c091,#ebdcb6); box-shadow:inset 0 2px 3px rgba(0,0,0,.25)}
+.punktbalken i{position:absolute; left:0; top:0; bottom:0; width:0; background:linear-gradient(#e07060,#a8291a); transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+.punktbalken i.m1{background:linear-gradient(#e7ad74,#b87333)} .punktbalken i.m2{background:linear-gradient(#f1f3f6,#aab0b8)} .punktbalken i.m3{background:linear-gradient(#fbe27a,#d6a91f)}
+.punktbalken i::after{content:""; position:absolute; inset:0 0 55% 0; background:rgba(255,255,255,.35)}
+.punktbalken s{position:absolute; top:0; bottom:0; width:2px; margin-left:-1px; background:rgba(58,37,8,.4); text-decoration:none; z-index:1}
+.punktbalken em{position:absolute; top:0; bottom:0; right:0; z-index:1; background:repeating-linear-gradient(45deg,rgba(58,37,8,.32) 0 4px,transparent 4px 8px)}
+/* G1, G2: Namensschilder bei „Wer wohnt hier?“, Stempel im eigenen Rahmen */
+.kr-wahl{position:absolute; inset:0; z-index:6; display:grid; grid-template-rows:repeat(4,minmax(0,1fr)); gap:12px; padding:16px; box-sizing:border-box;
+  background:radial-gradient(120% 90% at 30% 10%,#faf1d3,#e8d4a2)}
+.kr-wahl[hidden]{display:none}
+.kr-namensschild{display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:12px; min-width:0; text-align:left}
+button.kr-namensschild{grid-template-columns:auto auto minmax(0,1fr); gap:14px; padding:8px 18px; font:inherit; color:#2b1d06; cursor:pointer;
+  border:1px solid #8a6a2e; border-radius:8px; background:linear-gradient(#fbf2d6,#ecd9a8);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65), 0 3px 0 #8a6a2e, 0 6px 12px rgba(0,0,0,.16); transition:transform .15s ease-out, background .15s;
+  animation:kr-schild-ein .45s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes kr-schild-ein{0%{opacity:0; transform:translateX(26px)} 100%{opacity:1; transform:none}}
+button.kr-namensschild:hover{transform:translateY(-2px) rotate(-.35deg); background:linear-gradient(#fff7e0,#f2e0b2)}
+button.kr-namensschild:active{transform:translateY(2px); box-shadow:inset 0 1px 0 rgba(255,255,255,.65), 0 1px 0 #8a6a2e}
+.kr-namensschild .taste{display:grid; place-items:center; width:26px; height:26px; border-radius:5px; border:1px solid #8a6a2e; background:#f4e4bc; box-shadow:0 2px 0 #8a6a2e;
+  font:700 13px/1 Verdana,Geneva,sans-serif; color:#5c4415}
+.kr-namensschild .kr-schild.gross{width:44px; height:48px}
+.kr-namensschild .txt{display:grid; gap:4px; min-width:0}
+.kr-namensschild .txt b{font:700 clamp(17px,calc(var(--kr-seite,420px) * .036),25px)/1.15 var(--serif); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.kr-namensschild .txt small{font:13px/1.3 var(--serif); color:#5c4415; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.kr-ergebnisband .kr-namensschild{flex:1 1 auto}
+.kr-ergebnisband .kr-namensschild .kr-schild.gross{width:36px; height:40px}
+.kr-ergebnisband .kr-namensschild .txt b{font-size:19px}
+.stempel{display:inline-flex; align-items:center; gap:6px; flex:none; padding:6px 12px; border:3px double currentColor; border-radius:6px; transform:rotate(-6deg);
+  font:800 17px/1 var(--titel); letter-spacing:.08em; text-transform:uppercase}
+.stempel .kr-zeichen{width:18px; height:18px}
+.stempel.ja{color:#2e6b1f} .stempel.nein{color:#a8291a}
+.kr-ergebnisband.an .stempel{animation:kr-stempel .45s .45s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes kr-stempel{0%{opacity:0; transform:scale(2.1) rotate(-14deg)} 100%{opacity:1; transform:rotate(-6deg)}}
+.kr-ergebnisband .getippt{margin:7px 0 0 4px; font:italic 13px/1.3 var(--serif); color:#5c4415}
+.kr-ergebnisband .getippt s{color:#a8291a}
+/* F3: Das Ziel pulsiert golden */
+.kr-zielring{position:absolute; z-index:2; width:var(--d,30px); height:var(--d,30px); margin:calc(var(--d,30px) / -2) 0 0 calc(var(--d,30px) / -2); pointer-events:none}
+.kr-zielring[hidden]{display:none}
+.kr-zielring::before,.kr-zielring::after{content:""; position:absolute; inset:0; border-radius:50%; border:3px solid #f0c02a; box-shadow:0 0 10px rgba(240,192,42,.85);
+  animation:kr-zielpuls 1.8s ease-out infinite}
+.kr-zielring::after{animation-delay:.9s}
+@keyframes kr-zielpuls{0%{transform:scale(.85); opacity:.95} 100%{transform:scale(2.2); opacity:0}}
+@media (prefers-reduced-motion:reduce){ .kr-zielring::before,.kr-zielring::after,.kr-glut,button.kr-namensschild,.kr-ergebnisband.an,.kr-ergebnisband.an *{animation:none !important} }
+.kr-tafel>#stammlegende{height:calc(var(--kr-seite,420px) + 16px)}
+.kr-tafel>.kr-aktion{container-type:inline-size}
+.kr-tafel>.kr-aktion .kr-hinweis{align-items:flex-start}
+@container (max-width:340px){ .kr-tafel>.kr-aktion .kr-hinweis{display:none} }
+.kr-tafel>.kr-rahmen{container-type:inline-size}
+@container (max-width:560px){
+  .kr-ergebnisband{padding:9px 12px 10px; right:54px}
+  .kr-ergebnisband .zeile{gap:10px}
+  .kr-ergebnisband .txt b{font-size:16px}
+  .kr-ergebnisband .txt small{white-space:normal; font-size:12px; line-height:1.25; max-height:2.5em}
+  .kr-ergebnisband .pkt{font-size:24px}
+  .kr-med.gross{width:36px; height:36px} .kr-med.leer{width:32px; height:32px}
+  .stempel{font-size:14px; padding:5px 8px}
+  .kr-ergebnisband .kr-namensschild .txt b{font-size:16px}
+  .kr-wahl{gap:8px; padding:10px}
+  button.kr-namensschild{padding:6px 12px; gap:10px}
+  .kr-namensschild .kr-schild.gross{width:36px; height:40px}
+}
+@container (max-width:560px){ .kr-ergebnisband .kr-namensschild .txt b{white-space:normal; font-size:15px; line-height:1.15} }
