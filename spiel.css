@@ -1180,3 +1180,147 @@ button.kr-namensschild:active{transform:translateY(2px); box-shadow:inset 0 1px 
   .kr-namensschild .kr-schild.gross{width:36px; height:40px}
 }
 @container (max-width:560px){ .kr-ergebnisband .kr-namensschild .txt b{white-space:normal; font-size:15px; line-height:1.15} }
+
+/* ---------- Design-Review, Etappe 3: Start (Dennis 20.12.2026 16:27) ---------- */
+/* A1: Laden mit Titel und einer Pergamentrolle, die sich mit dem Fortschritt entrollt */
+.kr-lade{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:26px; min-height:min(70vh,640px); margin:0; font:inherit}
+.kr-lade[hidden]{display:none}
+.sg-ladetitel{margin:0; font:900 clamp(44px,7vw,96px)/1 var(--titel); letter-spacing:.02em; text-transform:uppercase; text-align:center; color:var(--gold-hell);
+  text-shadow:0 3px 0 #5a3a0a, 0 6px 18px rgba(0,0,0,.6)}
+.sg-rolle{--p:0; position:relative; display:flex; align-items:center; height:120px; width:calc(44px + var(--p) * (min(560px,80vw) - 44px))}
+.sg-rolle .blatt{flex:1; height:96px; min-width:0; border-top:1px solid #8a6a2e; border-bottom:1px solid #8a6a2e;
+  background:radial-gradient(circle at 20% 40%,rgba(74,52,24,.35) 0 2px,transparent 3px) 0 0/22px 18px,
+             radial-gradient(circle at 60% 70%,rgba(74,52,24,.28) 0 1.6px,transparent 2.6px) 0 0/17px 23px,
+             linear-gradient(90deg,transparent 49.5%,rgba(74,52,24,.25) 50%,transparent 50.5%) 0 0/60px 100%,
+             linear-gradient(transparent 49%,rgba(74,52,24,.25) 50%,transparent 51%) 0 0/100% 48px, #ecdcb0;
+  box-shadow:inset 0 8px 10px -6px rgba(0,0,0,.35), inset 0 -8px 10px -6px rgba(0,0,0,.35)}
+.sg-rolle .stab{position:relative; z-index:1; flex:none; width:22px; height:120px; border-radius:11px; border:1px solid #2a1405;
+  background:linear-gradient(90deg,#5e3210,#b07a3a 40%,#e0b070 52%,#8a5422 70%,#4a270c); box-shadow:0 4px 10px rgba(0,0,0,.5)}
+.sg-rolle .stab::before,.sg-rolle .stab::after{content:""; position:absolute; left:50%; width:30px; height:12px; margin-left:-15px; border-radius:6px;
+  background:radial-gradient(circle at 40% 35%,#f7e08a,#b8892a 60%,#6b4a08); border:1px solid #3a2508}
+.sg-rolle .stab::before{top:-7px} .sg-rolle .stab::after{bottom:-7px}
+.sg-rolle .stab.rechts{animation:sg-rollen 1.2s linear infinite}
+@keyframes sg-rollen{50%{filter:brightness(1.12)}}
+.sg-ladezeile{margin:0; font:italic 16px/1.4 var(--serif); color:var(--kr-titel-2)}
+.sg-ladezeile b{font:700 16px/1 var(--titel); font-style:normal; color:var(--gold-hell); margin-left:8px}
+.kr-lade.fehler .sg-rolle{filter:grayscale(.8); opacity:.6}
+/* B3: Auf großen Bildschirmen wächst die Startseite mit; die Kopfleiste hält sich an die Inhaltsbreite */
+body:not([data-ansicht="spiel"]) .sg-leiste{padding-inline:max(clamp(10px,2vw,22px), calc((100vw - clamp(1280px,72vw,1760px)) / 2))}
+@media (min-width:900px) and (min-height:540px){
+  body[data-ansicht="start"] main.kr{max-width:none}
+  #start:not([hidden]){max-width:clamp(1280px,72vw,1760px)}
+  .sg-karten,.sg-abschnitt{max-width:none}
+  .sg-titel h1{font-size:clamp(38px,min(6.6vw,11vh),132px)}
+  .sg-unter{font-size:clamp(15px,min(1.05vw,2.2vh),21px); max-width:46ch}
+}
+/* B1: Der Spielen-Knopf ist die Hauptsache, in Ruhe zieht ein langsamer Glanz darüber; die Settings-Karte tritt zurück */
+@media (min-width:1181px) and (min-height:861px){ button.tw.sg-spielen{font-size:clamp(19px,1.15vw,24px); padding:20px 40px 20px 32px; min-height:64px} }
+button.tw.sg-spielen{overflow:hidden}
+button.tw.sg-spielen::after{content:""; position:absolute; top:0; bottom:0; left:-40%; width:28%; transform:skewX(-20deg); pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,240,200,.38),transparent); animation:kr-glanz 5.5s 1.2s ease-in-out infinite}
+.sg-regelkarte{flex:0 1 236px; min-width:214px; padding:8px 11px 10px; opacity:.94;
+  background:radial-gradient(120% 90% at 20% 0%,rgba(255,255,255,.25),transparent 55%), linear-gradient(#eadab0,#d9c08a);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.2), 0 3px 0 #3f2607, 0 8px 14px rgba(0,0,0,.4)}
+.sg-regelkarte li svg{width:22px; height:22px}
+button.tw.sg-aendern{padding:7px 10px; font-size:13px}
+/* B6: lesbare Texte auf dem Holz */
+.sg-best{font-size:14px; color:#ecd9b0}
+.sg-los .kr-hinweis{font-size:13.5px; color:#ecd9b0}
+.sg-spielkarte .text{font-size:12.5px; color:#4e3a12}
+@media (min-width:1181px) and (max-height:700px){
+  .sg-spielkarte .text{display:block; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:12px; line-height:1.3}
+  .sg-spielkarte .bild{aspect-ratio:7/2}
+}
+/* B4: Siegel der Tagesrunde unter dem Spielen-Knopf */
+.sg-tagsiegel{display:flex; align-items:center; gap:12px; margin-top:14px; padding:6px 16px 6px 6px; max-width:100%; cursor:pointer; text-align:left; font:inherit; color:#f6e3b0;
+  border:1px solid #1e1105; border-radius:30px; background:linear-gradient(#5e3210,#3f210a); box-shadow:inset 0 1px 0 rgba(255,220,160,.25), 0 3px 0 #1e1105, 0 6px 12px rgba(0,0,0,.35);
+  transition:transform .15s ease-out}
+.sg-tagsiegel[hidden]{display:none}
+.sg-tagsiegel:hover{transform:translateY(-2px)}
+.sg-tagsiegel .siegel{flex:none; display:grid; place-items:center; width:44px; height:44px; border-radius:50%;
+  background:radial-gradient(circle at 38% 32%,#d8503a,#a8291a 55%,#6e1309); box-shadow:inset 0 0 0 3px rgba(255,190,160,.25), 0 2px 4px rgba(0,0,0,.5)}
+.sg-tagsiegel .siegel svg{width:30px; height:30px}
+.sg-tagsiegel:not(.fertig) .siegel svg{animation:sg-sonne 14s linear infinite}
+@keyframes sg-sonne{to{transform:rotate(360deg)}}
+.sg-tagsiegel .txt{display:grid; gap:3px; min-width:0}
+.sg-tagsiegel b{font:700 15px/1.1 var(--titel); letter-spacing:.04em; color:var(--gold-hell); white-space:nowrap}
+.sg-tagsiegel small{font:13px/1.2 var(--serif); color:#e8d3a6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.sg-tagsiegel.fertig .siegel{background:radial-gradient(circle at 38% 32%,#f7e08a,#d6a91f 55%,#8a6414)}
+.sg-tagsiegel.fertig .siegel svg circle{fill:#fff6c9}
+/* B5: Spielerwappen oben rechts mit Name, Rang und Platz */
+.sg-spielerwappen{display:flex; align-items:center; gap:9px; margin-left:auto; padding:3px 14px 3px 6px; cursor:pointer; font:inherit; color:#f6e3b0; text-align:left;
+  border:1px solid rgba(240,217,122,.3); border-radius:8px; background:linear-gradient(rgba(255,220,160,.08),rgba(0,0,0,.15)); transition:background .15s}
+.sg-spielerwappen[hidden]{display:none}
+.sg-spielerwappen:hover{background:linear-gradient(rgba(255,220,160,.16),rgba(0,0,0,.1))}
+.sg-spielerwappen .kr-schild{width:26px; height:29px}
+.sg-spielerwappen .txt{display:grid; gap:2px}
+.sg-spielerwappen b{font:700 14px/1.1 var(--titel); letter-spacing:.03em; color:var(--gold-hell); white-space:nowrap; max-width:180px; overflow:hidden; text-overflow:ellipsis}
+.sg-spielerwappen small{display:flex; align-items:center; gap:5px; font:12.5px/1.1 var(--serif); color:#d9c08c; white-space:nowrap}
+.sg-spielerwappen small .kr-zeichen{width:14px; height:14px}
+.sg-spielerwappen:not([hidden])~.sg-leistenknopf.messing{margin-left:8px}
+/* B7: Rangliste als dunkle Plakette, sie leuchtet nur, wenn es etwas Neues gibt */
+.sg-leistenknopf.messing{color:#f0d97a; border-color:#1e1105; background:linear-gradient(#5e3a14,#3f2408); box-shadow:inset 0 1px 0 rgba(240,217,122,.3), inset 0 0 0 1px rgba(240,217,122,.18), 0 2px 0 #1e1105}
+.sg-leistenknopf.messing:hover{background:linear-gradient(#6e4618,#4a2a0a)}
+.sg-leistenknopf.messing.neu{color:#3a2508; border-color:#6b4a08; background:linear-gradient(#f7e08a,#dcad34 55%,#b8892a); animation:sg-neu 1.8s ease-in-out infinite}
+@keyframes sg-neu{50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.55), 0 2px 0 #6b4a08, 0 0 16px 3px rgba(240,192,42,.6)}}
+/* B5: Medaille für den Bestwert auf der Spielkarte */
+.sg-spielkarte .fuss em{display:inline-flex; align-items:center; gap:4px}
+.sg-spielkarte .fuss em .kr-med{width:16px; height:16px; margin:0}
+.sg-spielkarte .fuss em .kr-med svg{width:100%; height:100%; display:block}
+/* B9: Die Kartenbilder bewegen sich beim Darüberfahren */
+.sg-spielkarte .bild .ani{transform-box:fill-box; transform-origin:50% 50%}
+@media (prefers-reduced-motion:no-preference){
+  .sg-spielkarte:hover .bild .pin{transform-origin:50% 100%; animation:sg-pin .75s cubic-bezier(.3,1.6,.5,1)}
+  .sg-spielkarte:hover .bild .route{animation:sg-route 1s linear infinite}
+  .sg-spielkarte:hover .bild .frage{animation:sg-kippen .9s ease-in-out} .sg-spielkarte:hover .bild .frage.f2{animation-delay:.18s}
+  .sg-spielkarte:hover .bild .nadel{animation:sg-nadel 1.6s cubic-bezier(.3,1.4,.5,1)}
+  .sg-spielkarte:hover .bild .fahne{transform-origin:0 50%; animation:sg-wehen .9s ease-in-out infinite}
+  .sg-spielkarte:hover .bild .fahne.rechts{transform-origin:100% 50%}
+  .sg-spielkarte:hover .bild .fahne.f2{animation-delay:.15s} .sg-spielkarte:hover .bild .fahne.f3{animation-delay:.3s}
+  .sg-spielkarte:hover .bild .schild{transform-origin:50% 0; animation:sg-pendeln 1.1s ease-in-out}
+  .sg-spielkarte:hover .bild .sonne{animation:sg-aufgang 1.2s cubic-bezier(.2,.9,.3,1.1)}
+  .sg-spielkarte:hover .bild .wappen{animation:sg-huepfen .7s ease-in-out infinite alternate}
+  .sg-spielkarte:hover .bild .w2{animation-delay:.12s} .sg-spielkarte:hover .bild .w3{animation-delay:.24s} .sg-spielkarte:hover .bild .w4{animation-delay:.36s} .sg-spielkarte:hover .bild .w5{animation-delay:.48s}
+}
+@keyframes sg-pin{0%{transform:translateY(-12px)} 55%{transform:translateY(2px) scaleY(.92)} 100%{transform:none}}
+@keyframes sg-route{to{stroke-dashoffset:-16}}
+@keyframes sg-kippen{0%,100%{transform:none} 50%{transform:scaleX(-1)}}
+@keyframes sg-nadel{0%{transform:none} 60%{transform:rotate(400deg)} 100%{transform:rotate(360deg)}}
+@keyframes sg-wehen{0%,100%{transform:none} 50%{transform:skewY(-9deg) scaleX(.93)}}
+@keyframes sg-pendeln{0%,100%{transform:none} 25%{transform:rotate(-12deg)} 60%{transform:rotate(8deg)}}
+@keyframes sg-aufgang{0%{transform:translateY(16px)} 100%{transform:none}}
+@keyframes sg-huepfen{to{transform:translateY(-4px)}}
+/* C1: Das Settings-Buch nutzt seine Höhe: größere Kacheln, eine Zeile Wirkung je Einstellung, „Fertig“ direkt darunter */
+.sg-kachel svg{width:clamp(30px,6.2vh,64px); height:clamp(30px,6.2vh,64px)}
+.sg-wahl{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
+.sg-wirkung{margin:6px 0 0; min-height:1.4em; font:italic 13px/1.4 var(--serif); color:#5c4415}
+.sg-wirkung:empty{display:none}
+.sg-fertig{margin-top:6px}
+@media (max-height:760px){ .sg-wirkung{font-size:12.5px; margin-top:3px} }
+/* D1: Die Erklärseite zeigt jeden Schritt als Bild */
+.sg-dialog#regeln{max-width:min(660px,94vw)}
+.sg-schritte li{display:grid; grid-template-columns:132px minmax(0,1fr); gap:16px; align-items:center; margin:12px 0}
+.sg-schritte li svg{width:132px; height:auto; display:block; border-radius:4px; box-shadow:0 3px 8px rgba(0,0,0,.25)}
+@media (min-width:900px) and (min-height:540px){ .sg-titel h1{font-size:clamp(38px,min(9.4cqw,11vh),132px)} }
+@media (min-width:900px) and (max-height:760px){
+  .sg-best{display:none}
+  .sg-tagsiegel{margin-top:10px; padding:4px 12px 4px 4px; gap:9px}
+  .sg-tagsiegel .siegel{width:34px; height:34px} .sg-tagsiegel .siegel svg{width:24px; height:24px}
+  .sg-tagsiegel b{font-size:13.5px} .sg-tagsiegel small{font-size:12.5px}
+}
+.sg-buch{width:min(600px,94vw)}
+.sg-wahl{grid-template-columns:repeat(auto-fill,minmax(98px,1fr))}
+.sg-kachel span{white-space:nowrap}
+/* Siegel der Tagesrunde neben dem Spielen-Knopf statt darunter, damit der Titelblock nicht zu hoch wird */
+.sg-startlinks{display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px}
+.sg-startlinks>.sg-los{flex:0 1 auto; margin-top:0}
+.sg-startlinks>.sg-tagsiegel{order:1; margin-top:0}
+.sg-startlinks>.sg-best{order:2; flex:1 1 100%; margin-top:2px}
+.sg-startblock{align-items:center}
+@media (min-width:900px) and (min-height:540px){ .sg-titel h1{font-size:clamp(38px,min(9.4cqw,9vh),132px)} }
+@media (min-width:900px) and (min-height:761px) and (max-height:860px){
+  .sg-regelkarte{padding:7px 10px 9px} .sg-regelkarte h3{margin-bottom:3px} .sg-regelkarte li{padding:1px 2px} .sg-regelkarte ul{margin-bottom:7px}
+  .sg-unter{font-size:15px; margin-top:10px}
+}
+@media (min-width:900px) and (max-height:760px){ .sg-tagsiegel{margin-top:0} }
+@media (min-width:900px) and (max-height:760px){ .sg-titel h1{font-size:clamp(34px,min(9.4cqw,7.4vh),96px)} }

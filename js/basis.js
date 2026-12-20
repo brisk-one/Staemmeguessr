@@ -8,8 +8,20 @@ function el(tag, cls, text) {
   if (text != null) e.textContent = text;
   return e;
 }
-async function loadData(name) {
+/* melde(bytes) bekommt laufend, wie viel schon da ist, für den Ladebalken (Review A1). */
+async function loadData(name, melde) {
   const r = await fetch(DATEN + name + ".json", {cache: "no-cache"});
   if (!r.ok) throw new Error(name + ": HTTP " + r.status);
-  return r.json();
+  if (!melde || !r.body || !r.body.getReader || !window.TextDecoder) return r.json();
+  const leser = r.body.getReader(), teile = [];
+  let n = 0;
+  for (;;) {
+    const {done, value} = await leser.read();
+    if (done) break;
+    teile.push(value); n += value.length; melde(n);
+  }
+  const alles = new Uint8Array(n);
+  let o = 0;
+  teile.forEach(t => { alles.set(t, o); o += t.length; });
+  return JSON.parse(new TextDecoder().decode(alles));
 }

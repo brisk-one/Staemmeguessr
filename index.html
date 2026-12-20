@@ -7,7 +7,7 @@
 <title>Stämmeguessr · Welt 259</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 26'%3E%3Cpath d='M12 1.5l9 3v8.2c0 5.6-3.8 9.6-9 11.8-5.2-2.2-9-6.2-9-11.8V4.5z' fill='%23a8291a' stroke='%232b1d06' stroke-width='1.4'/%3E%3Cpath d='M12 6l3 6-3 6-3-6z' fill='%23f4e4bc'/%3E%3C/svg%3E">
 <link rel="preload" href="schrift/cinzel.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="spiel.css?v=202612201650">
+<link rel="stylesheet" href="spiel.css?v=202612201702">
 </head>
 <body>
 <header class="sg-leiste">
@@ -15,12 +15,17 @@
     <svg viewBox="0 0 24 26" aria-hidden="true"><path d="M12 1.5l9 3v8.2c0 5.6-3.8 9.6-9 11.8-5.2-2.2-9-6.2-9-11.8V4.5z" fill="#a8291a" stroke="#1c1104" stroke-width="1.4"/><path d="M12 5.5l3.2 6.5-3.2 6.5-3.2-6.5z" fill="#f4e4bc" stroke="#1c1104" stroke-width="1"/></svg>
     <b>Stämmeguessr</b><span>Welt 259</span>
   </a>
+  <button type="button" class="sg-spielerwappen" id="spieler" hidden></button>
   <button type="button" class="sg-leistenknopf messing" id="halle-auf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v5a5 5 0 0 1-10 0z" fill="currentColor" opacity=".25"/><path d="M7 3h10v5a5 5 0 0 1-10 0zM7 5H3.5c0 3 1.5 4.5 4 4.8M17 5h3.5c0 3-1.5 4.5-4 4.8M12 13v4M8.5 21h7M9.5 17h5v4h-5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg>Rangliste</button>
   <button type="button" class="sg-leistenknopf" id="regeln-auf">So wird gespielt</button>
 </header>
 
 <main class="wrap kr" id="kr">
-  <p class="kr-lade" id="lade">Die Karte wird entrollt …</p>
+  <div class="kr-lade" id="lade" role="status">
+    <p class="sg-ladetitel" aria-hidden="true">Stämme<wbr>guessr</p>
+    <div class="sg-rolle" id="rolle"><i class="stab links"></i><div class="blatt"></div><i class="stab rechts"></i></div>
+    <p class="sg-ladezeile" id="lade-text">Die Karte wird entrollt <b id="lade-pz">0 %</b></p>
+  </div>
 
   <section id="start" hidden>
     <div class="sg-buehne">
@@ -32,6 +37,7 @@
           <div class="sg-startlinks">
             <div class="sg-los" id="startzeile"></div>
             <p class="sg-best" id="bestzeile"></p>
+            <button type="button" class="sg-tagsiegel" id="tagsiegel" hidden></button>
           </div>
           <div class="sg-regelkarte">
             <h3>Settings</h3>
@@ -61,11 +67,11 @@
           <p id="regel-fuer"></p>
           <button type="button" class="sg-zu" id="regeln-schliessen" aria-label="Settings schließen">×</button>
         </header>
-        <section class="sg-regel"><h3>Zeitlimit</h3><div class="sg-wahl" id="f-zeit"></div><p class="sg-regelhinweis" id="h-zeit"></p></section>
-        <section class="sg-regel"><h3>Gebiet</h3><div class="sg-wahl" id="f-gebiet"></div></section>
-        <section class="sg-regel" id="r-karte"><h3>Weltkarte</h3><div class="sg-wahl" id="f-karte"></div></section>
-        <section class="sg-regel" id="r-stufe"><h3>Schwierigkeit</h3><div class="sg-wahl" id="f-stufe"></div></section>
-        <section class="sg-regel"><h3>Dörfer im Ausschnitt</h3><div class="sg-wahl" id="f-dorf"></div></section>
+        <section class="sg-regel"><h3>Zeitlimit</h3><div class="sg-wahl" id="f-zeit"></div><p class="sg-wirkung" id="w-zeit"></p><p class="sg-regelhinweis" id="h-zeit"></p></section>
+        <section class="sg-regel"><h3>Gebiet</h3><div class="sg-wahl" id="f-gebiet"></div><p class="sg-wirkung" id="w-gebiet"></p></section>
+        <section class="sg-regel" id="r-karte"><h3>Weltkarte</h3><div class="sg-wahl" id="f-karte"></div><p class="sg-wirkung" id="w-karte"></p></section>
+        <section class="sg-regel" id="r-stufe"><h3>Schwierigkeit</h3><div class="sg-wahl" id="f-stufe"></div><p class="sg-wirkung" id="w-stufe"></p></section>
+        <section class="sg-regel"><h3>Dörfer im Ausschnitt</h3><div class="sg-wahl" id="f-dorf"></div><p class="sg-wirkung" id="w-dorf"></p></section>
         <p class="sg-regelhinweis sg-fest" id="h-fest"></p>
         <button type="button" class="tw kr-haupt sg-fertig" id="regeln-fertig">Fertig</button>
       </div>
@@ -132,18 +138,21 @@
 
 <dialog class="sg-dialog" id="regeln">
   <h2>So wird gespielt</h2>
-  <ol>
-    <li><b>Ansehen.</b> Du bekommst einen Ausschnitt der Welt mit Dörfern, Spielern und Stämmen. Koordinaten fehlen.</li>
-    <li><b>Tippen.</b> Klicke auf der Weltkarte auf die Stelle, an der du den Ausschnitt vermutest. Das Mausrad vergrößert.</li>
-    <li><b>Punkten.</b> Je näher dein Tipp liegt, desto mehr Punkte gibt es, höchstens 5.000 je Runde.</li>
+  <ol class="sg-schritte">
+    <li><svg viewBox="0 0 120 84" aria-hidden="true"><rect x="2" y="2" width="116" height="80" rx="4" fill="#7c9a4e" stroke="#4a300c" stroke-width="2.5"/><path d="M2 22h116M2 42h116M2 62h116M22 2v80M42 2v80M62 2v80M82 2v80M102 2v80" stroke="rgba(0,0,0,.15)"/><g stroke="#2b1d06" stroke-width="1.4"><path d="M25 18l7-5 7 5v8H25z" fill="#f3e6c4"/><path d="M65 38l7-5 7 5v8H65z" fill="#f3e6c4"/><path d="M85 58l7-5 7 5v8H85z" fill="#f3e6c4"/><path d="M45 58l7-5 7 5v8H45z" fill="#f3e6c4"/></g><g fill="#1f3f99"><circle cx="25" cy="14" r="3"/><circle cx="65" cy="34" r="3"/></g><g fill="#f0c02a"><circle cx="85" cy="54" r="3"/><circle cx="45" cy="54" r="3"/></g><rect x="48" y="8" width="56" height="17" rx="2" fill="#f6e9c6" stroke="#8a6a2e"/><text x="76" y="20" text-anchor="middle" font-family="Georgia,serif" font-size="10" font-weight="700" fill="#2b1d06">Graf Zahl</text></svg>
+      <div><b>Ansehen.</b> Du bekommst einen Ausschnitt der Welt mit Dörfern, Spielern und Stämmen. Koordinaten fehlen.</div></li>
+    <li><svg viewBox="0 0 120 84" aria-hidden="true"><rect x="2" y="2" width="116" height="80" rx="4" fill="#e8d6a6" stroke="#4a300c" stroke-width="2.5"/><circle cx="60" cy="44" r="31" fill="#8a6a3a" opacity=".55"/><circle cx="60" cy="44" r="20" fill="#6b4a22" opacity=".5"/><path d="M2 28h116M2 56h116M40 2v80M80 2v80" stroke="rgba(74,52,24,.35)"/><path d="M73 52V28" stroke="#1e1105" stroke-width="2.4" stroke-linecap="round"/><path d="M73 29h17l-4 6 4 6H73z" fill="#b3261e" stroke="#1e1105" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="73" cy="53" rx="5" ry="2.4" fill="#1e1105" opacity=".35"/><path d="M86 66l-5-7M86 66l-7-1" stroke="#3a2508" stroke-width="2" stroke-linecap="round"/></svg>
+      <div><b>Tippen.</b> Klicke auf der Weltkarte auf die Stelle, an der du den Ausschnitt vermutest. Das Mausrad vergrößert.</div></li>
+    <li><svg viewBox="0 0 120 84" aria-hidden="true"><rect x="2" y="2" width="116" height="80" rx="4" fill="#f6e9c6" stroke="#4a300c" stroke-width="2.5"/><text x="60" y="26" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="15" fill="#a8291a">+5.000</text><rect x="12" y="38" width="96" height="12" rx="6" fill="#e2cfa3" stroke="#8a6a2e"/><rect x="12" y="38" width="70" height="12" rx="6" fill="#d6a91f"/><path d="M41 37v14M70 37v14M98 37v14" stroke="rgba(58,37,8,.5)" stroke-width="1.5"/><g font-family="Georgia,serif" font-size="9" fill="#5c4415" text-anchor="middle"><text x="20" y="66">weit</text><text x="98" y="66">genau</text></g><circle cx="60" cy="70" r="7" fill="#e0b021" stroke="#6b4a08" stroke-width="1.4"/><path d="M55 60l3 4M65 60l-3 4" stroke="#8e1f12" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <div><b>Punkten.</b> Je näher dein Tipp liegt, desto mehr Punkte gibt es, höchstens 5.000 je Runde. Gute Runden bringen Medaillen.</div></li>
   </ol>
   <p class="sg-fuss" id="fuss"></p>
   <button type="button" class="tw kr-haupt" id="regeln-zu">Verstanden</button>
 </dialog>
 
-<script src="js/basis.js?v=202612201650"></script>
-<script src="js/core.js?v=202612201650"></script>
-<script src="js/live.js?v=202612201650"></script>
-<script src="js/spiel.js?v=202612201650"></script>
+<script src="js/basis.js?v=202612201702"></script>
+<script src="js/core.js?v=202612201702"></script>
+<script src="js/live.js?v=202612201702"></script>
+<script src="js/spiel.js?v=202612201702"></script>
 </body>
 </html>

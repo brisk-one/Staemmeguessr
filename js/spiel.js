@@ -304,62 +304,74 @@ function regelnZu() {
 /* ---------- Start: Kartentisch mit lebendiger Weltkarte und Spielkarten (Wunsch Dennis 20.12.2026 05:00) ---------- */
 const T = "#3a2508";
 const KARTENBILD = {
-  klassik: '<rect width="120" height="80" fill="#dcc891"/><path d="M14 20l30-8 32 8 30-8v48l-30 8-32-8-30 8z" fill="#f6ecc8" stroke="' + T + '" stroke-width="2" stroke-linejoin="round"/><path d="M44 12v48M76 20v48" stroke="' + T + '" stroke-width="1.4" opacity=".45"/><path d="M24 54c10-14 18 4 28-8s14-2 24-12" fill="none" stroke="#a8291a" stroke-width="2.2" stroke-dasharray="4 4" stroke-linecap="round"/><path d="M88 20c-6 0-10 4-10 9 0 7 10 15 10 15s10-8 10-15c0-5-4-9-10-9z" fill="#a8291a" stroke="' + T + '" stroke-width="2"/><circle cx="88" cy="29" r="3.2" fill="#f6ecc8"/>',
-  aufdecken: '<rect width="120" height="80" fill="#dcc891"/><g stroke="' + T + '" stroke-width="2"><rect x="13" y="20" width="28" height="40" rx="3" fill="#7c9a4e"/><rect x="46" y="20" width="28" height="40" rx="3" fill="#c7ac74"/><rect x="79" y="20" width="28" height="40" rx="3" fill="#c7ac74"/></g><path d="M18 44l9-11 9 11z" fill="#a8291a" stroke="' + T + '" stroke-width="1.6" stroke-linejoin="round"/><rect x="21" y="44" width="12" height="8" fill="#f6ecc8" stroke="' + T + '" stroke-width="1.6"/><g font-family="Georgia,serif" font-weight="700" font-size="24" fill="' + T + '" text-anchor="middle"><text x="60" y="49">?</text><text x="93" y="49">?</text></g>',
-  erkunden: '<rect width="120" height="80" fill="#dcc891"/><circle cx="60" cy="40" r="25" fill="#f6ecc8" stroke="' + T + '" stroke-width="2.4"/><circle cx="60" cy="40" r="19" fill="none" stroke="' + T + '" stroke-width="1" stroke-dasharray="2 4"/><path d="M60 21l6 19-6 19-6-19z" fill="#f6ecc8" stroke="' + T + '" stroke-width="1.6"/><path d="M60 21l6 19H54z" fill="#a8291a" stroke="' + T + '" stroke-width="1.6"/><g fill="none" stroke="' + T + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 40h14M17 35l-5 5 5 5"/><path d="M108 40H94M103 35l5 5-5 5"/></g>',
-  staemme: '<rect width="120" height="80" fill="#dcc891"/><g stroke="' + T + '" stroke-width="2" stroke-linejoin="round"><path d="M26 12v60M60 8v64M94 12v60" stroke-linecap="round"/><path d="M26 15h24l-6 11 6 11H26z" fill="#c62828"/><path d="M60 11h26l-6 12 6 12H60z" fill="#1e4fa8"/><path d="M94 15h-22l6 11-6 11h22z" fill="#e6a100"/></g>',
-  wer: '<rect width="120" height="80" fill="#dcc891"/><path d="M18 46l24-22 24 22" fill="none" stroke="' + T + '" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M24 42v24h36V42L42 26z" fill="#f6ecc8" stroke="' + T + '" stroke-width="2" stroke-linejoin="round"/><rect x="37" y="50" width="10" height="16" fill="#8a5a12" stroke="' + T + '" stroke-width="1.6"/><path d="M90 14l16 5v15c0 10-7 17-16 21-9-4-16-11-16-21V19z" fill="#f0c02a" stroke="' + T + '" stroke-width="2" stroke-linejoin="round"/><text x="90" y="44" font-family="Georgia,serif" font-weight="700" font-size="24" fill="' + T + '" text-anchor="middle">?</text>',
-  tag: '<rect width="120" height="80" fill="#dcc891"/><circle cx="60" cy="52" r="19" fill="#f0c02a" stroke="' + T + '" stroke-width="2"/><g stroke="' + T + '" stroke-width="2.4" stroke-linecap="round"><path d="M60 12v11M30 24l8 8M90 24l-8 8M18 50h11M102 50H91"/></g><path d="M0 58c18-12 32-10 46-2s34 8 74-6v30H0z" fill="#7c9a4e" stroke="' + T + '" stroke-width="2" stroke-linejoin="round"/>',
-  lobby: '<rect width="120" height="80" fill="#dcc891"/><ellipse cx="60" cy="46" rx="30" ry="15" fill="#8a5a12" stroke="' + T + '" stroke-width="2"/><ellipse cx="60" cy="43" rx="30" ry="15" fill="#b98845" stroke="' + T + '" stroke-width="2"/><g stroke="' + T + '" stroke-width="1.6" stroke-linejoin="round"><path d="M60 8l8 2.6v7c0 5-3.4 8.4-8 10.4-4.600-2-8-5.400-8-10.400v-7z" fill="#b3261e"/><path d="M24 22l8 2.6v7c0 5-3.4 8.4-8 10.4-4.600-2-8-5.400-8-10.400v-7z" fill="#1f3f99"/><path d="M96 22l8 2.600v7c0 5-3.400 8.400-8 10.400-4.600-2-8-5.400-8-10.400v-7z" fill="#f0c02a"/><path d="M34 50l8 2.600v7c0 5-3.400 8.400-8 10.400-4.600-2-8-5.400-8-10.400v-7z" fill="#19a39c"/><path d="M86 50l8 2.600v7c0 5-3.400 8.400-8 10.400-4.600-2-8-5.400-8-10.400v-7z" fill="#6a1b9a"/></g>',
+  klassik: '<rect width="120" height="80" fill="#dcc891"/><path d="M14 20l30-8 32 8 30-8v48l-30 8-32-8-30 8z" fill="#f6ecc8" stroke="' + T + '" stroke-width="2" stroke-linejoin="round"/><path d="M44 12v48M76 20v48" stroke="' + T + '" stroke-width="1.4" opacity=".45"/><path class="ani route" d="M24 54c10-14 18 4 28-8s14-2 24-12" fill="none" stroke="#a8291a" stroke-width="2.2" stroke-dasharray="4 4" stroke-linecap="round"/><g class="ani pin"><path d="M88 20c-6 0-10 4-10 9 0 7 10 15 10 15s10-8 10-15c0-5-4-9-10-9z" fill="#a8291a" stroke="' + T + '" stroke-width="2"/><circle cx="88" cy="29" r="3.2" fill="#f6ecc8"/></g>',
+  aufdecken: '<rect width="120" height="80" fill="#dcc891"/><g stroke="' + T + '" stroke-width="2"><rect x="13" y="20" width="28" height="40" rx="3" fill="#7c9a4e"/><rect x="46" y="20" width="28" height="40" rx="3" fill="#c7ac74"/><rect x="79" y="20" width="28" height="40" rx="3" fill="#c7ac74"/></g><path d="M18 44l9-11 9 11z" fill="#a8291a" stroke="' + T + '" stroke-width="1.6" stroke-linejoin="round"/><rect x="21" y="44" width="12" height="8" fill="#f6ecc8" stroke="' + T + '" stroke-width="1.6"/><g font-family="Georgia,serif" font-weight="700" font-size="24" fill="' + T + '" text-anchor="middle"><text class="ani frage" x="60" y="49">?</text><text class="ani frage f2" x="93" y="49">?</text></g>',
+  erkunden: '<rect width="120" height="80" fill="#dcc891"/><circle cx="60" cy="40" r="25" fill="#f6ecc8" stroke="' + T + '" stroke-width="2.4"/><circle cx="60" cy="40" r="19" fill="none" stroke="' + T + '" stroke-width="1" stroke-dasharray="2 4"/><g class="ani nadel"><path d="M60 21l6 19-6 19-6-19z" fill="#f6ecc8" stroke="' + T + '" stroke-width="1.6"/><path d="M60 21l6 19H54z" fill="#a8291a" stroke="' + T + '" stroke-width="1.6"/></g><g fill="none" stroke="' + T + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 40h14M17 35l-5 5 5 5"/><path d="M108 40H94M103 35l5 5-5 5"/></g>',
+  staemme: '<rect width="120" height="80" fill="#dcc891"/><g stroke="' + T + '" stroke-width="2" stroke-linejoin="round"><path d="M26 12v60M60 8v64M94 12v60" stroke-linecap="round"/><path class="ani fahne" d="M26 15h24l-6 11 6 11H26z" fill="#c62828"/><path class="ani fahne f2" d="M60 11h26l-6 12 6 12H60z" fill="#1e4fa8"/><path class="ani fahne f3 rechts" d="M94 15h-22l6 11-6 11h22z" fill="#e6a100"/></g>',
+  wer: '<rect width="120" height="80" fill="#dcc891"/><path d="M18 46l24-22 24 22" fill="none" stroke="' + T + '" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M24 42v24h36V42L42 26z" fill="#f6ecc8" stroke="' + T + '" stroke-width="2" stroke-linejoin="round"/><rect x="37" y="50" width="10" height="16" fill="#8a5a12" stroke="' + T + '" stroke-width="1.6"/><g class="ani schild"><path d="M90 14l16 5v15c0 10-7 17-16 21-9-4-16-11-16-21V19z" fill="#f0c02a" stroke="' + T + '" stroke-width="2" stroke-linejoin="round"/><text x="90" y="44" font-family="Georgia,serif" font-weight="700" font-size="24" fill="' + T + '" text-anchor="middle">?</text></g>',
+  tag: '<rect width="120" height="80" fill="#dcc891"/><g class="ani sonne"><circle cx="60" cy="52" r="19" fill="#f0c02a" stroke="' + T + '" stroke-width="2"/><g stroke="' + T + '" stroke-width="2.4" stroke-linecap="round"><path d="M60 12v11M30 24l8 8M90 24l-8 8M18 50h11M102 50H91"/></g></g><path d="M0 58c18-12 32-10 46-2s34 8 74-6v30H0z" fill="#7c9a4e" stroke="' + T + '" stroke-width="2" stroke-linejoin="round"/>',
+  lobby: '<rect width="120" height="80" fill="#dcc891"/><ellipse cx="60" cy="46" rx="30" ry="15" fill="#8a5a12" stroke="' + T + '" stroke-width="2"/><ellipse cx="60" cy="43" rx="30" ry="15" fill="#b98845" stroke="' + T + '" stroke-width="2"/><g stroke="' + T + '" stroke-width="1.6" stroke-linejoin="round"><path class="ani wappen w1" d="M60 8l8 2.6v7c0 5-3.4 8.4-8 10.4-4.600-2-8-5.400-8-10.400v-7z" fill="#b3261e"/><path class="ani wappen w2" d="M24 22l8 2.6v7c0 5-3.4 8.4-8 10.4-4.600-2-8-5.400-8-10.400v-7z" fill="#1f3f99"/><path class="ani wappen w3" d="M96 22l8 2.600v7c0 5-3.400 8.400-8 10.400-4.600-2-8-5.400-8-10.400v-7z" fill="#f0c02a"/><path class="ani wappen w4" d="M34 50l8 2.600v7c0 5-3.400 8.400-8 10.400-4.600-2-8-5.400-8-10.400v-7z" fill="#19a39c"/><path class="ani wappen w5" d="M86 50l8 2.600v7c0 5-3.400 8.400-8 10.400-4.600-2-8-5.400-8-10.400v-7z" fill="#6a1b9a"/></g>',
 };
 const MODUSFUSS = {klassik: "5 Runden", aufdecken: "5 Runden", erkunden: "5 Runden", staemme: "5 Runden", wer: "10 Fragen", tag: "Einmal am Tag", lobby: "Bis 20 Spieler"};
-const HELD = {g: null, n: 0, lauf: false, tipps: [], naechster: 0, start: 0};
-/* Die Weltkarte auf dem Tisch: Stammesfarben, darauf fallen laufend Probetipps mit Linie und Punktzahl. */
+const HELD = {g: null, n: 0, lauf: false, szene: null, naechste: 0};
+/* Die Weltkarte auf dem Tisch: Stammesfarben, darauf spielt sich eine Probe-Runde nach der anderen ab. Weniger, dafür
+   größere Szenen: Die Kamera fährt auf Tipp und Ziel, die Fahne fällt, die Linie wächst, die Punkte steigen golden auf (Review B2). */
 function heldTipp(jetzt, alt) {
   const r = W.rows[Math.floor(Math.random() * W.rows.length)], zx = ((r[0] / 1000) | 0), zy = r[0] % 1000;
-  const w = Math.random() * Math.PI * 2, d = 6 + Math.pow(Math.random(), 1.6) * 150;
-  const px = Math.max(MB.x0 + 20, Math.min(MB.x0 + MB.seite - 20, zx + Math.cos(w) * d)), py = Math.max(MB.y0 + 20, Math.min(MB.y0 + MB.seite - 20, zy + Math.sin(w) * d));
+  const w = Math.random() * Math.PI * 2, d = 8 + Math.pow(Math.random(), 1.4) * 90;
+  const px = Math.max(MB.x0 + 30, Math.min(MB.x0 + MB.seite - 30, zx + Math.cos(w) * d)), py = Math.max(MB.y0 + 30, Math.min(MB.y0 + MB.seite - 30, zy + Math.sin(w) * d));
   return {t0: jetzt - (alt || 0), zx, zy, px, py, p: K.punkte(Math.hypot(px - zx, py - zy), W.D)};
 }
+const HELD_DAUER = 5.8, glatt = q => { q = Math.max(0, Math.min(1, q)); return q * q * (3 - 2 * q); };
 function heldZeichnen() {
   if (!HELD.lauf || !W) return;
   const g = HELD.g, n = HELD.n, pal = PAL(), jetzt = performance.now(), ppf = 1040 / MB.seite, X = x => (x - MB.x0) * ppf, Y = y => (y - MB.y0) * ppf;
   if (!HELD.grund || HELD.grund.width !== n) {                                     // Grund einmal zeichnen, danach nur kopieren
     const c = document.createElement("canvas"); c.width = c.height = n;
     const h = c.getContext("2d"); h.imageSmoothingEnabled = true; h.imageSmoothingQuality = "high";
-    h.drawImage(ebene("staemme", false), 0, 0, n, n);
+    h.drawImage(ebene("staemme"), 0, 0, n, n);
     h.strokeStyle = pal.gitterWelt; h.lineWidth = Math.max(1, 1.5 * n / 1040); h.beginPath();
     const f = n / MB.seite; for (let k = 0; k <= 1000; k += 100) { h.moveTo((k - MB.x0) * f, 0); h.lineTo((k - MB.x0) * f, n); h.moveTo(0, (k - MB.y0) * f); h.lineTo(n, (k - MB.y0) * f); }
     h.stroke(); HELD.grund = c;
   }
   if (document.body.classList.contains("buch-offen") || document.hidden) { requestAnimationFrame(heldZeichnen); return; }
-  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(HELD.grund, 0, 0);
-  g.setTransform(n / 1040, 0, 0, n / 1040, 0, 0);                                   // Tipps in fester 1040er-Zeichenfläche
-  if (!RUHIG && jetzt >= HELD.naechster) { HELD.tipps.push(heldTipp(jetzt)); HELD.naechster = jetzt + 1500 + Math.random() * 900; }
-  HELD.tipps = HELD.tipps.filter(e => jetzt - e.t0 < 4200);
-  HELD.tipps.forEach(e => {
-    const a = (jetzt - e.t0) / 1000, zx = X(e.zx), zy = Y(e.zy), px = X(e.px), py = Y(e.py), aus = a > 3.4 ? Math.max(0, 1 - (a - 3.4) / 0.8) : 1;
+  if (!HELD.szene && jetzt >= HELD.naechste) HELD.szene = RUHIG ? heldTipp(jetzt, 3400) : heldTipp(jetzt);
+  const e = HELD.szene, a = e ? (jetzt - e.t0) / 1000 : 0;
+  /* Kamera: fährt auf die Szene und wieder zurück */
+  const q = e && !RUHIG ? glatt((a - 0.15) / 0.9) - glatt((a - (HELD_DAUER - 1.1)) / 0.9) : 0, z = 1 + 0.45 * q;
+  const mx = e ? (X(e.zx) + X(e.px)) / 2 : 520, my = e ? (Y(e.zy) + Y(e.py)) / 2 : 520, sicht = 1040 / z;
+  const L = Math.max(0, Math.min(1040 - sicht, 520 + (mx - 520) * q - sicht / 2)), T = Math.max(0, Math.min(1040 - sicht, 520 + (my - 520) * q - sicht / 2));
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.drawImage(HELD.grund, L * n / 1040, T * n / 1040, sicht * n / 1040, sicht * n / 1040, 0, 0, n, n);
+  const sk = n / 1040 * z;
+  g.setTransform(sk, 0, 0, sk, -L * sk, -T * sk);
+  if (e) {
+    const zx = X(e.zx), zy = Y(e.zy), px = X(e.px), py = Y(e.py), aus = a > HELD_DAUER - 0.7 ? Math.max(0, (HELD_DAUER - a) / 0.7) : 1;
     g.globalAlpha = aus;
-    const b = 22 * Math.min(1, a / 0.25);                                            // das gesuchte Gebiet
-    g.lineWidth = 6; g.strokeStyle = pal.hell; g.strokeRect(zx - b / 2, zy - b / 2, b, b);
-    g.lineWidth = 3; g.strokeStyle = pal.ziel; g.strokeRect(zx - b / 2, zy - b / 2, b, b);
-    if (a > 0.9) {                                                                   // Linie vom Tipp zum Ziel
-      const w = 1 - Math.pow(1 - Math.min(1, (a - 0.9) / 0.7), 3);
-      g.setLineDash([12, 9]); g.lineWidth = 4; g.strokeStyle = pal.pin;
+    const b = 18 * Math.min(1, a / 0.3);                                             // das gesuchte Gebiet
+    g.lineWidth = 5; g.strokeStyle = pal.hell; g.strokeRect(zx - b / 2, zy - b / 2, b, b);
+    g.lineWidth = 2.6; g.strokeStyle = pal.ziel; g.strokeRect(zx - b / 2, zy - b / 2, b, b);
+    if (a > 1.6) {                                                                   // Linie vom Tipp zum Ziel
+      const w = 1 - Math.pow(1 - Math.min(1, (a - 1.6) / 0.7), 3);
+      g.setLineDash([9, 7]); g.lineWidth = 3.4; g.strokeStyle = pal.pin;
       g.beginPath(); g.moveTo(px, py); g.lineTo(px + (zx - px) * w, py + (zy - py) * w); g.stroke(); g.setLineDash([]);
     }
-    if (a > 0.45) {                                                                  // der Tipp fällt
-      const q = Math.min(1, (a - 0.45) / 0.25);
-      pinZeichnen(g, px, py - (1 - q * q) * 60, pal.pin, pal, 2.1);
+    if (a > 2.1) zielFahne(g, zx, zy - b / 2, 1, 1.5 * Math.min(1, (a - 2.1) / 0.3));
+    if (a > 0.9) {                                                                   // der Tipp fällt, doppelt so groß wie früher
+      const f = Math.min(1, (a - 0.9) / 0.28);
+      pinZeichnen(g, px, py - (1 - f * f) * 70, pal.pin, pal, 4.2);
+      if (f >= 1 && a < 1.6) { const r = (a - 1.18) / 0.42; g.globalAlpha = aus * Math.max(0, 1 - r); g.lineWidth = 2.5; g.strokeStyle = pal.pin; ell(g, px, py, 6 + r * 26, (6 + r * 26) * 0.6); g.stroke(); g.globalAlpha = aus; }
     }
-    if (a > 1.6) {                                                                   // Punktzahl steigt auf
-      const q = Math.min(1, (a - 1.6) / 1.6), text = "+" + K.zahl(e.p);
-      g.font = "900 34px Cinzel, Georgia, serif"; g.textAlign = "center"; g.textBaseline = "middle";
-      g.lineWidth = 8; g.lineJoin = "round"; g.strokeStyle = "rgba(43,29,6,.85)"; g.strokeText(text, zx, zy - 34 - q * 26);
-      g.fillStyle = e.p >= 3000 ? "#f0d97a" : "#fff3d8"; g.fillText(text, zx, zy - 34 - q * 26);
+    if (a > 2.4) {                                                                   // Punktzahl steigt golden auf
+      const r = Math.min(1, (a - 2.4) / 1.4), text = "+" + K.zahl(e.p), gr = Math.round(40 * (0.75 + 0.25 * glatt(r * 3))), tx = Math.max(L + 70 / z, Math.min(L + sicht - 70 / z, zx));
+      g.font = "900 " + gr + "px Cinzel, Georgia, serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.lineWidth = 7; g.lineJoin = "round"; g.strokeStyle = "rgba(43,29,6,.9)"; g.strokeText(text, tx, zy - 38 - r * 18);
+      const gold = g.createLinearGradient(0, zy - 60 - r * 18, 0, zy - 20 - r * 18); gold.addColorStop(0, "#fff6c9"); gold.addColorStop(0.5, "#f0c02a"); gold.addColorStop(1, "#b8892a");
+      g.fillStyle = gold; g.fillText(text, tx, zy - 38 - r * 18);
     }
     g.globalAlpha = 1;
-  });
+    if (a > HELD_DAUER) { HELD.szene = null; HELD.naechste = jetzt + 600; }
+  }
   if (!RUHIG) requestAnimationFrame(heldZeichnen); else HELD.lauf = false;
 }
 function heldStarten() {
@@ -367,8 +379,7 @@ function heldStarten() {
   const cv = $("cv-held");
   const soll = Math.min(1040, Math.round(cv.getBoundingClientRect().width * Math.min(2, devicePixelRatio || 1)) || 1040);
   if (cv.width !== soll) cv.width = cv.height = soll;                             // so fein wie nötig, nicht feiner
-  HELD.g = cv.getContext("2d"); HELD.n = cv.width; HELD.lauf = true; HELD.naechster = 0;
-  if (RUHIG && !HELD.tipps.length) { const j = performance.now(); HELD.tipps = [heldTipp(j, 2600), heldTipp(j, 2600), heldTipp(j, 2600)]; }
+  HELD.g = cv.getContext("2d"); HELD.n = cv.width; HELD.lauf = true;
   requestAnimationFrame(heldZeichnen);
 }
 function heldStoppen() { HELD.lauf = false; }
@@ -399,6 +410,12 @@ function startBauen() {
   $("regeln-auf").addEventListener("click", () => $("regeln").showModal());
   document.querySelector(".sg-marke").addEventListener("click", ev => { if (imSpiel() || LV.raum) { ev.preventDefault(); aufgeben(); } });
   $("halle-auf").addEventListener("click", () => halleZeigen());
+  $("spieler").addEventListener("click", () => spielerFenster());
+  $("tagsiegel").addEventListener("click", () => {
+    const alt = lesen("k259-staemmeguessr-tag");
+    if (alt && alt.tag === K.tagBerlin() && L.verfuegbar()) halleZeigen("tag"); else { S.modus = "tag"; startAktualisieren(); }
+  });
+  setInterval(() => { if (!$("start").hidden) tagSiegel(); }, 60000);
   document.querySelectorAll(".sg-reiterleiste button").forEach(t => t.addEventListener("click", () => { HALLE.art = t.dataset.art; HALLE.seite = 0; HALLE.vergleich = null; halleLaden(); }));
   $("halle-zurueck").addEventListener("click", () => { HALLE.seite--; halleListe(true); });
   $("halle-vor").addEventListener("click", () => { HALLE.seite++; halleListe(true); });
@@ -411,8 +428,9 @@ function startAktualisieren() {
   merken("k259-staemmeguessr-einst", {modus: S.modus, zeit: S.zeit, gebiet: S.gebiet, stamm: S.stamm, karte: S.karte, dorf: S.dorf, stufe: S.werStufe});
   document.querySelectorAll(".sg-spielkarte").forEach(b => {
     b.setAttribute("aria-checked", String(b.dataset.modus === S.modus));
-    const best = bestwert(b.dataset.modus);
-    b.querySelector(".fuss em").textContent = best ? (b.dataset.modus === "wer" ? best + " richtig" : K.zahl(best)) : "";
+    const best = bestwert(b.dataset.modus), em = b.querySelector(".fuss em"), mod = b.dataset.modus;
+    em.replaceChildren();                                           // Bestwert als Medaille auf der Karte (Review B5)
+    if (best && mod !== "lobby") { em.append(medaille(K.medaille(best, mod === "wer" ? 10 : MODI[mod].runden * K.MAX_PUNKTE)), mod === "wer" ? best + " richtig" : K.zahl(best)); em.title = "Dein Bestwert"; }
   });
   const fest = S.modus === "tag", e = effektiv();
   SEGS.forEach(([box, holen]) => box.querySelectorAll("button").forEach(b => {
@@ -429,6 +447,13 @@ function startAktualisieren() {
   $("h-zeit").textContent = S.modus === "lobby" ? "In der Lobby gilt immer ein Zeitlimit, ohne Wahl sind es 40 Sekunden." : "";
   $("r-karte").hidden = S.modus === "wer";
   $("h-fest").textContent = fest ? "Die Tagesrunde hat feste Regeln, damit alle dieselbe Runde spielen. Nur die Dörfer kannst du dir anders anzeigen lassen." : "";
+  /* Unter jeder Einstellung steht, was sie bewirkt (Review C1) */
+  $("w-zeit").textContent = e.zeit ? "Die Lunte brennt " + e.zeit + " Sekunden je Runde. Ist sie abgebrannt, zählt der Tipp, wo er steht." : "Keine Lunte: Du hast für jede Runde alle Zeit der Welt.";
+  $("w-gebiet").textContent = {welt: "Die Gebiete kommen aus der ganzen Welt.", front: "Nur Gebiete, in denen sich große Stämme berühren.", rand: "Nur Gebiete am Rand der Welt, wo es ruhiger ist.",
+                               stamm: "Nur Gebiete eines Stammes, den du unten wählst."}[e.gebiet] || "";
+  $("w-karte").textContent = e.karte === "staemme" ? "Die Weltkarte zeigt die Farben der großen Stämme." : "Die Weltkarte zeigt nur, wo Dörfer stehen. Das ist schwerer.";
+  $("w-stufe").textContent = {leicht: "Gesucht sind nur die 50 größten Spieler der Welt.", mittel: "Gesucht sind die 100 größten Spieler der Welt.", schwer: "Alle Spieler ab 100.000 Punkten, auch weniger bekannte."}[S.werStufe] || "";
+  $("w-dorf").textContent = S.dorf === "kachel" ? "Dörfer als schlichte Farbkacheln, leicht zuzuordnen." : "Dörfer als Bilder wie im Spiel: Die Mauer zeigt die Ausbaustufe.";
   /* Settings-Karte neben dem Spielen-Knopf: jede Einstellung eine Zeile (Wunsch Dennis 20.12.2026 06:23) */
   const zeileRegel = (art, wert, name, text) => {
     const li = el("li");
@@ -464,12 +489,61 @@ function startAktualisieren() {
     zeile.append(los);
   }
   if (fehltStamm) zeile.append(hinweis("Wähle unten zuerst einen Stamm."));
+  tagSiegel(); spielerWappen();
+  $("halle-auf").classList.toggle("neu", !!lesen("k259-staemmeguessr-neu"));
   const bz = $("bestzeile");
   bz.replaceChildren();
   if (S.modus === "lobby") bz.textContent = "In der Lobby zählt nur der Platz am Ende.";
   else if (best) bz.append("Dein Bestwert in " + name + ": ", el("b", null, S.modus === "wer" ? best + " von 10" : K.zahl(best) + " Punkte"),
                            S.modus === "wer" ? "" : " · " + K.rangTitel(best, MODI[S.modus].runden * K.MAX_PUNKTE));
   else bz.textContent = "Noch kein Bestwert in " + name + ". " + (S.modus === "wer" ? "Zehn Fragen, eine Antwort aus vieren." : "Fünf Runden, höchstens 25.000 Punkte.");
+}
+/* Tagesrunde als eigenes Siegel neben dem Spielen-Knopf: offen mit Zeit bis zur nächsten, gespielt mit Platz (Review B4). */
+const TAGPLATZ = {tag: null, platz: 0, von: 0, laeuft: false};
+function bisMorgen() {
+  const t = new Intl.DateTimeFormat("de-DE", {timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit", hourCycle: "h23"}).format(new Date()).split(":");
+  const rest = 24 * 60 - (+t[0] * 60 + +t[1]);
+  return rest >= 60 ? Math.floor(rest / 60) + " Std." : rest + " Min.";
+}
+function tagPlatzHolen(heute) {
+  const ich = ichRang();
+  if (!ich || !L.verfuegbar() || TAGPLATZ.laeuft || TAGPLATZ.tag === heute) return;
+  TAGPLATZ.laeuft = true;
+  L.Rangliste.tag(heute).then(d => {
+    const tab = K.ranglisteOrdnen(d), z = tab.find(x => x.k === ich.k);
+    Object.assign(TAGPLATZ, {tag: heute, platz: z ? z.platz : 0, von: tab.length});
+  }).catch(() => {}).finally(() => { TAGPLATZ.laeuft = false; if (!$("start").hidden) { tagSiegel(); spielerWappen(); } });
+}
+function tagSiegel() {
+  const b = $("tagsiegel"), heute = K.tagBerlin(), alt = lesen("k259-staemmeguessr-tag"), gespielt = !!alt && alt.tag === heute;
+  b.hidden = S.modus === "tag";
+  if (gespielt) tagPlatzHolen(heute);
+  if (b.hidden) return;
+  const siegel = el("span", "siegel"), t = el("span", "txt"), unter = el("small");
+  siegel.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="8" fill="#f6d36a" stroke="#4a0d06" stroke-width="1.4"/><g stroke="#f6d36a" stroke-width="2.2" stroke-linecap="round"><path d="M20 5v5M20 30v5M5 20h5M30 20h5M9.4 9.4l3.5 3.5M27.1 27.1l3.5 3.5M30.6 9.4l-3.5 3.5M12.9 27.1l-3.5 3.5"/></g></svg>';
+  if (gespielt) {
+    const summe = (alt.erg || []).reduce((x, e) => x + (e.p || 0), 0);
+    unter.textContent = TAGPLATZ.tag === heute && TAGPLATZ.platz ? "Heute Platz " + TAGPLATZ.platz + " von " + TAGPLATZ.von + " · " + K.zahl(summe) + " Punkte" : "Heute gespielt · " + K.zahl(summe) + " Punkte";
+  } else unter.textContent = "Noch offen · neue in " + bisMorgen();
+  t.append(el("b", null, gespielt ? "Tagesrunde geschafft" : "Tagesrunde"), unter);
+  b.replaceChildren(siegel, t);
+  b.classList.toggle("fertig", gespielt);
+  b.title = gespielt ? "Zur Tageswertung" : "Tagesrunde auswählen";
+}
+/* Spielerwappen oben rechts: Name, Rang und heutiger Platz (Review B5). Der Rang richtet sich nach dem besten Spiel. */
+function besterRang() {
+  const beste = lesen("k259-staemmeguessr-best") || {};
+  let q = 0;
+  Object.keys(beste).forEach(m => { if (MODI[m] && m !== "lobby") q = Math.max(q, (beste[m] || 0) / (m === "wer" ? 10 : MODI[m].runden * K.MAX_PUNKTE)); });
+  return K.rang(Math.round(q * 1000), 1000);
+}
+function spielerWappen() {
+  const b = $("spieler"), ich = ichRang(), r = besterRang(), t = el("span", "txt"), unter = el("small");
+  unter.append(zeichen(RANGZEICHEN[r.stufe]), r.name + (TAGPLATZ.tag === K.tagBerlin() && TAGPLATZ.platz ? " · heute Platz " + TAGPLATZ.platz : ""));
+  t.append(el("b", null, ich ? ich.name : "Gast"), unter);
+  b.replaceChildren(schild(ich ? rangFarbe(ich.k) : "#9a7a3e", ich ? ich.name : "?"), t);
+  b.title = ich ? "Dein Spielername, dein Rang und dein Platz heute" : "Du spielst noch ohne Namen";
+  b.hidden = false;
 }
 function einladungZeigen(l) {
   const box = $("einladung-body");
@@ -1537,12 +1611,14 @@ async function ergebnisMelden(pl, summe, status) {
   try {
     if (tag) {
       await L.Rangliste.tagEintragen(tag, ich.k, e);
+      TAGPLATZ.tag = null; merken("k259-staemmeguessr-neu", 1);
       const tab = K.ranglisteOrdnen(await L.Rangliste.tag(tag)), z = tab.find(x => x.k === ich.k);
       zeile.replaceChildren(zeichen("pokal"), z ? "Platz " + z.platz + " von " + tab.length + " in der Tageswertung." : "In der Tageswertung eingetragen.");
     } else {
       const alt = await L.Rangliste.eigener(liste, ich.k).catch(() => null);
       if (alt && alt.p >= summe) { zeile.replaceChildren(zeichen("pokal"), "Dein Bestwert in der Bestenliste bleibt " + (wer ? alt.p + " richtig" : K.zahl(alt.p) + " Punkte") + "."); return; }
       await L.Rangliste.eintragen(liste, ich.k, e);
+      merken("k259-staemmeguessr-neu", 1);
       const tab = K.ranglisteOrdnen(await L.Rangliste.bestenliste(liste)), z = tab.find(x => x.k === ich.k);
       zeile.classList.add("neu");
       zeile.replaceChildren(zeichen("pokal"), "Neuer Bestwert in der Bestenliste" + (z ? ": Platz " + z.platz + "." : "."));
@@ -1553,6 +1629,7 @@ async function ergebnisMelden(pl, summe, status) {
 }
 function halleZeigen(art, liste, datum) {
   if (!L.verfuegbar()) return;
+  merken("k259-staemmeguessr-neu", null); $("halle-auf").classList.remove("neu");
   zeitStoppen(); liveSchliessen(); G = null; S.phase = "halle";
   if (art) HALLE.art = art;
   const teil = K.ranglisteTeilen(liste);                             // Liste je Zeitlimit (Dennis 1c)
@@ -1726,6 +1803,8 @@ function halleKnoepfe() {
   else kn.appendChild(knopfMit("flagge", "Wer wohnt hier? spielen", "kr-haupt", () => { S.modus = "wer"; S.werStufe = HALLE.liste.slice(4); S.zeit = HALLE.zeit; spielBeginnen(); }));
   kn.appendChild(knopfMit("haus", "Zum Start", "kr-gross", zumStart));
 }
+
+function spielerFenster() { if (L.verfuegbar()) halleZeigen(); }
 
 /* ---------- Lobby: bis zu 20 Spieler, Rangliste nach Punkten (Dennis 20.12.2026 03:53) ---------- */
 function meinName() { return (lesen("k259-staemmeguessr-name") || "").trim().slice(0, 20) || "Spieler"; }
@@ -1963,12 +2042,32 @@ function lobbyEnde() {
   zeige("ende");
 }
 
-/* ---------- Start der Seite ---------- */
+/* ---------- Start der Seite ----------
+   Laden: Die Pergamentrolle entrollt sich mit dem Fortschritt (Review A1). Gemessen wird in Bytes; die Größen vom letzten
+   Besuch helfen beim nächsten Mal, sonst gelten Erfahrungswerte. */
+const LADEN = {ziel: 0.03, ist: 0, fertig: false, bytes: {}, soll: Object.assign({villages: 1900000, players: 430000, allies: 19000}, lesen("k259-staemmeguessr-groesse") || {})};
+function ladeMelden(name) {
+  return n => {
+    LADEN.bytes[name] = n;
+    const da = Object.keys(LADEN.soll).reduce((s, k) => s + Math.min(LADEN.bytes[k] || 0, LADEN.soll[k]), 0), soll = Object.keys(LADEN.soll).reduce((s, k) => s + LADEN.soll[k], 0);
+    LADEN.ziel = Math.max(LADEN.ziel, Math.min(0.97, 0.03 + 0.94 * da / soll));
+  };
+}
+function ladeBild() {
+  if (LADEN.fertig) return;
+  LADEN.ist += (LADEN.ziel - LADEN.ist) * (RUHIG ? 1 : 0.14);
+  $("rolle").style.setProperty("--p", LADEN.ist.toFixed(3));
+  $("lade-pz").textContent = Math.round(LADEN.ist * 100) + " %";
+  requestAnimationFrame(ladeBild);
+}
+requestAnimationFrame(ladeBild);
 AUS.cv = $("cv-aus"); AUS.g = AUS.cv.getContext("2d");
 WELT.cv = $("cv-welt"); WELT.g = WELT.cv.getContext("2d");
-Promise.all([loadData("villages"), loadData("players"), loadData("allies"), loadData("units").catch(() => null),
+Promise.all([loadData("villages", ladeMelden("villages")), loadData("players", ladeMelden("players")), loadData("allies", ladeMelden("allies")), loadData("units").catch(() => null),
              fetch("live.json", {cache: "no-cache"}).then(r => r.ok ? r.json() : {}).catch(() => ({}))])
   .then(([v, p, a, u, live]) => {
+    LADEN.fertig = true; $("rolle").style.setProperty("--p", "1"); $("lade-pz").textContent = "100 %";
+    merken("k259-staemmeguessr-groesse", {villages: LADEN.bytes.villages || LADEN.soll.villages, players: LADEN.bytes.players || LADEN.soll.players, allies: LADEN.bytes.allies || LADEN.soll.allies});
     W = K.welt(v, p, a);
     let seite = Math.ceil(Math.max(W.box.x1 - W.box.x0, W.box.y1 - W.box.y0)) + 26;
     seite += seite % 2;
@@ -1997,5 +2096,5 @@ Promise.all([loadData("villages"), loadData("players"), loadData("allies"), load
       else if (S.phase === "aufloesung") { ev.preventDefault(); weiter(); }
     });
   })
-  .catch(() => { $("lade").textContent = "Die Karte konnte nicht geladen werden. Bitte lade die Seite neu."; });
+  .catch(() => { LADEN.fertig = true; $("lade-text").textContent = "Die Karte konnte nicht geladen werden. Bitte lade die Seite neu."; $("lade").classList.add("fehler"); });
 })();
