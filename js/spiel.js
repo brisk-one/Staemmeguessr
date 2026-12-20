@@ -57,11 +57,25 @@ function merken(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catc
 function lesen(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
 function zeige(id) {
   ["lade", "start", "lobby", "spiel", "ende", "halle"].forEach(s => { $(s).hidden = s !== id; });
+  document.body.dataset.ansicht = id;                               // im Spiel blendet CSS die Kopfleiste aus (Review E5, E2)
   window.scrollTo(0, 0);
   if (id === "start") heldStarten(); else { heldStoppen(); regelnZu(); }
 }
 function knopf(text, cls, fn) { const b = el("button", "tw " + (cls || ""), text); b.type = "button"; b.addEventListener("click", fn); return b; }
 function hinweis(text) { return el("p", "kr-hinweis", text); }
+/* Rückfrage im Spielstil statt window.confirm: Hauptweg ist immer der sichere (weiterspielen). */
+function frage(titel, text, ja, nein, zeichenJa) {
+  return new Promise(fertig => {
+    const d = el("dialog", "sg-dialog sg-frage"), kn = el("div", "kr-knoepfe");
+    let zu = false;
+    const schliessen = w => { if (zu) return; zu = true; d.close(); d.remove(); fertig(w); };
+    const bleib = knopfMit("flagge", nein, "kr-haupt", () => schliessen(false)), geh = knopfMit(zeichenJa || "haus", ja, "kr-gross", () => schliessen(true));
+    kn.append(bleib, geh);
+    d.append(el("h2", null, titel), el("p", null, text), kn);
+    d.addEventListener("cancel", ev => { ev.preventDefault(); schliessen(false); });
+    document.body.appendChild(d); d.showModal(); bleib.focus();
+  });
+}
 function doerfer(n) { return n === 1 ? "1 Dorf" : n + " Dörfer"; }
 function datumDe(tag) { const p = tag.split("-"); return p[2] + "." + p[1] + "." + p[0]; }
 async function kopieren(text, ziel) {
@@ -161,8 +175,10 @@ function band(text) {
 function treppchenBauen(box, eintraege) {
   box.replaceChildren();
   box.classList.add("sg-podest");
+  const zahl = {};
+  eintraege.forEach(z => { if (z) zahl[z.platz] = (zahl[z.platz] || 0) + 1; });
   [1, 0, 2].forEach(i => {
-    const z = eintraege[i], s = el("div", "stufe s" + (i + 1));
+    const z = eintraege[i], s = el("div", "stufe s" + (i + 1) + " f" + (z ? Math.min(3, z.platz) : i + 1));   // Farbe folgt dem Platz (Review J3)
     if (z) {
       const kopfz = el("div", "wer"), wappenplatz = el("div", "wappenplatz");
       wappenplatz.appendChild(schild(z.farbe, z.name, "gross"));
@@ -180,6 +196,7 @@ function treppchenBauen(box, eintraege) {
         for (let f = 0; f < 4; f++) { const fu = el("i", "funke f" + f); wappenplatz.appendChild(fu); }
       }
       kopfz.append(wappenplatz, el("b", null, z.name), el("span", "wert", z.wert));
+      if (zahl[z.platz] > 1) kopfz.appendChild(el("span", "geteilt", "geteilter Platz"));
       s.appendChild(kopfz);
     }
     const sockel = el("div", "sockel"), med = el("span", "podestmedaille");
@@ -232,11 +249,14 @@ function namensfeld() {
 const SEGS = [];
 /* Regeln als bebilderte Kacheln im Regelbuch (Wunsch Dennis 20.12.2026 06:05) */
 const I = "#3a2508";
-const sanduhr = anteil => '<path d="M12 6h16M12 34h16" stroke="' + I + '" stroke-width="2.4" stroke-linecap="round"/><path d="M14 6c0 8 5 10 5 14s-5 6-5 14h12c0-8-5-10-5-14s5-6 5-14z" fill="#f6ecc8" stroke="' + I + '" stroke-width="2" stroke-linejoin="round"/>' +
+/* Sanduhr mit Zahlensiegel, damit sich die Zeitlimits ohne Text unterscheiden (Review C2). */
+const sanduhr = (anteil, zahl) => '<g transform="translate(-4 0)">' + sanduhrBild(anteil) + '</g><circle cx="29.5" cy="28.5" r="8.6" fill="#a8291a" stroke="#4a0d06" stroke-width="1.4"/><circle cx="29.5" cy="28.5" r="6.4" fill="none" stroke="#f3d98a" stroke-width=".8" stroke-dasharray="1.4 1.2" opacity=".8"/>' +
+  '<text x="29.5" y="32" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="9.5" fill="#fff6dc">' + zahl + '</text>';
+const sanduhrBild = anteil => '<path d="M12 6h16M12 34h16" stroke="' + I + '" stroke-width="2.4" stroke-linecap="round"/><path d="M14 6c0 8 5 10 5 14s-5 6-5 14h12c0-8-5-10-5-14s5-6 5-14z" fill="#f6ecc8" stroke="' + I + '" stroke-width="2" stroke-linejoin="round"/>' +
   (anteil > 0 ? '<path d="M' + (20 - 5.5 * anteil) + ' ' + (34 - 7 * anteil) + 'q' + 5.5 * anteil + ' -' + 3 * anteil + ' ' + 11 * anteil + ' 0V33H' + (20 - 5.5 * anteil) + 'z" fill="#d9a62e"/><path d="M' + (20 - 3.5 * (1 - anteil)) + ' ' + (11 + 6 * anteil) + 'h' + 7 * (1 - anteil) + 'l-3.5 5z" fill="#d9a62e"/><path d="M20 20v' + (13 - 7 * anteil) + '" stroke="#d9a62e" stroke-width="1.2"/>' : '');
 const BILDCHEN = {
   zeit: {0: '<path d="M9 20c0-5 4-8 7-8 5 0 8 16 13 16 3 0 6-3 6-8s-3-8-6-8c-5 0-8 16-13 16-3 0-7-3-7-8z" fill="none" stroke="' + I + '" stroke-width="2.6"/>',
-         20: sanduhr(0.25), 40: sanduhr(0.5), 60: sanduhr(0.75), 90: sanduhr(1)},
+         20: sanduhr(0.25, 20), 40: sanduhr(0.5, 40), 60: sanduhr(0.75, 60), 90: sanduhr(1, 90)},
   gebiet: {welt: '<circle cx="20" cy="20" r="14" fill="#c9a865" stroke="' + I + '" stroke-width="2"/><g fill="#7a5426" opacity=".75"><circle cx="15" cy="15" r="1.6"/><circle cx="23" cy="13" r="1.6"/><circle cx="26" cy="21" r="1.6"/><circle cx="18" cy="24" r="1.6"/><circle cx="13" cy="21" r="1.6"/><circle cx="21" cy="29" r="1.6"/><circle cx="28" cy="28" r="1.4"/><circle cx="20" cy="18" r="1.6"/></g>',
            front: '<path d="M8 32L30 8M30 8l-6 1 5 5zM11 29l-3-3M8 26l6 6" stroke="' + I + '" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 32L10 8M10 8l6 1-5 5zM29 29l3-3M32 26l-6 6" stroke="#a8291a" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
            rand: '<circle cx="20" cy="20" r="14" fill="#efdcae" stroke="' + I + '" stroke-width="2"/><circle cx="20" cy="20" r="14" fill="none" stroke="#a8291a" stroke-width="4.5" stroke-dasharray="5 3"/><circle cx="20" cy="20" r="7" fill="#c9a865" stroke="' + I + '" stroke-width="1.4"/>',
@@ -377,6 +397,7 @@ function startBauen() {
   $("fuss").textContent = K.zahl(W.rows.length) + " Dörfer, " + K.zahl(W.spieler.filter(s => s && s[3] > 0).length) + " Spieler und " + K.zahl(W.stamm.size) +
     " Stämme liegen auf dieser Karte. Stämmeguessr ist ein inoffizielles Fanprojekt zu Die Stämme.";
   $("regeln-auf").addEventListener("click", () => $("regeln").showModal());
+  document.querySelector(".sg-marke").addEventListener("click", ev => { if (imSpiel() || LV.raum) { ev.preventDefault(); aufgeben(); } });
   $("halle-auf").addEventListener("click", () => halleZeigen());
   document.querySelectorAll(".sg-reiterleiste button").forEach(t => t.addEventListener("click", () => { HALLE.art = t.dataset.art; HALLE.seite = 0; HALLE.vergleich = null; halleLaden(); }));
   $("halle-zurueck").addEventListener("click", () => { HALLE.seite--; halleListe(true); });
@@ -628,7 +649,7 @@ function kopf() {
     box.append(u);
   }
   const r = el("span", "rechts");
-  r.appendChild(knopf("Zum Start", "", zumStart));
+  r.appendChild(knopf("Aufgeben", "", aufgeben));
   box.appendChild(r);
   if (S.timer) tick();
   if (S.phase === "aufloesung" && $("kr-summe")) $("kr-summe").classList.add("pling");
@@ -761,6 +782,19 @@ function aufdecken() {
   S.sicht = S.stufe === 3 ? {x0: f.x0 - 5, y0: f.y0 - 5, gr: 20} : {x0: f.x0, y0: f.y0, gr: f.gr};
   S.farben = new Map();
   legende(); aktionen(); ausZeichnen();
+}
+/* Im Spiel führt kein Klick ohne Rückfrage hinaus (Review E5). */
+function imSpiel() { return !!G && ["runde", "aufloesung", "warten"].includes(S.phase); }
+async function aufgeben() {
+  const spiel = imSpiel(), saal = !spiel && !!LV.raum && S.phase !== "ende";
+  if (!spiel && !saal) { zumStart(); return; }
+  const lobby = saal || (G && G.live);
+  const ok = await frage(lobby ? "Lobby verlassen?" : "Spiel aufgeben?",
+    lobby ? (saal ? "Du verlässt den Wartesaal. Über den Einladungslink kommst du wieder hinein, solange das Spiel nicht begonnen hat."
+                  : "Das Spiel läuft ohne dich weiter, zurück kannst du nicht.")
+          : "Dieses Spiel wird nicht gewertet, deine bisherigen Punkte verfallen.",
+    lobby ? "Lobby verlassen" : "Aufgeben", "Weiterspielen");
+  if (ok) zumStart();
 }
 function zumStart() {
   zeitStoppen(); liveSchliessen();
@@ -1314,8 +1348,10 @@ function ende() {
   const max = wer ? n : n * K.MAX_PUNKTE, e = {modus: G.modus, startwert: G.startwert, zeit: G.zeit, gebiet: G.gebiet, stamm: G.stamm, karte: G.karte, stufe: G.stufe};
   if (S.tag && (lesen("k259-staemmeguessr-tag") || {}).tag !== S.tag)
     merken("k259-staemmeguessr-tag", {tag: S.tag, erg: S.erg.map(x => ({x0: x.f.x0, y0: x.f.y0, d: x.d, p: x.p, px: x.pin ? Math.round(x.pin.x) : null, py: x.pin ? Math.round(x.pin.y) : null}))});
-  const r = K.rang(summe, max), beste = lesen("k259-staemmeguessr-best") || {}, neuBest = !S.gezeigt && summe > (beste[G.modus] || 0);
+  const r = K.rang(summe, max), beste = lesen("k259-staemmeguessr-best") || {}, vorher = beste[G.modus] || 0, neuBest = !S.gezeigt && summe > vorher;
   if (neuBest) { beste[G.modus] = summe; merken("k259-staemmeguessr-best", beste); }
+  /* Gefeiert wird nur Verdientes (Review H4): Bestwert erst ab dem zweiten Spiel, Konfetti erst ab der Hälfte der Punkte. */
+  const feiern = neuBest && vorher > 0;
   const b = urkunde("Auswertung · " + MODI[G.modus].name + (S.tag ? " vom " + datumDe(S.tag) : ""),
                     wer ? {text: summe + " / " + n, unter: "richtig"} : {zahl: summe, unter: "Punkte"}, r.name,
                     wer ? "Du hast " + summe + " von " + n + " Spielern erkannt." : K.zahl(summe) + " von " + K.zahl(max) + " Punkten. " + einstText(e) + ".",
@@ -1332,8 +1368,8 @@ function ende() {
     }
   });
   b.append(liste, miniKarte(S.erg));
-  if (neuBest) { const nb = el("div", "kr-neubest"); nb.append(zeichen("krone"), "Neuer Bestwert in " + MODI[G.modus].name); b.querySelector(".kr-urtext").appendChild(nb); }
-  if ((neuBest || r.stufe >= 3) && !RUHIG) konfetti(b.parentNode);
+  if (feiern) { const nb = el("div", "kr-neubest"); nb.append(zeichen("krone"), "Neuer Bestwert in " + MODI[G.modus].name); b.querySelector(".kr-urtext").appendChild(nb); }
+  if (((feiern && summe >= max * 0.5) || r.stufe >= 3) && !RUHIG) konfetti(b.parentNode);
   /* Nur noch die Wege weiter: nochmal oder zurück. Teilen und Vergleichen wandern in die Rangliste (Dennis 20.12.2026 06:49). */
   const kn = el("div", "kr-knoepfe");
   if (S.tag) kn.append(knopfMit("haus", "Zum Start", "kr-haupt", zumStart));
@@ -1392,7 +1428,7 @@ function namensFormular(fertig, text) {
 /* Nach dem Spiel: Ergebnis eintragen, wenn es zählt. Ohne Namen erscheint das Formular, danach wird nachgetragen. */
 async function ergebnisMelden(pl, summe, status) {
   const liste = K.ranglisteListe(G), tag = S.tag, wer = G.modus === "wer";
-  if (!liste && !tag) { status.appendChild(hinweis("Für die Bestenliste zählen Spiele auf der ganzen Welt mit Weltkarte „Nur Dörfer“.")); return; }
+  if (!liste && !tag) { status.appendChild(hinweis(G.ausLink ? "Herausforderungen per Link zählen nicht für die Bestenliste." : "Für die Bestenliste zählen Spiele auf der ganzen Welt mit Weltkarte „Nur Dörfer“.")); return; }
   const ich = ichRang();
   if (!ich) { status.appendChild(namensFormular(() => { status.replaceChildren(); ergebnisMelden(pl, summe, status); })); return; }
   const e = {n: ich.name, p: summe};
@@ -1446,8 +1482,8 @@ function halleWahl() {
   box.replaceChildren();
   if (HALLE.art === "tag") {
     const heute = K.tagBerlin(), z = el("div", "sg-datumwahl");
-    const zur = knopf("‹", "kr-gross", () => { HALLE.datum = tagVerschieben(HALLE.datum, -1); HALLE.seite = 0; HALLE.vergleich = null; halleLaden(); });
-    const vor = knopf("›", "kr-gross", () => { HALLE.datum = tagVerschieben(HALLE.datum, 1); HALLE.seite = 0; HALLE.vergleich = null; halleLaden(); });
+    const zur = knopf("‹", "sg-pfeilknopf", () => { HALLE.datum = tagVerschieben(HALLE.datum, -1); HALLE.seite = 0; HALLE.vergleich = null; halleLaden(); });
+    const vor = knopf("›", "sg-pfeilknopf", () => { HALLE.datum = tagVerschieben(HALLE.datum, 1); HALLE.seite = 0; HALLE.vergleich = null; halleLaden(); });
     zur.setAttribute("aria-label", "Vortag"); vor.setAttribute("aria-label", "Nächster Tag"); vor.disabled = HALLE.datum >= heute;
     z.append(zur, el("b", null, HALLE.datum === heute ? "Heute, " + datumDe(HALLE.datum) : HALLE.datum === tagVerschieben(heute, -1) ? "Gestern, " + datumDe(HALLE.datum) : datumDe(HALLE.datum)), vor);
     box.appendChild(z);
@@ -1473,7 +1509,7 @@ function halleWahl() {
   K.ZEITEN.forEach(z => {
     const b = el("button", "sg-zeitknopf");
     b.type = "button"; b.setAttribute("aria-pressed", String(HALLE.zeit === z)); b.title = z ? "Zeitlimit " + z + " Sekunden" : "Ohne Zeitlimit";
-    b.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true">' + BILDCHEN.zeit[z] + "</svg>";
+    b.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true">' + (z ? sanduhrBild(z / 90) : BILDCHEN.zeit[0]) + "</svg>";   // die Zahl steht daneben
     b.appendChild(el("span", null, ZEITNAME[z]));
     b.addEventListener("click", () => { HALLE.zeit = z; HALLE.seite = 0; halleLaden(); });
     zw.appendChild(b);
