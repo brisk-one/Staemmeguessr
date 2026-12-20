@@ -164,11 +164,16 @@ test("Wer wohnt hier: Stufen nach Punkten, nie unter 100.000", () => {
 });
 
 test("Rangliste: welche Spiele in welche Liste zählen", () => {
-  assert.equal(K.ranglisteListe({modus: "klassik", gebiet: "welt", karte: "mono", zeit: 60}), "klassik");
+  assert.equal(K.ranglisteListe({modus: "klassik", gebiet: "welt", karte: "mono", zeit: 60}), "klassik-60");
+  assert.equal(K.ranglisteListe({modus: "erkunden", gebiet: "welt", karte: "mono", zeit: 0}), "erkunden-0");
+  assert.equal(K.ranglisteListe({modus: "klassik", gebiet: "welt", karte: "mono", zeit: 30}), null);
   assert.equal(K.ranglisteListe({modus: "klassik", gebiet: "front", karte: "mono"}), null);
   assert.equal(K.ranglisteListe({modus: "klassik", gebiet: "welt", karte: "staemme"}), null);
   assert.equal(K.ranglisteListe({modus: "klassik", gebiet: "welt", karte: "mono", ausLink: true}), null);
-  assert.equal(K.ranglisteListe({modus: "wer", stufe: "schwer", gebiet: "front", karte: "staemme"}), "wer-schwer");
+  assert.equal(K.ranglisteListe({modus: "wer", stufe: "schwer", gebiet: "front", karte: "staemme", zeit: 20}), "wer-schwer-20");
+  assert.deepEqual(K.ranglisteTeilen("wer-mittel-40"), {basis: "wer-mittel", zeit: 40});
+  assert.deepEqual(K.ranglisteTeilen("klassik-0"), {basis: "klassik", zeit: 0});
+  assert.equal(K.ranglisteTeilen("klassik"), null);
   assert.equal(K.ranglisteListe({modus: "tag", gebiet: "welt", karte: "mono"}), null);
   assert.equal(K.ranglisteListe({modus: "lobby", gebiet: "welt", karte: "mono", live: true}), null);
 });

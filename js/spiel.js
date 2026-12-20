@@ -1332,7 +1332,7 @@ function ende() {
   else kn.append(knopfMit("nochmal", "Noch eine Runde", "kr-haupt", () => { S.modus = G.modus; spielBeginnen(); }), knopfMit("haus", "Zum Start", "kr-gross", zumStart));
   if (L.verfuegbar()) {
     const zurListe = K.ranglisteListe(G), art = S.tag ? "tag" : "best";
-    kn.append(knopfMit("pokal", "Zur Rangliste", "kr-messing", () => halleZeigen(art, zurListe || HALLE.liste, S.tag || null)));
+    kn.append(knopfMit("pokal", "Zur Rangliste", "kr-messing", () => halleZeigen(art, zurListe, S.tag || null)));
     const status = el("div", "sg-rangstatus");
     kn.appendChild(status);
     if (!S.gezeigt) ergebnisMelden(pl, summe, status);
@@ -1351,7 +1351,7 @@ function tagZeigen(alt) {
 /* ---------- Rangliste (Wunsch Dennis 20.12.2026 06:39; Entscheidungen 1a, 2b, 3a) ----------
    Tageswertung der Tagesrunde und Bestenliste je Spielart. Den Namen legt man einmal fest, danach landet jedes
    Ergebnis von selbst in der Liste. Die Liste wird geblättert, nie gescrollt. */
-const HALLE = {art: "tag", liste: "klassik", datum: null, seite: 0, daten: [], vergleich: null, laeuft: 0};
+const HALLE = {art: "tag", liste: "klassik", zeit: 0, datum: null, seite: 0, daten: [], vergleich: null, laeuft: 0};
 const LISTENNAME = {klassik: "Klassisch", aufdecken: "Aufdecken", erkunden: "Erkunden", staemme: "Stämme", "wer-leicht": "Wer wohnt hier? · Leicht", "wer-mittel": "Wer wohnt hier? · Mittel", "wer-schwer": "Wer wohnt hier? · Schwer"};
 function ichRang() { const r = lesen("k259-staemmeguessr-rang"); return r && r.k && r.name ? r : null; }
 function rangFarbe(k) { return LOBBYFARBEN[K.hashText(String(k)) % LOBBYFARBEN.length]; }
@@ -1413,7 +1413,9 @@ function halleZeigen(art, liste, datum) {
   if (!L.verfuegbar()) return;
   zeitStoppen(); liveSchliessen(); G = null; S.phase = "halle";
   if (art) HALLE.art = art;
-  if (liste) HALLE.liste = liste;
+  const teil = K.ranglisteTeilen(liste);                             // Liste je Zeitlimit (Dennis 1c)
+  if (teil) { HALLE.liste = teil.basis; HALLE.zeit = teil.zeit; }
+  else if (!liste) HALLE.zeit = K.ZEITEN.indexOf(S.zeit) >= 0 ? S.zeit : 0;
   HALLE.datum = datum || K.tagBerlin(); HALLE.seite = 0; HALLE.vergleich = null;
   zeige("halle");
   halleLaden();
@@ -1425,7 +1427,7 @@ async function halleLaden() {
   $("halle-liste").replaceChildren(el("p", "sg-halle-leer kr-wartet", "Die Liste wird geholt"));
   $("halle-treppchen").replaceChildren(); $("halle-ich").replaceChildren(); $("halle-blaettern").hidden = true;
   let daten = [];
-  try { daten = K.ranglisteOrdnen(HALLE.art === "tag" ? await L.Rangliste.tag(HALLE.datum) : await L.Rangliste.bestenliste(HALLE.liste)); }
+  try { daten = K.ranglisteOrdnen(HALLE.art === "tag" ? await L.Rangliste.tag(HALLE.datum) : await L.Rangliste.bestenliste(HALLE.liste + "-" + HALLE.zeit)); }
   catch (e) { if (nr === HALLE.laeuft) $("halle-liste").replaceChildren(el("p", "sg-halle-leer", "Die Rangliste ist gerade nicht erreichbar. Bitte versuch es gleich noch einmal.")); return; }
   if (nr !== HALLE.laeuft) return;
   HALLE.daten = daten;
@@ -1458,7 +1460,19 @@ function halleWahl() {
     K.WER_STUFEN.forEach(w => { const b = knopf(STUFENNAME[w], "", () => { HALLE.liste = "wer-" + w; HALLE.seite = 0; halleLaden(); }); b.setAttribute("aria-pressed", String(HALLE.liste === "wer-" + w)); st.appendChild(b); });
     box.appendChild(st);
   }
-  box.appendChild(hinweis("Es zählt der beste Lauf je Name. Gewertet werden Spiele auf der ganzen Welt mit Weltkarte „Nur Dörfer“."));
+  /* Jedes Zeitlimit hat seine eigene Liste (Dennis 1c) */
+  const zw = el("div", "sg-zeitwahl");
+  K.ZEITEN.forEach(z => {
+    const b = el("button", "sg-zeitknopf");
+    b.type = "button"; b.setAttribute("aria-pressed", String(HALLE.zeit === z)); b.title = z ? "Zeitlimit " + z + " Sekunden" : "Ohne Zeitlimit";
+    b.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true">' + BILDCHEN.zeit[z] + "</svg>";
+    b.appendChild(el("span", null, ZEITNAME[z]));
+    b.addEventListener("click", () => { HALLE.zeit = z; HALLE.seite = 0; halleLaden(); });
+    zw.appendChild(b);
+  });
+  box.appendChild(zw);
+  box.appendChild(hinweis(HALLE.liste.startsWith("wer") ? "Es zählt der beste Lauf je Name, bei dieser Schwierigkeit und diesem Zeitlimit."
+                                                       : "Es zählt der beste Lauf je Name. Gewertet werden Spiele auf der ganzen Welt mit Weltkarte „Nur Dörfer“ und diesem Zeitlimit."));
 }
 /* Drei Messingmarken mit Zahlen zur Liste: wie viele dabei sind, der Schnitt, das Beste. */
 function halleStatistik() {
@@ -1542,7 +1556,7 @@ function halleListe(blaettern) {
     const pl = el("span", "platz p" + Math.min(e.platz, 4), String(e.platz));
     const mitte = el("span", "runden");
     if (HALLE.art === "tag" && e.r) (e.r || []).slice(0, 5).forEach((p, j) => { const m = el("i", "m" + K.medaille(p, K.MAX_PUNKTE)); m.title = "Runde " + (j + 1) + ": " + K.zahl(p); mitte.appendChild(m); });
-    else if (e.t) mitte.appendChild(el("em", null, "am " + new Date(e.t).toLocaleDateString("de-DE", {day: "2-digit", month: "2-digit", year: "numeric"}) + (e.z ? " · " + e.z + " s" : e.z === 0 ? " · ohne Zeitlimit" : "")));
+    else if (e.t) mitte.appendChild(el("em", null, "am " + new Date(e.t).toLocaleDateString("de-DE", {day: "2-digit", month: "2-digit", year: "numeric"})));
     z.append(pl, schild(rangFarbe(e.k), e.n), el("b", "wer", e.n + (ich && e.k === ich.k ? " (du)" : "")), mitte, el("b", "summe", wertText(e)));
     if (HALLE.art === "tag") z.addEventListener("click", () => { HALLE.vergleich = e; halleIch(); halleListe(false); });
     neu.appendChild(z);
@@ -1566,8 +1580,8 @@ function halleKnoepfe() {
   if (HALLE.art === "tag") {
     const alt = lesen("k259-staemmeguessr-tag") || {};
     if (HALLE.datum === K.tagBerlin() && alt.tag !== HALLE.datum) kn.appendChild(knopfMit("flagge", "Tagesrunde spielen", "kr-haupt", () => { S.modus = "tag"; spielBeginnen(); }));
-  } else if (!HALLE.liste.startsWith("wer")) kn.appendChild(knopfMit("flagge", MODI[HALLE.liste].name + " spielen", "kr-haupt", () => { S.modus = HALLE.liste; S.gebiet = "welt"; S.karte = "mono"; spielBeginnen(); }));
-  else kn.appendChild(knopfMit("flagge", "Wer wohnt hier? spielen", "kr-haupt", () => { S.modus = "wer"; S.werStufe = HALLE.liste.slice(4); spielBeginnen(); }));
+  } else if (!HALLE.liste.startsWith("wer")) kn.appendChild(knopfMit("flagge", MODI[HALLE.liste].name + " spielen", "kr-haupt", () => { S.modus = HALLE.liste; S.gebiet = "welt"; S.karte = "mono"; S.zeit = HALLE.zeit; spielBeginnen(); }));
+  else kn.appendChild(knopfMit("flagge", "Wer wohnt hier? spielen", "kr-haupt", () => { S.modus = "wer"; S.werStufe = HALLE.liste.slice(4); S.zeit = HALLE.zeit; spielBeginnen(); }));
   kn.appendChild(knopfMit("haus", "Zum Start", "kr-gross", zumStart));
 }
 

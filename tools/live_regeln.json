@@ -117,12 +117,12 @@
       },
       "allzeit": {
         "$liste": {
-          ".read": "$liste.matches(/^(klassik|aufdecken|erkunden|staemme|wer-leicht|wer-mittel|wer-schwer)$/)",
+          ".read": "$liste.matches(/^(klassik|aufdecken|erkunden|staemme|wer-leicht|wer-mittel|wer-schwer)-(0|20|40|60|90)$/)",
           ".indexOn": [
             "p"
           ],
           "$k": {
-            ".write": "$liste.matches(/^(klassik|aufdecken|erkunden|staemme|wer-leicht|wer-mittel|wer-schwer)$/) && (!data.exists() || newData.child('p').val() > data.child('p').val())",
+            ".write": "$liste.matches(/^(klassik|aufdecken|erkunden|staemme|wer-leicht|wer-mittel|wer-schwer)-(0|20|40|60|90)$/) && (!data.exists() || newData.child('p').val() > data.child('p').val())",
             ".validate": "newData.hasChildren(['n', 'p', 't']) && root.child('rangliste/spieler').child($k).child('name').val() === newData.child('n').val()",
             "p": {
               ".validate": "newData.isNumber() && newData.val() >= 0 && (($liste.beginsWith('wer') && newData.val() <= 10) || (!$liste.beginsWith('wer') && newData.val() <= 25000 && newData.val() === newData.parent().child('r/0').val() + newData.parent().child('r/1').val() + newData.parent().child('r/2').val() + newData.parent().child('r/3').val() + newData.parent().child('r/4').val()))"

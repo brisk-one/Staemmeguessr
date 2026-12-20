@@ -291,13 +291,20 @@ function werFrage(rand, w, f, minPunkte) {
 
 /* ---------- Rangliste (Wunsch Dennis 20.12.2026 06:39, Entscheidungen 1a, 2b, 3a) ----------
    Tageswertung: jeder Name einmal je Tag. Bestenliste: je Liste der beste Lauf eines Namens. Damit die Bestenliste fair
-   bleibt, zählt sie nur Spiele auf der ganzen Welt mit Weltkarte „Nur Dörfer“, keine Spiele aus geteilten Links.
-   „Wer wohnt hier?“ hat je Schwierigkeit eine eigene Liste. */
+   bleibt, zählt sie nur Spiele auf der ganzen Welt mit Weltkarte „Nur Dörfer“, keine Spiele aus geteilten Links, und jedes
+   Zeitlimit hat seine eigene Liste (Dennis 1c, 07:43). „Wer wohnt hier?“ hat je Schwierigkeit und Zeitlimit eine Liste.
+   Name einer Liste: <spielart>-<zeit>, etwa klassik-60 oder wer-mittel-0. */
 const RANGLISTEN = ["klassik", "aufdecken", "erkunden", "staemme", "wer-leicht", "wer-mittel", "wer-schwer"];
 function ranglisteListe(g) {
   if (!g || g.live || g.ausLink || g.modus === "tag" || g.modus === "lobby") return null;
-  if (g.modus === "wer") return WER_STUFEN.indexOf(g.stufe) >= 0 ? "wer-" + g.stufe : null;
-  return RANGLISTEN.indexOf(g.modus) >= 0 && g.gebiet === "welt" && g.karte === "mono" ? g.modus : null;
+  const zeit = ZEITEN.indexOf(g.zeit || 0) >= 0 ? (g.zeit || 0) : null;
+  if (zeit === null) return null;
+  if (g.modus === "wer") return WER_STUFEN.indexOf(g.stufe) >= 0 ? "wer-" + g.stufe + "-" + zeit : null;
+  return RANGLISTEN.indexOf(g.modus) >= 0 && g.gebiet === "welt" && g.karte === "mono" ? g.modus + "-" + zeit : null;
+}
+function ranglisteTeilen(liste) {
+  const m = /^(.+)-(\d+)$/.exec(String(liste || ""));
+  return m && RANGLISTEN.indexOf(m[1]) >= 0 && ZEITEN.indexOf(+m[2]) >= 0 ? {basis: m[1], zeit: +m[2]} : null;
 }
 /* Ein Name für die Rangliste: 2 bis 20 Zeichen, ohne die Zeichen, die die Datenbank in Schlüsseln verbietet. Schlüssel = klein geschrieben. */
 function ranglisteName(text) {
@@ -312,7 +319,7 @@ function ranglisteOrdnen(obj) {
   return z;
 }
 
-const api = {RANGLISTEN, ranglisteListe, ranglisteName, ranglisteOrdnen, MODI, GEBIETE, KARTEN, ZEITEN, WER_STUFEN, WER_MIN, werGrenze, MAX_PUNKTE, AUFDECK_STUFEN, LOBBY_MAX, LOBBY_RUNDEN, RAENGE, rang, medaille, rangliste, hashText, zufall, mischen, neuerStartwert,
+const api = {RANGLISTEN, ranglisteListe, ranglisteTeilen, ranglisteName, ranglisteOrdnen, MODI, GEBIETE, KARTEN, ZEITEN, WER_STUFEN, WER_MIN, werGrenze, MAX_PUNKTE, AUFDECK_STUFEN, LOBBY_MAX, LOBBY_RUNDEN, RAENGE, rang, medaille, rangliste, hashText, zufall, mischen, neuerStartwert,
              welt, dorf, fenster, kontinent, passt, wahlOptionen, waehleFenster, runden, rundeNr, abstand, punkte,
              rangTitel, laufzeit, tagBerlin, tagesStartwert, teilenText, zahl, einstellungen, linkBauen,
              linkLesen, codeErzeugen, codeLesen, ziffernVerdecken, werFrage};
