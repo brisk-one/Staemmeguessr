@@ -958,7 +958,9 @@ function bestwert(modus) { return (lesen("k259-staemmeguessr-best") || {})[modus
 function startBauen() {
   const box = $("modi");
   $("logo").innerHTML = logoSvg(true) + logoSvg(false);              // zweizeilig oder einzeilig, je nach Fensterhöhe (CSS)
-  Object.keys(MODI).filter(id => id !== "lobby").forEach(id => {      // die Lobby ist keine Spielart mehr, sie eröffnet man am Aushang (Dennis 21.12.2026 01:27 und 01:39)
+  /* Tagesrunde ganz links, damit sie sofort ins Auge fällt (Dennis 22.12.2026 00:19); die Lobby ist keine Spielart mehr,
+     sie eröffnet man am Aushang (Dennis 21.12.2026 01:27 und 01:39) */
+  ["tag"].concat(Object.keys(MODI).filter(id => id !== "lobby" && id !== "tag")).forEach(id => {
     const b = el("button", "sg-spielkarte"), bild = el("span", "bild"), fuss = el("span", "fuss");
     b.type = "button"; b.setAttribute("role", "radio"); b.dataset.modus = id;
     bild.innerHTML = '<svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + KARTENBILD[id] + "</svg>";

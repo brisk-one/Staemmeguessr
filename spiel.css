@@ -1919,7 +1919,7 @@ body:not([data-ansicht="spiel"]) .sg-leiste{padding-inline:var(--rand)}
 .tagband{position:absolute; top:14px; left:-7px; z-index:1; padding:5px 14px 5px 11px; font:700 11.5px/1 var(--titel); letter-spacing:.06em; color:#fff3e2; white-space:nowrap;
   background:linear-gradient(#cc4a33,#8e1f12); box-shadow:0 2px 0 #4a0d06, 0 4px 6px rgba(0,0,0,.35); clip-path:polygon(0 0,100% 0,calc(100% - 7px) 50%,100% 100%,0 100%)}
 .tagband::after{content:""; position:absolute; left:0; bottom:-6px; width:7px; height:6px; background:#4a0d06; clip-path:polygon(0 0,100% 0,100% 100%)}
-@media (min-width:1181px){ .sg-spielkarte.besonders{margin-left:clamp(10px,1.4vw,30px)} }
+@media (min-width:1181px){ .sg-spielkarte.besonders{margin-right:clamp(10px,1.4vw,30px)} }   /* steht ganz links, der Abstand trennt sie von den übrigen Spielarten */
 
 /* Tagesrunde: derselbe Goldsiegel-Knopf wie „Spielen“, mit der Sonne, eine Nummer kleiner */
 button.tw.sg-spielen.sg-tagknopf{display:inline-flex; align-items:center; gap:.75em; margin-top:16px; font-size:15px; padding:.32em 1.3em .32em .32em; min-height:0; text-align:left; max-width:100%}
