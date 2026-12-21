@@ -390,16 +390,207 @@ function regelnZu() {
 }
 /* ---------- Start: Kartentisch mit lebendiger Weltkarte und Spielkarten (Wunsch Dennis 20.12.2026 05:00) ---------- */
 const T = "#3a2508";
+/* Bilder der Spielarten (Design-Überarbeitung 21.12.2026): kleine Szenen mit Schatten und Licht statt Symbolen. Ohne ids,
+   damit dasselbe Bild mehrfach auf der Seite stehen darf. Das Wesentliche liegt in der Mitte, weil niedrige Fenster nur einen
+   schmalen Streifen zeigen. Die Klassen „ani …“ tragen die Bewegungen beim Darüberfahren. */
+const kartenGrund = (hell, dunkel) => '<rect width="120" height="80" fill="' + dunkel + '"/><ellipse cx="60" cy="38" rx="70" ry="46" fill="' + hell + '"/>' +
+  '<path d="M0 12h120M0 28h120M0 44h120M0 60h120M0 76h120" stroke="' + T + '" stroke-opacity=".05" stroke-width="5"/>';
 const KARTENBILD = {
-  klassik: '<rect width="120" height="80" fill="#dcc891"/><path d="M14 20l30-8 32 8 30-8v48l-30 8-32-8-30 8z" fill="#f6ecc8" stroke="' + T + '" stroke-width="2" stroke-linejoin="round"/><path d="M44 12v48M76 20v48" stroke="' + T + '" stroke-width="1.4" opacity=".45"/><path class="ani route" d="M24 54c10-14 18 4 28-8s14-2 24-12" fill="none" stroke="#a8291a" stroke-width="2.2" stroke-dasharray="4 4" stroke-linecap="round"/><g class="ani pin"><path d="M88 20c-6 0-10 4-10 9 0 7 10 15 10 15s10-8 10-15c0-5-4-9-10-9z" fill="#a8291a" stroke="' + T + '" stroke-width="2"/><circle cx="88" cy="29" r="3.2" fill="#f6ecc8"/></g>',
-  aufdecken: '<rect width="120" height="80" fill="#dcc891"/><g stroke="' + T + '" stroke-width="2"><rect x="13" y="20" width="28" height="40" rx="3" fill="#7c9a4e"/><rect x="46" y="20" width="28" height="40" rx="3" fill="#c7ac74"/><rect x="79" y="20" width="28" height="40" rx="3" fill="#c7ac74"/></g><path d="M18 44l9-11 9 11z" fill="#a8291a" stroke="' + T + '" stroke-width="1.6" stroke-linejoin="round"/><rect x="21" y="44" width="12" height="8" fill="#f6ecc8" stroke="' + T + '" stroke-width="1.6"/><g font-family="Georgia,serif" font-weight="700" font-size="24" fill="' + T + '" text-anchor="middle"><text class="ani frage" x="60" y="49">?</text><text class="ani frage f2" x="93" y="49">?</text></g>',
-  erkunden: '<rect width="120" height="80" fill="#dcc891"/><circle cx="60" cy="40" r="25" fill="#f6ecc8" stroke="' + T + '" stroke-width="2.4"/><circle cx="60" cy="40" r="19" fill="none" stroke="' + T + '" stroke-width="1" stroke-dasharray="2 4"/><g class="ani nadel"><path d="M60 21l6 19-6 19-6-19z" fill="#f6ecc8" stroke="' + T + '" stroke-width="1.6"/><path d="M60 21l6 19H54z" fill="#a8291a" stroke="' + T + '" stroke-width="1.6"/></g><g fill="none" stroke="' + T + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 40h14M17 35l-5 5 5 5"/><path d="M108 40H94M103 35l5 5-5 5"/></g>',
-  staemme: '<rect width="120" height="80" fill="#dcc891"/><g stroke="' + T + '" stroke-width="2" stroke-linejoin="round"><path d="M26 12v60M60 8v64M94 12v60" stroke-linecap="round"/><path class="ani fahne" d="M26 15h24l-6 11 6 11H26z" fill="#c62828"/><path class="ani fahne f2" d="M60 11h26l-6 12 6 12H60z" fill="#1e4fa8"/><path class="ani fahne f3 rechts" d="M94 15h-22l6 11-6 11h22z" fill="#e6a100"/></g>',
-  wer: '<rect width="120" height="80" fill="#dcc891"/><path d="M18 46l24-22 24 22" fill="none" stroke="' + T + '" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M24 42v24h36V42L42 26z" fill="#f6ecc8" stroke="' + T + '" stroke-width="2" stroke-linejoin="round"/><rect x="37" y="50" width="10" height="16" fill="#8a5a12" stroke="' + T + '" stroke-width="1.6"/><g class="ani schild"><path d="M90 14l16 5v15c0 10-7 17-16 21-9-4-16-11-16-21V19z" fill="#f0c02a" stroke="' + T + '" stroke-width="2" stroke-linejoin="round"/><text x="90" y="44" font-family="Georgia,serif" font-weight="700" font-size="24" fill="' + T + '" text-anchor="middle">?</text></g>',
-  tag: '<rect width="120" height="80" fill="#dcc891"/><g class="ani sonne"><circle cx="60" cy="52" r="19" fill="#f0c02a" stroke="' + T + '" stroke-width="2"/><g stroke="' + T + '" stroke-width="2.4" stroke-linecap="round"><path d="M60 12v11M30 24l8 8M90 24l-8 8M18 50h11M102 50H91"/></g></g><path d="M0 58c18-12 32-10 46-2s34 8 74-6v30H0z" fill="#7c9a4e" stroke="' + T + '" stroke-width="2" stroke-linejoin="round"/>',
+  klassik: kartenGrund("#f1e2b8", "#d9c18a") +
+    '<ellipse cx="60" cy="69" rx="46" ry="5" fill="' + T + '" opacity=".22"/>' +
+    '<g stroke="' + T + '" stroke-width="1.4" stroke-linejoin="round">' +
+      '<path d="M16 24l30-7v46l-30 7z" fill="#f7ecce"/><path d="M46 17l29 7v46l-29-7z" fill="#e6d3a3"/><path d="M75 24l30-7v46l-30 7z" fill="#f3e4bd"/></g>' +
+    '<path d="M46 17l29 7v46l-29-7z" fill="' + T + '" opacity=".06"/>' +
+    '<path d="M18 52c8-3 12 2 19-1s9-9 16-8 10 7 17 5 12-8 20-6 9 4 13 3" fill="none" stroke="#4f86ad" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>' +
+    '<g fill="#5f8a3c" stroke="#2f4a1a" stroke-width=".8"><circle cx="24" cy="33" r="3.2"/><circle cx="28.5" cy="30.5" r="3"/><circle cx="27" cy="36" r="2.6"/><circle cx="92" cy="54" r="3"/><circle cx="96" cy="51" r="2.6"/><circle cx="57" cy="34" r="2.4"/></g>' +
+    '<g fill="#a89a6a" stroke="' + T + '" stroke-width=".9" stroke-linejoin="round"><path d="M62 32l4-7 4 7z"/><path d="M67 33l3.5-5.5 3.5 5.5z"/></g>' +
+    '<g stroke="' + T + '" stroke-width=".8"><rect x="34" y="42" width="3.4" height="3.4" fill="#c62828"/><rect x="40" y="38" width="3" height="3" fill="#1e4fa8"/><rect x="80" y="34" width="3.4" height="3.4" fill="#e6a100"/><rect x="88" y="40" width="3" height="3" fill="#c62828"/></g>' +
+    '<path class="ani route" d="M24 62c8-6 12-1 18-7s7-12 15-12 9 6 16 3 9-6 14-6" fill="none" stroke="#a8291a" stroke-width="2" stroke-dasharray="3.5 3" stroke-linecap="round"/>' +
+    '<g class="ani pin"><ellipse cx="88" cy="38" rx="4.5" ry="1.6" fill="' + T + '" opacity=".35"/><path d="M88 20c-5.2 0-8.6 3.6-8.6 8.2 0 6 8.6 12.8 8.6 12.8s8.6-6.8 8.6-12.8c0-4.6-3.4-8.2-8.6-8.2z" fill="#b3261e" stroke="' + T + '" stroke-width="1.5"/><path d="M83 25c1.2-2 3-3 5-3" stroke="#fff" stroke-opacity=".55" stroke-width="1.4" fill="none" stroke-linecap="round"/><circle cx="88" cy="28.2" r="2.9" fill="#f6ecc8" stroke="' + T + '" stroke-width="1"/></g>',
+  aufdecken: kartenGrund("#efe0b6", "#d6bd86") +
+    '<ellipse cx="60" cy="66" rx="50" ry="5" fill="' + T + '" opacity=".22"/>' +
+    '<g transform="rotate(-6 30 42)"><rect x="16" y="18" width="28" height="44" rx="3" fill="#f7ecce" stroke="' + T + '" stroke-width="1.4"/>' +
+      '<rect x="19" y="21" width="22" height="38" rx="1.5" fill="#9cc0d6"/><path d="M19 44c6-3 12-3 22-1v16H19z" fill="#6f9a4a"/><path d="M19 50c8-2 14-1 22 1v8H19z" fill="#5a8238"/>' +
+      '<g stroke="' + T + '" stroke-width="1.1" stroke-linejoin="round"><path d="M24 44l6-6 6 6z" fill="#b3402c"/><rect x="25.5" y="44" width="9" height="7" fill="#f3e6c4"/><rect x="29" y="47" width="2.4" height="4" fill="#7a4a1e"/></g>' +
+      '<circle cx="36" cy="27" r="3" fill="#f6d36a"/></g>' +
+    '<g stroke="' + T + '" stroke-width="1.4"><rect x="46" y="17" width="28" height="44" rx="3" fill="#8e1f12"/><rect x="76" y="19" width="28" height="44" rx="3" fill="#8e1f12" transform="rotate(5 90 41)"/></g>' +
+    '<g fill="none" stroke="#e9c25a" stroke-width=".9" opacity=".9"><rect x="49" y="20" width="22" height="38" rx="1.5"/><rect x="79" y="22" width="22" height="38" rx="1.5" transform="rotate(5 90 41)"/></g>' +
+    '<g fill="#e9c25a" opacity=".22"><path d="M60 24l6 15-6 15-6-15z"/><path d="M90 26l6 15-6 15-6-15z" transform="rotate(5 90 41)"/></g>' +
+    '<g font-family="Georgia,serif" font-weight="700" font-size="22" fill="#f6d36a" stroke="#4a0d06" stroke-width=".8" text-anchor="middle"><text class="ani frage" x="60" y="47">?</text><text class="ani frage f2" x="90.5" y="49" transform="rotate(5 90 41)">?</text></g>',
+  erkunden: kartenGrund("#efe0b6", "#d4bb84") +
+    '<g stroke="' + T + '" stroke-opacity=".22" stroke-width=".8"><path d="M20 0v80M40 0v80M80 0v80M100 0v80M0 20h120M0 60h120"/></g>' +
+    '<g fill="#5f8a3c" opacity=".55"><circle cx="16" cy="18" r="3"/><circle cx="20" cy="15" r="2.6"/><circle cx="104" cy="64" r="3"/><circle cx="100" cy="66" r="2.4"/></g>' +
+    '<g fill="none" stroke="' + T + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 40h17M20 34l-6 6 6 6"/><path d="M106 40H89M100 34l6 6-6 6"/></g>' +
+    '<ellipse cx="62" cy="61" rx="22" ry="4" fill="' + T + '" opacity=".25"/>' +
+    '<circle cx="60" cy="40" r="20" fill="#c99a3a" stroke="' + T + '" stroke-width="1.5"/><circle cx="60" cy="40" r="17.5" fill="none" stroke="#6b4a12" stroke-width="1"/>' +
+    '<circle cx="60" cy="40" r="15.5" fill="#fbf1d8" stroke="' + T + '" stroke-width="1.1"/>' +
+    '<g stroke="' + T + '" stroke-width="1" stroke-linecap="round"><path d="M60 25.5v3M60 51.5v3M45.5 40h3M71.5 40h3"/><path d="M49.7 29.7l1.6 1.6M70.3 50.3l-1.6-1.6M70.3 29.7l-1.6 1.6M49.7 50.3l1.6-1.6" opacity=".6"/></g>' +
+    '<g class="ani nadel"><path d="M60 27l4 13-4 13-4-13z" fill="#f3e6c4" stroke="' + T + '" stroke-width="1.1" stroke-linejoin="round"/><path d="M60 27l4 13h-8z" fill="#b3261e" stroke="' + T + '" stroke-width="1.1" stroke-linejoin="round"/><circle cx="60" cy="40" r="1.8" fill="#c99a3a" stroke="' + T + '" stroke-width=".8"/></g>' +
+    '<path d="M48 30a15.5 15.5 0 0 1 20-5c-7 0-14 2-20 5z" fill="#fff" opacity=".6"/>',
+  staemme: kartenGrund("#f0dfb2", "#d2b77e") +
+    '<path d="M0 62c20-7 40-9 60-6s40 2 60-5v29H0z" fill="#7d9c4e"/><path d="M0 68c24-4 46-3 66 0s38 1 54-3v15H0z" fill="#6a8a40"/>' +
+    '<g stroke="' + T + '" stroke-width="1.6" stroke-linecap="round"><path d="M22 22v46M54 18v46M86 22v46"/></g>' +
+    '<g fill="#e9c25a" stroke="' + T + '" stroke-width="1"><circle cx="22" cy="21" r="2.2"/><circle cx="54" cy="17" r="2.2"/><circle cx="86" cy="21" r="2.2"/></g>' +
+    '<g stroke="' + T + '" stroke-width="1.4" stroke-linejoin="round">' +
+      '<path class="ani fahne" d="M23 25h23l-5 9 5 9H23z" fill="#c62828"/><path class="ani fahne f2" d="M55 21h24l-5 9.5 5 9.5H55z" fill="#1e4fa8"/><path class="ani fahne f3" d="M87 25h23l-5 9 5 9H87z" fill="#e6a100"/></g>' +
+    '<g fill="#fff3d6" stroke="' + T + '" stroke-width=".7"><path d="M29.5 30h6v2h-1v6h-4v-6h-1z"/><path d="M64 25.5l1.5 3.4 3.6.4-2.7 2.4.8 3.6-3.2-1.9-3.2 1.9.8-3.6-2.7-2.4 3.6-.4z"/></g>' +
+    '<path d="M96 29.5v8M92 33.5h8" stroke="#fff3d6" stroke-width="2.4"/>' +
+    '<g fill="' + T + '" opacity=".12"><path d="M23 34h23l-5 9H23z"/><path d="M55 30.5h24l-5 9.5H55z"/><path d="M87 34h23l-5 9H87z"/></g>',
+  wer: kartenGrund("#f0dfb2", "#d3b880") +
+    '<path d="M0 62c30-4 70-4 120 0v18H0z" fill="#7d9c4e"/><path d="M0 70c30-3 70-3 120 0v10H0z" fill="#6a8a40"/>' +
+    '<g stroke="' + T + '" stroke-linejoin="round">' +
+      '<path d="M18 40l20-18 20 18" fill="#a8452c" stroke-width="1.6"/><path d="M22 38v26h32V38L38 24z" fill="#f3e6c4" stroke-width="1.4"/>' +
+      '<path d="M22 46h32M30 38v26M46 38v26M22 38l8 8M54 38l-8 8" stroke="#7a4a1e" stroke-width="1.6" fill="none"/>' +
+      '<path d="M14 42l24-22 24 22" fill="none" stroke="#7d2a14" stroke-width="3.2" stroke-linecap="round"/><path d="M14 42l24-22 24 22" fill="none" stroke-width="1" stroke-linecap="round"/>' +
+      '<rect x="34" y="52" width="8" height="12" rx="4" ry="4" fill="#7a4a1e" stroke-width="1.2"/><rect x="25" y="49" width="6" height="6" fill="#f6d36a" stroke-width="1"/><rect x="45" y="49" width="6" height="6" fill="#f6d36a" stroke-width="1"/>' +
+      '<path d="M44 26v-6h5v10" fill="#8a7a6a" stroke-width="1.1"/></g>' +
+    '<path d="M44 16c2-2 3-4 6-5M47 18c2-2 2-4 5-6" stroke="#9a8f80" stroke-width="1.2" fill="none" stroke-linecap="round" opacity=".7"/>' +
+    '<path d="M74 14h30" stroke="' + T + '" stroke-width="1.8" stroke-linecap="round"/><path d="M80 14v4M98 14v4" stroke="' + T + '" stroke-width="1"/>' +
+    '<g class="ani schild"><path d="M80 18l9 0M98 18l-9 0" stroke="' + T + '" stroke-width=".9"/><path d="M89 18l14 4.6v12.4c0 9.2-6 15.4-14 19-8-3.6-14-9.8-14-19V22.6z" fill="#f0c02a" stroke="' + T + '" stroke-width="1.5" stroke-linejoin="round"/>' +
+      '<path d="M89 18l14 4.6v12.4c0 9.2-6 15.4-14 19z" fill="' + T + '" opacity=".14"/><path d="M89 22l10 3.4v9.6c0 7-4.4 11.8-10 14.6" fill="none" stroke="#fff6c9" stroke-width="1" opacity=".7"/>' +
+      '<text x="89" y="43" font-family="Georgia,serif" font-weight="700" font-size="19" fill="' + T + '" text-anchor="middle">?</text></g>',
+  tag: '<rect width="120" height="80" fill="#f3c878"/><rect width="120" height="40" fill="#f6d68f"/><rect width="120" height="22" fill="#f8e2a8"/>' +
+    '<g class="ani sonne"><circle cx="60" cy="50" r="24" fill="#fbe7a0" opacity=".55"/><circle cx="60" cy="50" r="16" fill="#f0c02a" stroke="' + T + '" stroke-width="1.5"/>' +
+      '<path d="M53 42a10 10 0 0 1 9-4" stroke="#fff6c9" stroke-width="1.6" fill="none" stroke-linecap="round"/>' +
+      '<g stroke="#c98a14" stroke-width="2" stroke-linecap="round"><path d="M60 22v8M38 30l6 5M82 30l-6 5M28 46h8M92 46h-8"/></g></g>' +
+    '<g fill="#fff8e4" opacity=".85"><path d="M14 22c1-4 7-5 9-2 2-3 8-2 8 2 3 0 4 4 0 4H14c-3 0-3-4 0-4z"/><path d="M90 16c1-3 5-4 7-1 2-2 6-1 6 1 2 0 3 3 0 3H90c-2 0-2-3 0-3z"/></g>' +
+    '<path d="M30 30l3 2 3-2M40 26l2.4 1.6 2.4-1.6" stroke="' + T + '" stroke-width=".9" fill="none" opacity=".6"/>' +
+    '<path d="M0 56c18-10 34-10 50-4s36 6 70-6v34H0z" fill="#86a654" stroke="' + T + '" stroke-width="1.4" stroke-linejoin="round"/>' +
+    '<path d="M0 66c20-6 40-6 60-1s40 3 60-3v18H0z" fill="#6a8a40"/>' +
+    '<g stroke="' + T + '" stroke-width=".9" stroke-linejoin="round"><path d="M86 52l4-4 4 4v5h-8z" fill="#f3e6c4"/><path d="M85 52l5-5 5 5" fill="#a8452c"/><path d="M95 54l3-3 3 3v4h-6z" fill="#f3e6c4"/><path d="M94 54l4-4 4 4" fill="#a8452c"/></g>',
   lobby: '<rect width="120" height="80" fill="#dcc891"/><ellipse cx="60" cy="46" rx="30" ry="15" fill="#8a5a12" stroke="' + T + '" stroke-width="2"/><ellipse cx="60" cy="43" rx="30" ry="15" fill="#b98845" stroke="' + T + '" stroke-width="2"/><g stroke="' + T + '" stroke-width="1.6" stroke-linejoin="round"><path class="ani wappen w1" d="M60 8l8 2.6v7c0 5-3.4 8.4-8 10.4-4.600-2-8-5.400-8-10.400v-7z" fill="#b3261e"/><path class="ani wappen w2" d="M24 22l8 2.6v7c0 5-3.4 8.4-8 10.4-4.600-2-8-5.400-8-10.400v-7z" fill="#1f3f99"/><path class="ani wappen w3" d="M96 22l8 2.600v7c0 5-3.400 8.400-8 10.400-4.600-2-8-5.400-8-10.400v-7z" fill="#f0c02a"/><path class="ani wappen w4" d="M34 50l8 2.600v7c0 5-3.400 8.400-8 10.400-4.600-2-8-5.400-8-10.400v-7z" fill="#19a39c"/><path class="ani wappen w5" d="M86 50l8 2.600v7c0 5-3.400 8.400-8 10.400-4.600-2-8-5.400-8-10.400v-7z" fill="#6a1b9a"/></g>',
 };
 const MODUSFUSS = {klassik: "5 Runden", aufdecken: "5 Runden", erkunden: "5 Runden", staemme: "5 Runden", wer: "10 Fragen", tag: "Einmal am Tag", lobby: "Bis 20 Spieler"};
+/* ---------- Logo (Design-Überarbeitung 21.12.2026): Wappen und Wortmarke als eigene Zeichnung ----------
+   Wappen mit Mauerkrone, Kompassstern, gekreuzt Feder und Schwert und dem Schriftband „Welt 259“. Die Wortmarke ist in Gold
+   geprägt (Lichtkante aus einem Lichtfilter), darunter drei dunkle Lagen als Schliff und ein weicher Schatten. Zwei Fassungen:
+   zweizeilig für hohe Fenster, einzeilig für niedrige. Ein Glanz läuft einmal beim Erscheinen über die Schrift. */
+let LOGO_N = 0;
+function logoSvg(zwei) {
+  const g = "sgl" + (++LOGO_N);
+  /* Wappen: Mauerkrone, Schild mit Kompassstern, gekreuzt Feder und Schwert, Schriftband „Welt 259“. Eigene Zeichnung. */
+  const wappen = (tx, ty, s) => `
+  <g transform="translate(${tx} ${ty}) scale(${s})">
+    <path d="M18 34 H102 V74 C102 106 84 126 60 138 C36 126 18 106 18 74 Z" transform="translate(2 7)" fill="#000" opacity=".55" filter="url(#${g}s2)"/>
+    <g filter="url(#${g}w)">
+      <g transform="rotate(-40 60 78)">
+        <path d="M57.6 -26 L62.4 -26 L63 96 L57 96 Z" fill="url(#${g}stahl)" stroke="#2a1704" stroke-width="1.4"/>
+        <path d="M60 -32 L62.4 -26 L57.6 -26 Z" fill="#e8e4da" stroke="#2a1704" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="M60 -26 V94" stroke="rgba(255,255,255,.55)" stroke-width="1"/>
+        <rect x="46" y="94" width="28" height="6" rx="3" fill="url(#${g}gm)" stroke="#2a1704" stroke-width="1.3"/>
+        <rect x="57.5" y="100" width="5" height="16" fill="#5a3412" stroke="#2a1704" stroke-width="1.2"/>
+        <circle cx="60" cy="119" r="4.2" fill="url(#${g}gm)" stroke="#2a1704" stroke-width="1.2"/>
+      </g>
+      <g transform="rotate(40 60 78)">
+        <path d="M60 120 L60 30" stroke="#2a1704" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M60 -30 C75 -12 77 24 66 66 L60 72 L54 66 C43 24 45 -12 60 -30 Z" fill="url(#${g}feder)" stroke="#2a1704" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M60 -26 V70" stroke="#7d6a4a" stroke-width="1.1"/>
+        <path d="M60 -8 L69 -14 M60 4 L71 -2 M60 16 L72 11 M60 28 L72 24 M60 40 L71 37 M60 52 L68 50 M60 -8 L51 -14 M60 4 L49 -2 M60 16 L48 11 M60 28 L48 24 M60 40 L49 37 M60 52 L52 50" stroke="#b9a988" stroke-width=".9"/>
+        <path d="M58 116 L60 126 L62 116 Z" fill="#2a1704"/>
+      </g>
+      <path d="M18 34 H102 V74 C102 106 84 126 60 138 C36 126 18 106 18 74 Z" fill="url(#${g}gm)" stroke="#2a1704" stroke-width="2"/>
+
+      </g>
+      <path d="M24.5 40 H95.5 V74 C95.5 101 80.5 118.5 60 129.5 C39.5 118.5 24.5 101 24.5 74 Z" fill="url(#${g}rot)" stroke="#3a0b04" stroke-width="1.4"/>
+      <path d="M24.5 40 H95.5 V74 C95.5 101 80.5 118.5 60 129.5 C39.5 118.5 24.5 101 24.5 74 Z" fill="url(#${g}raute)"/>
+      <path d="M24.5 40 H95.5 V74 C95.5 101 80.5 118.5 60 129.5 C39.5 118.5 24.5 101 24.5 74 Z" fill="url(#${g}licht)"/>
+      <g filter="url(#${g}w)">
+      <g transform="translate(60 80)">
+        <path d="M0 -30 L5 -5 L30 0 L5 5 L0 30 L-5 5 L-30 0 L-5 -5 Z" fill="url(#${g}gm)" stroke="#2a1704" stroke-width="1.3" stroke-linejoin="round"/>
+        <path d="M0 -30 L5 -5 L0 0 Z M30 0 L5 5 L0 0 Z M0 30 L-5 5 L0 0 Z M-30 0 L-5 -5 L0 0 Z" fill="rgba(90,50,0,.45)"/>
+        <path d="M0 -17 L3 -3 L17 0 L3 3 L0 17 L-3 3 L-17 0 L-3 -3 Z" transform="rotate(45)" fill="#f6e6b0" stroke="#2a1704" stroke-width="1" stroke-linejoin="round"/>
+        <circle r="4" fill="#9c2415" stroke="#2a1704" stroke-width="1.1"/>
+      </g>
+      <g fill="url(#${g}gm)" stroke="#2a1704" stroke-width="1.5" stroke-linejoin="round">
+        <path d="M26 33 L30 20 H90 L94 33 Z"/>
+        <path d="M31 20 V8 H37 V12 H42 V8 H48 V20 Z"/>
+        <path d="M53 20 V3 H59 V7 H61 V3 H67 V20 Z"/>
+        <path d="M72 20 V8 H78 V12 H83 V8 H89 V20 Z"/>
+      </g>
+      <g fill="#3a1d06"><rect x="38.5" y="14" width="3" height="5" rx="1.5"/><rect x="58.5" y="10" width="3" height="7" rx="1.5"/><rect x="78.5" y="14" width="3" height="5" rx="1.5"/></g>
+      <path d="M32 27 H88" stroke="#2a1704" stroke-width="1" opacity=".6"/>
+      <path d="M2 128 L16 124 L14 134 L20 146 L4 146 L9 137 Z" fill="#6e1309" stroke="#2a1704" stroke-width="1.3" stroke-linejoin="round"/>
+      <path d="M118 128 L104 124 L106 134 L100 146 L116 146 L111 137 Z" fill="#6e1309" stroke="#2a1704" stroke-width="1.3" stroke-linejoin="round"/>
+      <path d="M12 122 Q60 132 108 122 L108 140 Q60 150 12 140 Z" fill="url(#${g}band)" stroke="#2a1704" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M15 125.6 Q60 135.4 105 125.6 M15 136.4 Q60 146.2 105 136.4" fill="none" stroke="#f0c64e" stroke-width=".9" opacity=".75"/>
+      <path id="${g}bp" d="M20 135.5 Q60 144.5 100 135.5" fill="none"/>
+      <text font-family="Cinzel, Georgia, serif" font-weight="800" font-size="9.6" letter-spacing="1.4" fill="#fff1cf" text-anchor="middle"><textPath href="#${g}bp" startOffset="50%">WELT 259</textPath></text>
+    </g>
+  </g>`;
+  const W1 = 509, W2 = 509;
+  const zeile = (id, txt, x, y, len) => `<text id="${g}${id}" x="${x}" y="${y}" textLength="${len}" lengthAdjust="spacing" font-family="Cinzel, Georgia, serif" font-weight="900" font-size="100">${txt}</text>`;
+  let vb, texte, gold, wap;
+  if (zwei) {
+    const x = 182;
+    texte = [zeile("a", "STÄMME", x, 104, W1), zeile("b", "GUESSR", x, 200, W2)];
+    gold = [[30, 104], [126, 200]];
+    wap = wappen(0, 2, 1.36);
+    vb = "-8 -8 " + (x + W1 + 18) + " 232";
+  } else {
+    const x = 128;
+    texte = [zeile("a", "STÄMMEGUESSR", x, 96, 950)];
+    gold = [[26, 96]];
+    wap = wappen(0, 0, 0.84);
+    vb = "-8 -10 " + (x + 950 + 18) + " 148";
+  }
+  const defs = `<defs>
+    <linearGradient id="${g}gm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c2"/><stop offset=".45" stop-color="#e8bb48"/><stop offset=".55" stop-color="#b07c18"/><stop offset="1" stop-color="#e9c25a"/></linearGradient>
+    <linearGradient id="${g}rot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b3301f"/><stop offset="1" stop-color="#5e0f07"/></linearGradient>
+    <radialGradient id="${g}licht" cx=".32" cy=".22" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient>
+    <pattern id="${g}raute" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H10M0 0V10" stroke="#3a0b04" stroke-width=".7" opacity=".35"/><circle cx="5" cy="5" r=".9" fill="#f0c64e" opacity=".35"/></pattern>
+    <filter id="${g}s2" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>
+    <linearGradient id="${g}band" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c63a26"/><stop offset="1" stop-color="#7d180c"/></linearGradient>
+    <linearGradient id="${g}stahl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d949a"/><stop offset=".5" stop-color="#f1f3f4"/><stop offset="1" stop-color="#6f767c"/></linearGradient>
+    <linearGradient id="${g}feder" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f7f1e2"/><stop offset=".55" stop-color="#fffdf6"/><stop offset="1" stop-color="#d9ceb5"/></linearGradient>
+    ${gold.map((y, i) => `<linearGradient id="${g}t${i}" gradientUnits="userSpaceOnUse" x1="0" y1="${y[0]}" x2="0" y2="${y[1] + 4}">
+      <stop offset="0" stop-color="#fff8dc"/><stop offset=".3" stop-color="#f6da80"/><stop offset=".52" stop-color="#d8a634"/><stop offset=".545" stop-color="#8f5e0e"/>
+      <stop offset=".72" stop-color="#c38c22"/><stop offset=".93" stop-color="#f3d06c"/><stop offset="1" stop-color="#fff0b6"/></linearGradient>`).join("")}
+    <linearGradient id="${g}glanzv" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fffbe8" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <filter id="${g}p" x="-4%" y="-12%" width="108%" height="124%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2.4" result="b"/>
+      <feSpecularLighting in="b" surfaceScale="5" specularConstant="1.05" specularExponent="20" lighting-color="#fff6d2" result="s"><feDistantLight azimuth="235" elevation="46"/></feSpecularLighting>
+      <feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
+      <feComposite in="SourceGraphic" in2="s2" operator="arithmetic" k2="1" k3=".8"/>
+    </filter>
+    <filter id="${g}w" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="1.4" result="b"/>
+      <feSpecularLighting in="b" surfaceScale="3" specularConstant=".8" specularExponent="16" lighting-color="#fff6d2" result="s"><feDistantLight azimuth="235" elevation="50"/></feSpecularLighting>
+      <feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
+      <feComposite in="SourceGraphic" in2="s2" operator="arithmetic" k2="1" k3=".55"/>
+    </filter>
+    <filter id="${g}s" x="-10%" y="-20%" width="120%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
+    ${texte.join("")}
+    <clipPath id="${g}c">${texte.map((t, i) => `<use href="#${g}${"ab"[i]}"/>`).join("")}</clipPath>
+  </defs>`;
+  const lagen = texte.map((t, i) => {
+    const r = `#${g}${"ab"[i]}`;
+    return `<use href="${r}" fill="#000" opacity=".55" transform="translate(2 12)" filter="url(#${g}s)"/>
+      <use href="${r}" fill="#1e1003" transform="translate(0 6)"/><use href="${r}" fill="#3a2207" transform="translate(0 4)"/><use href="${r}" fill="#5e3a0c" transform="translate(0 2)"/>
+      <use href="${r}" fill="url(#${g}t${i})" stroke="#3a2004" stroke-width="1.6" paint-order="stroke" filter="url(#${g}p)"/>`;
+  }).join("");
+  return `<svg class="sg-logo-svg${zwei ? " zwei" : ""}" viewBox="${vb}" role="img" aria-label="Stämmeguessr">${defs}${wap}${lagen}
+    <g clip-path="url(#${g}c)" class="glanzbahn"><rect class="glanz" x="-240" y="-20" width="120" height="260" fill="url(#${g}glanzv)" transform="skewX(-18)"/></g></svg>`;
+}
+/* Das Logo nimmt sich die Höhe, die neben Untertitel, Spielen-Knopf und Settings-Karte frei bleibt: zweizeilig, wo es dadurch
+   deutlich größer wird, sonst einzeilig in voller Spaltenbreite. So rutscht nie etwas in die Spielarten darunter. */
+function logoEinpassen() {
+  const h = $("logo"), b = document.querySelector(".sg-buehne"), t = document.querySelector(".sg-titel");
+  if (!h || !b || !t) return;
+  if ($("start").hidden || innerWidth < 900 || innerHeight < 540) { h.classList.remove("eins", "zwei"); h.style.removeProperty("--lb"); return; }
+  const sicht = [...h.querySelectorAll("svg")].find(x => getComputedStyle(x).display !== "none");
+  if (!sicht) return;
+  const rest = t.scrollHeight - parseFloat(getComputedStyle(sicht).height), frei = b.clientHeight - rest - 18, breit = t.clientWidth;   // etwas Luft, auch für aufspringende Angebote
+  const zweiB = Math.min(breit, frei * 3.06, 960), einsB = Math.min(breit, frei * 7.4, 1060);
+  const zwei = zweiB >= 300 && zweiB / 3.06 >= 1.75 * einsB / 7.4;
+  h.classList.toggle("zwei", zwei); h.classList.toggle("eins", !zwei);
+  h.style.setProperty("--lb", Math.max(150, Math.floor(zwei ? zweiB : einsB)) + "px");
+}
+addEventListener("resize", () => { clearTimeout(logoEinpassen.t); logoEinpassen.t = setTimeout(logoEinpassen, 140); });
+if (document.fonts) document.fonts.ready.then(() => logoEinpassen());
+if (window.ResizeObserver) {                                         // ändert sich der Block darunter (Schrift geladen, Angebot weg, Hinweis dazu), passt das Logo nach
+  const ro = new ResizeObserver(() => { cancelAnimationFrame(logoEinpassen.r); logoEinpassen.r = requestAnimationFrame(logoEinpassen); });
+  [".sg-startblock", ".sg-buehne", ".sg-unter"].forEach(q => { const e = document.querySelector(q); if (e) ro.observe(e); });
+}
 const HELD = {g: null, n: 0, lauf: false, szene: null, naechste: 0};
 /* Die Weltkarte auf dem Tisch: Stammesfarben, darauf spielt sich eine Probe-Runde nach der anderen ab. Weniger, dafür
    größere Szenen: Die Kamera fährt auf Tipp und Ziel, die Fahne fällt, die Linie wächst, die Punkte steigen golden auf (Review B2). */
@@ -410,18 +601,88 @@ function heldTipp(jetzt, alt) {
   return {t0: jetzt - (alt || 0), zx, zy, px, py, p: K.punkte(Math.hypot(px - zx, py - zy), W.D)};
 }
 const HELD_DAUER = 5.8, glatt = q => { q = Math.max(0, Math.min(1, q)); return q * q * (3 - 2 * q); };
+/* Grund der Tischkarte (Design-Überarbeitung 21.12.2026): Pergament mit den Stammesflächen als blasse Lasur, darauf jedes Dorf
+   als feiner Tintenpunkt in Stammesfarbe, Kontinentnetz mit Beschriftung, eine Windrose mit Kompasslinien wie auf alten
+   Seekarten, Kaffeeränder und gealterte Ränder. Wird einmal gezeichnet, danach kopiert die Kamera nur noch daraus. */
+function heldGrund(n) {
+  const c = document.createElement("canvas"); c.width = c.height = n;
+  const h = c.getContext("2d"), pal = PAL(), f = n / MB.seite, lw = Math.max(1, n / 900);
+  h.imageSmoothingEnabled = true; h.imageSmoothingQuality = "high";
+  h.drawImage(ebene("staemme"), 0, 0, n, n);
+  h.fillStyle = "rgba(240,224,180,.34)"; h.fillRect(0, 0, n, n);                  // Stammesflächen als Lasur
+  /* Kompasslinien und Windrose oben links, wo die Welt Platz lässt */
+  const rx = n * 0.125, ry = n * 0.125, rr = n * 0.075;
+  heldRose(h, rx, ry, rr, lw, n);
+  /* jedes Dorf ein Tintenpunkt, nach Farbe gebündelt */
+  const d = Math.max(1.15, f * 0.86), farben = new Map();
+  for (let i = 0; i < W.rows.length; i++) {
+    const r = W.rows[i], x = ((r[0] / 1000) | 0) - MB.x0, y = r[0] % 1000 - MB.y0, sp = r[1] >= 0 ? W.spieler[r[1]] : null;
+    const hex = sp ? stammFarbe(sp[2]) : pal.barbar;
+    let liste = farben.get(hex); if (!liste) { liste = []; farben.set(hex, liste); }
+    liste.push((x + 0.5) * f - d / 2, (y + 0.5) * f - d / 2);
+  }
+  h.globalAlpha = 0.6;                                                             // die Punkte geben Körnung, nicht Rauschen
+  farben.forEach((liste, hex) => {
+    const k = rgb(hex); h.fillStyle = "rgb(" + Math.round(k[0] * 0.72) + "," + Math.round(k[1] * 0.72) + "," + Math.round(k[2] * 0.72) + ")";
+    for (let i = 0; i < liste.length; i += 2) h.fillRect(liste[i], liste[i + 1], d, d);
+  });
+  h.globalAlpha = 1;
+  /* Kontinentnetz mit Nummern */
+  h.strokeStyle = "rgba(58,37,8,.34)"; h.lineWidth = lw; h.beginPath();
+  for (let k = 0; k <= 1000; k += 100) { const a = (k - MB.x0) * f, b = (k - MB.y0) * f; h.moveTo(a, 0); h.lineTo(a, n); h.moveTo(0, b); h.lineTo(n, b); }
+  h.stroke();
+  h.font = "italic 700 " + Math.max(9, Math.round(n * 0.0165)) + "px Georgia, serif"; h.textBaseline = "top"; h.fillStyle = "rgba(58,37,8,.6)";
+  for (let ky = 0; ky < 10; ky++) for (let kx = 0; kx < 10; kx++) {
+    const a = (kx * 100 - MB.x0) * f, b = (ky * 100 - MB.y0) * f;
+    if (a >= 0 && b >= 0 && a < n - 30 && b < n - 20 && Math.hypot(a - rx, b - ry) > rr * 1.4) h.fillText("K" + ky + kx, a + lw * 4, b + lw * 3);
+  }
+  /* Kaffeerand und gealterte Ränder */
+  h.strokeStyle = "rgba(110,66,18,.12)"; h.lineWidth = n * 0.006;
+  h.beginPath(); h.arc(n * 0.83, n * 0.8, n * 0.068, 0.3, 5.9); h.stroke();
+  h.lineWidth = n * 0.002; h.beginPath(); h.arc(n * 0.835, n * 0.795, n * 0.061, 1.2, 5.4); h.stroke();
+  const k = h.createRadialGradient(0, 0, 0, 0, 0, n * 0.9);                            // Kerzenlicht von oben links, Schatten nach unten rechts
+  k.addColorStop(0, "rgba(255,214,140,.22)"); k.addColorStop(0.55, "rgba(255,214,140,0)"); k.addColorStop(1, "rgba(40,20,0,.16)");
+  h.fillStyle = k; h.fillRect(0, 0, n, n);
+  const v = h.createRadialGradient(n / 2, n * 0.46, n * 0.3, n / 2, n / 2, n * 0.76);
+  v.addColorStop(0, "rgba(90,55,15,0)"); v.addColorStop(0.7, "rgba(90,55,15,.12)"); v.addColorStop(1, "rgba(70,40,10,.42)");
+  h.fillStyle = v; h.fillRect(0, 0, n, n);
+  return c;
+}
+/* Windrose: 32 Kompasslinien über die Karte, Ring mit Teilung, Stern mit hell und dunkel geteilten Spitzen, Nordspitze rot. */
+function heldRose(h, cx, cy, r, lw, n) {
+  h.save(); h.translate(cx, cy);
+  const linien = ["rgba(58,37,8,.2)", "rgba(46,90,40,.17)", "rgba(168,41,26,.17)", "rgba(46,90,40,.17)"];
+  for (let i = 0; i < 32; i++) {
+    const w = i * Math.PI / 16;
+    h.strokeStyle = linien[i % 4]; h.lineWidth = lw * (i % 4 ? 0.7 : 1.1);
+    h.beginPath(); h.moveTo(Math.cos(w) * r, Math.sin(w) * r); h.lineTo(Math.cos(w) * n * 1.6, Math.sin(w) * n * 1.6); h.stroke();
+  }
+  h.fillStyle = "rgba(247,236,205,.92)"; h.beginPath(); h.arc(0, 0, r * 1.04, 0, Math.PI * 2); h.fill();
+  h.strokeStyle = "rgba(58,37,8,.8)"; h.lineWidth = lw * 1.3; h.beginPath(); h.arc(0, 0, r, 0, Math.PI * 2); h.stroke();
+  h.lineWidth = lw * 0.7; h.beginPath(); h.arc(0, 0, r * 0.84, 0, Math.PI * 2); h.stroke();
+  for (let i = 0; i < 32; i++) {
+    const w = i * Math.PI / 16, a = r * 0.84, b = r * (i % 4 ? 0.92 : 1);
+    h.beginPath(); h.moveTo(Math.cos(w) * a, Math.sin(w) * a); h.lineTo(Math.cos(w) * b, Math.sin(w) * b); h.stroke();
+  }
+  const spitze = (w, lang, breit, rot) => {
+    const tx = Math.cos(w) * lang, ty = Math.sin(w) * lang, lx = Math.cos(w - Math.PI / 2) * breit, ly = Math.sin(w - Math.PI / 2) * breit;
+    h.fillStyle = rot ? "#8e1f12" : "#3a2508"; h.beginPath(); h.moveTo(0, 0); h.lineTo(tx, ty); h.lineTo(lx, ly); h.closePath(); h.fill();
+    h.fillStyle = rot ? "#d0503a" : "#f6ead0"; h.beginPath(); h.moveTo(0, 0); h.lineTo(tx, ty); h.lineTo(-lx, -ly); h.closePath(); h.fill();
+    h.strokeStyle = "rgba(43,29,6,.85)"; h.lineWidth = lw * 0.8; h.beginPath(); h.moveTo(lx, ly); h.lineTo(tx, ty); h.lineTo(-lx, -ly); h.stroke();
+  };
+  for (let i = 0; i < 8; i++) if (i % 2) spitze(i * Math.PI / 4 - Math.PI / 2, r * 0.6, r * 0.11, false);
+  for (let i = 0; i < 8; i++) if (!(i % 2)) spitze(i * Math.PI / 4 - Math.PI / 2, r * 0.95, r * 0.15, i === 0);
+  h.fillStyle = "#c9971f"; h.strokeStyle = "rgba(43,29,6,.9)"; h.lineWidth = lw; h.beginPath(); h.arc(0, 0, r * 0.07, 0, Math.PI * 2); h.fill(); h.stroke();
+  h.fillStyle = "#3a2508"; h.font = "700 " + Math.round(r * 0.3) + "px Georgia, serif"; h.textAlign = "center"; h.textBaseline = "bottom";
+  h.fillText("N", 0, -r * 1.06);
+  h.restore();
+}
 function heldZeichnen() {
   if (!HELD.lauf || !W) return;
   const g = HELD.g, n = HELD.n, pal = PAL(), jetzt = performance.now(), ppf = 1040 / MB.seite, X = x => (x - MB.x0) * ppf, Y = y => (y - MB.y0) * ppf;
-  if (!HELD.grund || HELD.grund.width !== n) {                                     // Grund einmal zeichnen, danach nur kopieren
-    const c = document.createElement("canvas"); c.width = c.height = n;
-    const h = c.getContext("2d"); h.imageSmoothingEnabled = true; h.imageSmoothingQuality = "high";
-    h.drawImage(ebene("staemme"), 0, 0, n, n);
-    h.strokeStyle = pal.gitterWelt; h.lineWidth = Math.max(1, 1.5 * n / 1040); h.beginPath();
-    const f = n / MB.seite; for (let k = 0; k <= 1000; k += 100) { h.moveTo((k - MB.x0) * f, 0); h.lineTo((k - MB.x0) * f, n); h.moveTo(0, (k - MB.y0) * f); h.lineTo(n, (k - MB.y0) * f); }
-    h.stroke(); HELD.grund = c;
-  }
-  if (document.body.classList.contains("buch-offen") || document.hidden) { requestAnimationFrame(heldZeichnen); return; }
+  const gn = Math.min(1560, Math.round(n * 1.5));                                     // etwas feiner als die Leinwand, damit die Kamerafahrt scharf bleibt
+  if (!HELD.grund || HELD.grund.width !== gn) HELD.grund = heldGrund(gn);            // Grund einmal zeichnen, danach nur kopieren
+  if (document.body.classList.contains("buch-offen") || document.hidden || !HELD.g.canvas.offsetParent) { requestAnimationFrame(heldZeichnen); return; }   // verdeckt oder ausgeblendet (Brett statt Karte): nichts zeichnen
   if (!HELD.szene && jetzt >= HELD.naechste) HELD.szene = RUHIG ? heldTipp(jetzt, 3400) : heldTipp(jetzt);
   const e = HELD.szene, a = e ? (jetzt - e.t0) / 1000 : 0;
   /* Kamera: fährt auf die Szene und wieder zurück */
@@ -429,7 +690,7 @@ function heldZeichnen() {
   const mx = e ? (X(e.zx) + X(e.px)) / 2 : 520, my = e ? (Y(e.zy) + Y(e.py)) / 2 : 520, sicht = 1040 / z;
   const L = Math.max(0, Math.min(1040 - sicht, 520 + (mx - 520) * q - sicht / 2)), T = Math.max(0, Math.min(1040 - sicht, 520 + (my - 520) * q - sicht / 2));
   g.setTransform(1, 0, 0, 1, 0, 0);
-  g.drawImage(HELD.grund, L * n / 1040, T * n / 1040, sicht * n / 1040, sicht * n / 1040, 0, 0, n, n);
+  g.drawImage(HELD.grund, L * gn / 1040, T * gn / 1040, sicht * gn / 1040, sicht * gn / 1040, 0, 0, n, n);
   const sk = n / 1040 * z;
   g.setTransform(sk, 0, 0, sk, -L * sk, -T * sk);
   if (e) {
@@ -473,6 +734,7 @@ function heldStoppen() { HELD.lauf = false; }
 function bestwert(modus) { return (lesen("k259-staemmeguessr-best") || {})[modus] || 0; }
 function startBauen() {
   const box = $("modi");
+  $("logo").innerHTML = logoSvg(true) + logoSvg(false);              // zweizeilig oder einzeilig, je nach Fensterhöhe (CSS)
   Object.keys(MODI).filter(id => id !== "lobby").forEach(id => {      // die Lobby ist keine Spielart mehr, sie eröffnet man am Aushang (Dennis 21.12.2026 01:27 und 01:39)
     const b = el("button", "sg-spielkarte"), bild = el("span", "bild"), fuss = el("span", "fuss");
     b.type = "button"; b.setAttribute("role", "radio"); b.dataset.modus = id;
@@ -595,7 +857,7 @@ function startAktualisieren() {
   /* Unter jeder Einstellung steht, was sie bewirkt (Review C1) */
   $("w-zeit").textContent = e.zeit ? "Die Lunte brennt " + e.zeit + " Sekunden je Runde. Ist sie abgebrannt, zählt der Tipp, wo er steht." : "Keine Lunte: Du hast für jede Runde alle Zeit der Welt.";
   $("w-gebiet").textContent = {welt: "Die Gebiete kommen aus der ganzen Welt.", front: "Nur Gebiete, in denen sich große Stämme berühren.", rand: "Nur Gebiete am Rand der Welt, wo es ruhiger ist.",
-                               stamm: "Nur Gebiete eines Stammes, den du unten wählst."}[e.gebiet] || "";
+                               stamm: "Nur Gebiete eines Stammes, den du hier wählst."}[e.gebiet] || "";
   $("w-karte").textContent = e.karte === "staemme" ? "Die Weltkarte zeigt die Farben der großen Stämme." : "Die Weltkarte zeigt nur, wo Dörfer stehen. Das ist schwerer.";
   $("w-stufe").textContent = {leicht: "Gesucht sind nur die 50 größten Spieler der Welt.", mittel: "Gesucht sind die 100 größten Spieler der Welt.", schwer: "Alle Spieler ab 100.000 Punkten, auch weniger bekannte."}[S.werStufe] || "";
   $("w-dorf").textContent = S.dorf === "kachel" ? "Dörfer als schlichte Farbkacheln, leicht zuzuordnen." : "Dörfer als Bilder wie im Spiel: Die Mauer zeigt die Ausbaustufe.";
@@ -627,7 +889,7 @@ function startAktualisieren() {
     los.disabled = fehltStamm;
     zeile.append(los);
   }
-  if (fehltStamm) zeile.append(hinweis("Wähle unten zuerst einen Stamm."));
+  if (fehltStamm) zeile.append(hinweis("Wähle in den Settings zuerst einen Stamm."));
   tagSiegel(); aushangSiegel(); aushangHolen(); spielerWappen(); probeAngebot(); knopfEinpassen();
   $("halle-auf").classList.toggle("neu", !!lesen("k259-staemmeguessr-neu"));
   const bz = $("bestzeile");
@@ -635,6 +897,7 @@ function startAktualisieren() {
   if (best) bz.append("Dein Bestwert in " + nameSatz + ": ", el("b", null, S.modus === "wer" ? best + " von 10" : K.zahl(best) + " Punkte"),
                            S.modus === "wer" ? "" : " · " + K.rangTitel(best, MODI[S.modus].runden * K.MAX_PUNKTE));
   else bz.textContent = "Noch kein Bestwert in " + nameSatz + ". " + (S.modus === "wer" ? "Zehn Fragen, eine Antwort aus vieren." : "Fünf Runden, höchstens 25.000 Punkte.");
+  logoEinpassen();
 }
 /* Spielen-Knopf passt in seine Spalte: erst kleinere Schrift bis 15 Pixel, dann die kurze Beschriftung. Beschriftungen bleiben einzeilig. */
 function knopfEinpassen() {
@@ -733,12 +996,15 @@ function aushangSiegel() {
   brett.hidden = links; liste.hidden = !links;
   aushangFuellen(links ? liste : brett, false);
   (links ? brett : liste).replaceChildren();
+  logoEinpassen();
 }
 function aushangFuellen(box, klein) {
   const n = AUSHANG.liste.length, kopf = el("div", "sg-brettkopf"), zettel = el("div", "sg-zettel"), mehr = el("div", "sg-brettfuss");
   kopf.append(el("b", null, "Aushang"), el("span", null, n ? (n === 1 ? "Eine Lobby wartet auf Mitspieler" : n + " Lobbys warten auf Mitspieler") : "Offene Lobbys"));
+  const gesehen = AUSHANG.gesehen || (AUSHANG.gesehen = new Set());   // nur neue Zettel werden angeheftet, ein Klick auf eine Spielart lässt die alten ruhig hängen
   if (!n) {
-    const z = el("div", "zettel leer");
+    const z = el("div", "zettel leer" + (gesehen.has("leer") ? "" : " neu"));
+    gesehen.add("leer");
     z.style.setProperty("--dreh", "-1.2deg");
     z.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M30 5c-9 2-16 9-19 21l-3 8" fill="none" stroke="#3a2508" stroke-width="2" stroke-linecap="round"/><path d="M30 5c0 10-7 17-18 19" fill="#e9d6a6" stroke="#3a2508" stroke-width="1.6"/><path d="M15 15l7 2" stroke="#3a2508" stroke-width="1.4"/></svg>';
     z.append(el("b", null, "Noch keine offene Lobby"), el("span", null, klein ? "Eröffne die erste, sie hängt dann hier." : "Eröffne die erste. Sie hängt dann hier für alle, die mitspielen wollen."));
@@ -747,6 +1013,7 @@ function aushangFuellen(box, klein) {
   AUSHANG.liste.slice(0, 6).forEach((e, i) => {
     const z = el("button", "zettel"), t = el("span", "txt"), unter = el("span", "unter"), bild = el("span", "bildchen"), siegel = el("span", "siegel");
     z.type = "button"; z.title = "Der Lobby von " + (e.n || "Spieler") + " beitreten";
+    if (!gesehen.has(e.id)) { z.classList.add("neu"); gesehen.add(e.id); }
     z.style.setProperty("--dreh", [-1.4, 1.1, 0.7, -0.9, 1.3, -0.6][i] + "deg");
     const ic = (svg, titel) => { const x = el("span"); x.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true">' + svg + "</svg>"; x.title = titel; return x; };
     bild.append(ic(BILDCHEN.zeit[e.z] || BILDCHEN.zeit[0], e.z ? e.z + " Sekunden" : "Ohne Zeitlimit"),
@@ -768,20 +1035,32 @@ function aushangFuellen(box, klein) {
   /* Anschlagbrett (Dennis 21.12.2026 11:40): Vordach, eiserne Eckbeschläge, Schild an Ketten, Korkfläche, Lobby-Knopf auf der Leiste */
   const dach = el("span", "dach"), schmuck = ["lo", "ro", "lu", "ru"].map(x => el("i", "beschlag " + x));
   box.replaceChildren(dach, ...schmuck, kopf, zettel, mehr);
-  requestAnimationFrame(() => {                                    // was nicht hineinpasst, steckt hinter „Alle ansehen“
-    const zs = [...zettel.children], h = zettel.clientHeight, leer = zettel.querySelector(".zettel.leer");
+  const passen = () => {                                             // was nicht hineinpasst, steckt hinter „Alle ansehen“
+    if (!box.isConnected || !box.offsetParent) return;
+    const zs = [...zettel.children], leer = zettel.querySelector(".zettel.leer");
     zs.forEach(z => { z.hidden = false; });
     if (leer) {                                                       // der leere Zettel wird kleiner statt zu verschwinden
+      alle.hidden = true;                                             // ohne offene Lobby gibt es keine Liste (vor dem Messen, damit die Fläche stimmt)
+      const h = zettel.clientHeight, schief = () => leer.offsetTop + leer.offsetHeight + 16 + leer.offsetWidth * 0.012 > h + 1;   // schräg gehängt, darunter das Siegel
       leer.classList.remove("knapp", "winzig");
-      if (leer.offsetTop + leer.offsetHeight > h + 1) leer.classList.add("knapp");
-      if (leer.offsetTop + leer.offsetHeight > h + 1) leer.classList.add("winzig");
-      alle.hidden = true;                                             // ohne offene Lobby gibt es keine Liste
+      if (schief()) leer.classList.add("knapp");
+      if (schief()) leer.classList.add("winzig");
       return;
     }
-    const weg = zs.filter(z => z.offsetTop + z.offsetHeight > h + 1);
+    alle.hidden = false;
+    zs.forEach(z => {                                                 // schmale Zettel: Bildchen weichen, bevor sie unter das Siegel rutschen (zuerst die Spielart, sie steht schon im Text)
+      const bc = z.querySelector(".bildchen"), sg = z.querySelector(".siegel");
+      if (!bc || !sg) return;
+      const kids = [...bc.children], folge = [kids[0], kids[kids.length - 1], kids[kids.length - 2]].filter(Boolean);
+      kids.forEach(k => { k.hidden = false; });
+      for (const k of folge) { if (bc.getBoundingClientRect().right <= sg.getBoundingClientRect().left - 4) break; k.hidden = true; }
+    });
+    const h = zettel.clientHeight, weg = zs.filter(z => z.offsetTop + z.offsetHeight > h + 1);
     weg.forEach(z => { z.hidden = true; });
     alle.hidden = !(n > 6 || (n > 0 && weg.length > 0));
-  });
+  };
+  passen();                                                          // sofort, damit kein Bild mit überlaufendem Brett entsteht
+  requestAnimationFrame(passen);                                     // und noch einmal, falls Schrift oder Breite sich gesetzt haben
 }
 addEventListener("resize", () => { clearTimeout(aushangSiegel.t); aushangSiegel.t = setTimeout(() => { if (!$("start").hidden) aushangSiegel(); }, 150); });
 /* „Lobby eröffnen“ am Aushang (Dennis 21.12.2026 01:39, 6c): Gildensiegel in Blau, gleichrangig zum roten Spielen-Knopf.
@@ -924,7 +1203,8 @@ function tagSiegel() {
   if (gespielt) tagPlatzHolen(heute);
   if (b.hidden) return;
   /* derselbe Goldsiegel-Knopf wie „Spielen“, nur mit der Sonne und etwas kleiner (Dennis 21.12.2026 11:40) */
-  const siegel = zeichen("sonne"), t = el("span", "txt"), unter = el("small");
+  const siegel = zeichen("sonne"), t = el("span", "txt"), unter = el("small"), sonne = siegel.querySelector("svg"), dreh = el("i", "dreh");
+  sonne.replaceWith(dreh); dreh.appendChild(sonne);                 // die Sonne dreht sich auf eigener Ebene, der Knopf wird dabei nicht neu gemalt
   b.className = "tw sg-spielen sg-tagknopf";
   if (gespielt) {
     const summe = (alt.erg || []).reduce((x, e) => x + (e.p || 0), 0);
@@ -3202,11 +3482,16 @@ function ladeMelden(name) {
     LADEN.ziel = Math.max(LADEN.ziel, Math.min(0.97, 0.03 + 0.94 * da / soll));
   };
 }
+/* Ladebildschirm (Design-Überarbeitung 21.12.2026): Logo, die Rolle entrollt sich, eine Feder zieht die Tintenlinie mit, der Satz darunter
+   sagt, woran gerade gezeichnet wird. Bewegt werden nur transform und clip-path. */
 function ladeBild() {
   if (LADEN.fertig) return;
+  if (!LADEN.logo) { LADEN.logo = true; const l = $("lade-logo"); if (l) l.innerHTML = logoSvg(true); }
   LADEN.ist += (LADEN.ziel - LADEN.ist) * (RUHIG ? 1 : 0.14);
   $("rolle").style.setProperty("--p", LADEN.ist.toFixed(3));
   $("lade-pz").textContent = Math.round(LADEN.ist * 100) + " %";
+  const satz = LADEN.ist < 0.36 ? "Die Karte wird entrollt" : LADEN.ist < 0.74 ? "Die Dörfer werden eingezeichnet" : "Die Stämme werden eingefärbt";
+  if (satz !== LADEN.satz) { LADEN.satz = satz; $("lade-satz").textContent = satz; }
   requestAnimationFrame(ladeBild);
 }
 requestAnimationFrame(ladeBild);

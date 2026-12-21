@@ -27,15 +27,15 @@
 
 <main class="wrap kr" id="kr">
   <div class="kr-lade" id="lade" role="status">
-    <p class="sg-ladetitel" aria-hidden="true">Stämme<wbr>guessr</p>
-    <div class="sg-rolle" id="rolle"><i class="stab links"></i><div class="blatt"></div><i class="stab rechts"></i></div>
-    <p class="sg-ladezeile" id="lade-text">Die Karte wird entrollt <b id="lade-pz">0 %</b></p>
+    <div class="sg-ladetitel" id="lade-logo" aria-hidden="true">Stämmeguessr</div>
+    <div class="sg-rolle" id="rolle"><div class="blatt"><div class="zeichnung"></div><i class="tinte"></i><i class="kiel"></i></div><i class="stab links"></i><i class="stab rechts"></i></div>
+    <p class="sg-ladezeile" id="lade-text"><span id="lade-satz">Die Karte wird entrollt</span> <b id="lade-pz">0 %</b></p>
   </div>
 
   <section id="start" hidden>
     <div class="sg-buehne">
       <div class="sg-titel">
-        <h1>Stämme<wbr>guessr</h1>
+        <h1 class="sg-logo" id="logo"><span class="sg-logotext">Stämmeguessr</span></h1>
         <p class="sg-unter">Du siehst ein Stück von Welt 259, ohne Koordinaten. Zeig auf der Weltkarte, wo es liegt.</p>
         <section class="sg-einladung" id="einladung" hidden><div id="einladung-body"></div></section>
         <div class="sg-startblock">
@@ -52,12 +52,42 @@
         </div>
       </div>
       <div class="sg-tisch" aria-hidden="true">
-        <div class="sg-pergament"><canvas id="cv-held" width="1040" height="1040"></canvas></div>
-        <svg class="sg-rose" viewBox="0 0 88 88" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="44" cy="44" r="38" fill="#e8d6a6"/><circle cx="44" cy="44" r="34"/><circle cx="44" cy="44" r="27" stroke-width="1" stroke-dasharray="2 5"/>
-          <path d="M44 6v8M44 74v8M6 44h8M74 44h8" stroke-width="2.4"/><path d="M17 17l5 5M66 66l5 5M71 17l-5 5M22 66l-5 5" stroke-width="1.4"/>
-          <g class="nadel"><path d="M44 16l7 28-7 28-7-28z" fill="#f3e6c4"/><path d="M44 16l7 28H37z" fill="#a8291a"/><circle cx="44" cy="44" r="3" fill="currentColor"/></g>
+        <div class="sg-kerze"><i class="schein"></i><svg viewBox="0 0 60 130"><defs><linearGradient id="kz-wachs" x1="0" x2="1"><stop offset="0" stop-color="#d9c79c"/><stop offset=".35" stop-color="#fbf1d6"/><stop offset=".7" stop-color="#efe0b8"/><stop offset="1" stop-color="#b9a57a"/></linearGradient><linearGradient id="kz-messing" x1="0" x2="1"><stop offset="0" stop-color="#7a5a1c"/><stop offset=".4" stop-color="#f2d27a"/><stop offset=".6" stop-color="#c9a040"/><stop offset="1" stop-color="#5e4210"/></linearGradient><radialGradient id="kz-glut" cx=".5" cy=".1" r=".6"><stop offset="0" stop-color="#fff6d0" stop-opacity=".9"/><stop offset="1" stop-color="#fff6d0" stop-opacity="0"/></radialGradient></defs>
+          <ellipse cx="31" cy="124" rx="27" ry="5" fill="#000" opacity=".35"/>
+          <path d="M6 116c0-5 11-8 24-8s24 3 24 8c0 5-11 8-24 8S6 121 6 116z" fill="url(#kz-messing)" stroke="#2a1704" stroke-width="1.4"/>
+          <path d="M53 116c6 0 7 7 1 8" fill="none" stroke="#5e4210" stroke-width="3"/><path d="M53 116c6 0 7 7 1 8" fill="none" stroke="#e6c66a" stroke-width="1.2"/>
+          <path d="M18 112c0-3 5-5 12-5s12 2 12 5v3H18z" fill="url(#kz-messing)" stroke="#2a1704" stroke-width="1.2"/>
+          <path d="M20 40c0-2 4.5-3 10-3s10 1 10 3v72H20z" fill="url(#kz-wachs)" stroke="#5c4a2a" stroke-width="1"/>
+          <path d="M20 40c0-2 4.5-3 10-3s10 1 10 3c0 2-4.5 3-10 3s-10-1-10-3z" fill="#fff8e4" stroke="#8a7650" stroke-width=".8"/>
+          <path d="M22.5 41c1 6 0 11 1.6 15 1.3 3 2.6-1 2.6-6 0-4 1-7 0-9zM35 42c1 4 .4 9 1.6 12 1 2 2-1 1.6-4-.4-4 .2-6-.2-8z" fill="#fff6dc" opacity=".9"/>
+          <path d="M30 38v-7" stroke="#2a1704" stroke-width="1.4" stroke-linecap="round"/>
+          <ellipse cx="30" cy="40" rx="9" ry="3" fill="url(#kz-glut)"/>
+        </svg><i class="flamme"></i></div>
+        <div class="sg-pergament"><canvas id="cv-held" width="1040" height="1040"></canvas><i class="massstab"></i><i class="siegel"></i></div>
+        <svg class="sg-tintenfass" viewBox="0 0 100 120"><defs><radialGradient id="tf-glas" cx=".35" cy=".35" r=".75"><stop offset="0" stop-color="#4a4a56"/><stop offset=".55" stop-color="#1c1a22"/><stop offset="1" stop-color="#08070a"/></radialGradient><linearGradient id="tf-feder" x1="0" x2="1"><stop offset="0" stop-color="#e9dfc6"/><stop offset=".5" stop-color="#fffdf5"/><stop offset="1" stop-color="#cbbd9c"/></linearGradient><linearGradient id="tf-messing" x1="0" x2="1"><stop offset="0" stop-color="#7a5a1c"/><stop offset=".45" stop-color="#f2d27a"/><stop offset="1" stop-color="#5e4210"/></linearGradient></defs>
+          <ellipse cx="44" cy="111" rx="34" ry="7" fill="#000" opacity=".4"/>
+          <path d="M14 78c0-12 12-20 30-20s30 8 30 20v18c0 9-13 15-30 15s-30-6-30-15z" fill="url(#tf-glas)" stroke="#000" stroke-width="1.4"/>
+          <path d="M22 76c3-7 11-11 20-12" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".35"/>
+          <path d="M30 60c0-4 6-6 14-6s14 2 14 6v5c0 3-6 5-14 5s-14-2-14-5z" fill="url(#tf-messing)" stroke="#2a1704" stroke-width="1.3"/>
+          <ellipse cx="44" cy="60" rx="10" ry="3" fill="#0c0a0e"/>
+          <g transform="rotate(28 44 60)"><path d="M44 62V8" stroke="#3a2a18" stroke-width="1.6"/><path d="M44 -32c13 12 16 34 8 66l-8 10-8-10c-8-32-5-54 8-66z" fill="url(#tf-feder)" stroke="#3a2a18" stroke-width="1.3" stroke-linejoin="round"/><path d="M44 -28v70" stroke="#8a7a5a" stroke-width="1"/><path d="M44 -10l10-6M44 2l12-5M44 14l12-4M44 26l10-3M44 -10l-10-6M44 2l-12-5M44 14l-12-4M44 26l-10-3" stroke="#bcae8c" stroke-width=".9"/></g>
         </svg>
+        <svg class="sg-muenzen" viewBox="0 0 120 76"><defs><radialGradient id="mz-gold" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#fff3bd"/><stop offset=".45" stop-color="#e8bb48"/><stop offset="1" stop-color="#8a6414"/></radialGradient><linearGradient id="mz-rand" x1="0" x2="1"><stop offset="0" stop-color="#7a5410"/><stop offset=".35" stop-color="#d9ab3a"/><stop offset=".7" stop-color="#a87a1a"/><stop offset="1" stop-color="#5e4210"/></linearGradient></defs>
+          <ellipse cx="60" cy="64" rx="54" ry="10" fill="#000" opacity=".36"/>
+          <g stroke="#3a2a06" stroke-width="1.2"><ellipse cx="88" cy="58" rx="21" ry="9" fill="#7a5410"/><ellipse cx="88" cy="55.5" rx="21" ry="9" fill="url(#mz-gold)"/><ellipse cx="88" cy="55.5" rx="15" ry="6.2" fill="none" stroke="#a8781a" stroke-width=".9"/><path d="M82 56.5l2.6-4 3.4 3 3.4-3 2.6 4z" fill="#c9971f" stroke="#7a5410" stroke-width=".8"/></g>
+          <g stroke="#3a2a06" stroke-width="1.2"><path d="M12 52V28h46v24" fill="url(#mz-rand)"/><ellipse cx="35" cy="52" rx="23" ry="10" fill="url(#mz-rand)"/><path d="M12 34h46M12 40h46M12 46h46" stroke="#4a3208" stroke-width=".9" opacity=".8"/><path d="M14 31v18M20 32v19M26 32v20M32 33v20M38 33v20M44 32v20M50 32v19M56 31v18" stroke="#fff0b0" stroke-width=".6" opacity=".35"/><ellipse cx="35" cy="28" rx="23" ry="10" fill="url(#mz-gold)"/><ellipse cx="35" cy="28" rx="16.5" ry="7" fill="none" stroke="#a8781a" stroke-width="1"/><path d="M27 29.5l3-5 5 4 5-4 3 5z" fill="#c9971f" stroke="#7a5410" stroke-width=".9"/></g>
+          <g transform="rotate(-24 64 50)" stroke="#3a2a06" stroke-width="1.2"><ellipse cx="64" cy="50" rx="7" ry="15" fill="#7a5410"/><ellipse cx="66" cy="50" rx="7" ry="15" fill="url(#mz-gold)"/><ellipse cx="66" cy="50" rx="4.6" ry="10.4" fill="none" stroke="#a8781a" stroke-width=".9"/></g>
+        </svg>
+        <svg class="sg-rose" viewBox="0 0 88 88"><defs><radialGradient id="ro-messing" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fbe7a6"/><stop offset=".5" stop-color="#c99a3a"/><stop offset="1" stop-color="#6b4a12"/></radialGradient><radialGradient id="ro-blatt" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#fbf3dc"/><stop offset="1" stop-color="#e3cf9c"/></radialGradient><linearGradient id="ro-glas" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+          <circle cx="44" cy="44" r="42" fill="url(#ro-messing)" stroke="#2a1704" stroke-width="1.6"/>
+          <circle cx="44" cy="44" r="37.5" fill="none" stroke="#5e4210" stroke-width="1.2"/>
+          <g stroke="#4a3410" stroke-width="1.2" stroke-linecap="round"><path d="M44 3.5v3M44 81.5v3M3.5 44h3M81.5 44h3M15.4 15.4l2 2M72.6 72.6l-2-2M72.6 15.4l-2 2M15.4 72.6l2-2"/></g>
+          <circle cx="44" cy="44" r="34" fill="url(#ro-blatt)" stroke="#3a2508" stroke-width="1.2"/>
+          <circle cx="44" cy="44" r="28" fill="none" stroke="#3a2508" stroke-width=".8" stroke-dasharray="1.5 3.2"/>
+          <g fill="#3a2508" font-family="Georgia,serif" font-weight="700" font-size="8" text-anchor="middle"><text x="44" y="19.5">N</text><text x="44" y="75">S</text><text x="70.5" y="47">O</text><text x="17.5" y="47">W</text></g>
+        </svg>
+        <i class="sg-rosennadel"></i><i class="sg-roseglas"></i>
+        <div class="sg-staub"><i></i><i></i><i></i><i></i><i></i><i></i></div>
       </div>
     </div>
 
@@ -66,7 +96,9 @@
 
     <div class="sg-dunkel" id="regeln-dunkel" hidden></div>
     <aside class="sg-buch" id="einst" aria-label="Settings" aria-hidden="true">
+      <i class="sg-deckel" aria-hidden="true"></i>
       <div class="sg-seite">
+        <i class="sg-lesezeichen" aria-hidden="true"></i>
         <header class="sg-buchkopf">
           <h2>Settings</h2>
           <p id="regel-fuer"></p>
