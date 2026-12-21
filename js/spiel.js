@@ -919,16 +919,42 @@ const NAMENSFELDER = ".sg-lobbyknopf small, .kr-namensschild .txt small, .sg-reg
                      /* weitere einzeilige Texte, die sonst gekürzt würden (Prüfung 20.12.2026 19:50) */
                      ".kr-endliste .kr-rang .dist, .kr-rz .ort b, .kr-rz .ort small, .kr-rz .dist b, .kr-rz .dist small, .kr-ergebnisband .txt b, .kr-ergebnisband .txt small, " +
                      "button.tw.kr-messing.klein, .kr-leg b, .kr-legende .kr-leg>b, .sg-kachel span, .sg-listenkarte span";
+/* Ob ein Text in sein Feld passt, entscheidet der Browser auf Bruchteile eines Pixels: Schon 0,2 px zu viel ergeben „…“.
+   scrollWidth und clientWidth sind ganze Zahlen und melden in diesem Fall Gleichstand (Prüfung 21.12.2026 19:05,
+   „Der Mann namens LoL“ 175,2 px in 175 px). Felder mit Gleichstand werden deshalb einmal gemeinsam genau vermessen:
+   das Attribut data-messen hebt das Kürzen auf, die Breite des Textes kommt aus einem Range. Zwei Layouts für alle Felder zusammen.
+   Ein Attribut statt einer Klasse, weil der Beobachter unten auf Klassen hört und sonst jedes Bild neu einpassen ließe. */
+function textZuBreit(e) {                                          // nur aufrufen, während data-messen gesetzt ist
+  const cs = getComputedStyle(e), g = document.createRange(); g.selectNodeContents(e);
+  const innen = e.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth);
+  return g.getBoundingClientRect().width > innen + 0.01;
+}
+function knappZuBreit(felder) {
+  const knapp = felder.filter(e => e.scrollWidth >= e.clientWidth && e.scrollWidth <= e.clientWidth + 1);
+  if (!knapp.length) return new Set();
+  knapp.forEach(e => { e.dataset.messen = ""; });
+  const zuBreit = knapp.filter(textZuBreit);
+  knapp.forEach(e => { delete e.dataset.messen; });
+  return new Set(zuBreit);
+}
+function nochZuBreit(e) {                                          // nach dem Verkleinern: ganzzahlig klar zu breit, sonst genau nachmessen
+  if (e.scrollWidth > e.clientWidth + 1) return true;
+  if (e.scrollWidth < e.clientWidth) return false;
+  e.dataset.messen = ""; const r = textZuBreit(e); delete e.dataset.messen; return r;
+}
 function namenEinpassen() {
-  document.querySelectorAll(NAMENSFELDER).forEach(e => {
-    if (!e.offsetParent) return;
-    e.style.fontSize = ""; e.style.whiteSpace = ""; e.style.overflowWrap = ""; e.style.lineHeight = "";
-    if (e.scrollWidth <= e.clientWidth + 1) return;
+  const felder = [...document.querySelectorAll(NAMENSFELDER)].filter(e => e.offsetParent);
+  felder.forEach(e => { e.style.fontSize = ""; e.style.whiteSpace = ""; e.style.overflowWrap = ""; e.style.lineHeight = ""; });
+  const knapp = knappZuBreit(felder);
+  felder.forEach(e => {
+    const fastPassend = knapp.has(e);
+    if (!fastPassend && e.scrollWidth <= e.clientWidth + 1) return;
     const voll = parseFloat(getComputedStyle(e).fontSize), min = Math.max(10, voll * 0.6);
-    let fs = Math.max(min, Math.floor(voll * e.clientWidth / e.scrollWidth * 2) / 2);
+    let fs = fastPassend ? voll - 0.5 : Math.max(min, Math.floor(voll * e.clientWidth / e.scrollWidth * 2) / 2);
     e.style.fontSize = fs + "px";
     while (e.scrollWidth > e.clientWidth + 1 && fs > min) { fs = Math.max(min, fs - 0.5); e.style.fontSize = fs + "px"; }
-    if (e.scrollWidth > e.clientWidth + 1 && e.matches(".kr-leg b, .kr-rz .dist small, .kr-rz .ort b, .kr-namensschild .txt small, .zwei .kr-rang .wer")) { e.style.whiteSpace = "normal"; e.style.overflowWrap = "anywhere"; e.style.lineHeight = "1.1"; }   // in der Legende darf ein sehr langer Name umbrechen
+    if (fs > min && !fastPassend) { fs = Math.max(min, fs - 0.5); e.style.fontSize = fs + "px"; }   // halber Pixel Reserve: ganzzahlige Messung lässt sonst bis zu 1 px Überstand
+    if (e.matches(".kr-leg b, .kr-rz .dist small, .kr-rz .ort b, .kr-namensschild .txt small, .zwei .kr-rang .wer") && nochZuBreit(e)) { e.style.whiteSpace = "normal"; e.style.overflowWrap = "anywhere"; e.style.lineHeight = "1.1"; }   // in der Legende darf ein sehr langer Name umbrechen
     if (!e.title) e.title = e.textContent;                          // falls es auch so nicht reicht, steht der ganze Name im Hinweis
   });
 }

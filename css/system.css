@@ -300,3 +300,6 @@ input[type="text"]:focus,input.sg-feld:focus{outline:none; border-bottom-color:#
 @media (max-width:1060px){ .sg-leistenknopf svg{display:none} .sg-leiste{gap:10px} .sg-spielerwappen b{max-width:none} }
 .sg-spielerwappen b{max-width:none}
 @media (max-width:899px){ .sg-marke span{display:none} }
+
+/* Messhilfe für namenEinpassen(): für einen Augenblick ungekürzt, damit die echte Textbreite messbar ist */
+[data-messen]{overflow:visible !important; text-overflow:clip !important}
