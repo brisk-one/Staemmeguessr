@@ -60,7 +60,7 @@ function zeige(id) {
   document.body.dataset.ansicht = id;                               // im Spiel blendet CSS die Kopfleiste aus (Review E5, E2)
   if (W && id !== "lade") spielerWappen();                          // Name und Rang sind überall aktuell
   window.scrollTo(0, 0);
-  setTimeout(namenBald, 50);
+  setTimeout(namenBald, 50); setTimeout(namenBald, 900);             // ein zweiter Durchgang, wenn Bilder und Einblendungen die Spalten verschoben haben
   if (typeof lobbyBand === "function") lobbyBand();
   if (id === "start") heldStarten(); else { heldStoppen(); regelnZu(); }
 }
@@ -593,7 +593,7 @@ addEventListener("resize", () => { clearTimeout(knopfEinpassen.t); knopfEinpasse
 if (document.fonts) document.fonts.ready.then(knopfEinpassen);
 /* Spielernamen (bis 20 Zeichen) passen ganz in ihr Feld: In Lobby, Zwischenrangliste, Siegerehrung, Ranglisten und Spielerwappen wird
    ein zu langer Name kleiner gesetzt statt abgeschnitten, höchstens bis auf drei Fünftel der Schrift (Dennis 20.12.2026 18:44). */
-const NAMENSFELDER = ".sg-regelkarte li b, .kr-mitspieler b, .platte b, .zettel .txt b, .sg-aushangliste .txt b, .kr-rang .wer, .kr-treppchen .wer b, .kr-vz .wer, .sg-ichkarte b, .sg-rz .wer, .sg-podest .wer b, " +
+const NAMENSFELDER = ".kr-namensschild .txt small, .sg-regelkarte li b, .kr-mitspieler b, .platte b, .zettel .txt b, .sg-aushangliste .txt b, .kr-rang .wer, .kr-treppchen .wer b, .kr-vz .wer, .sg-ichkarte b, .sg-rz .wer, .sg-podest .wer b, " +
                      ".sg-vergleichkopf b, .sg-halle-leer .sieger b, .sg-spielerwappen b, .kr-gez b, .kr-namensschild .txt b, " +
                      /* weitere einzeilige Texte, die sonst gekürzt würden (Prüfung 20.12.2026 19:50) */
                      ".kr-endliste .kr-rang .dist, .kr-rz .ort b, .kr-rz .ort small, .kr-rz .dist b, .kr-rz .dist small, .kr-ergebnisband .txt b, .kr-ergebnisband .txt small, " +
@@ -607,7 +607,7 @@ function namenEinpassen() {
     let fs = Math.max(min, Math.floor(voll * e.clientWidth / e.scrollWidth * 2) / 2);
     e.style.fontSize = fs + "px";
     while (e.scrollWidth > e.clientWidth + 1 && fs > min) { fs = Math.max(min, fs - 0.5); e.style.fontSize = fs + "px"; }
-    if (e.scrollWidth > e.clientWidth + 1 && e.matches(".kr-leg b")) { e.style.whiteSpace = "normal"; e.style.overflowWrap = "anywhere"; e.style.lineHeight = "1.1"; }   // in der Legende darf ein sehr langer Name umbrechen
+    if (e.scrollWidth > e.clientWidth + 1 && e.matches(".kr-leg b, .kr-rz .dist small, .kr-rz .ort b, .kr-namensschild .txt small, .zwei .kr-rang .wer")) { e.style.whiteSpace = "normal"; e.style.overflowWrap = "anywhere"; e.style.lineHeight = "1.1"; }   // in der Legende darf ein sehr langer Name umbrechen
     if (!e.title) e.title = e.textContent;                          // falls es auch so nicht reicht, steht der ganze Name im Hinweis
   });
 }
@@ -618,8 +618,11 @@ function tafelEinpassen() {
     if (!l || !r.offsetParent) return;
     l.classList.remove("dicht");
     const passt = () => l.getBoundingClientRect().height <= r.clientHeight + 1;
-    for (const m of [270, 235, 200, 170]) { l.style.gridTemplateColumns = "repeat(auto-fill,minmax(" + m + "px,1fr))"; if (passt()) return; }
-    l.classList.add("dicht");
+    /* Breite Schilder zuerst, dann enger gesetzt, erst danach mehr Spalten: lange Namen brauchen die Breite (Prüfung 21.12.2026 02:20) */
+    for (const [m, dicht] of [[270, false], [235, false], [270, true], [235, true], [200, false], [200, true], [170, true]]) {
+      l.classList.toggle("dicht", dicht); l.style.gridTemplateColumns = "repeat(auto-fill,minmax(" + m + "px,1fr))";
+      if (passt()) return;
+    }
   });
 }
 let namenPlan = 0;
@@ -685,7 +688,7 @@ function aushangFuellen(box, klein) {
     t.append(el("b", null, e.n || "Spieler"), unter);
     siegel.appendChild(zeichen("pfeil"));
     z.append(schild(LOBBYFARBEN[i % LOBBYFARBEN.length], e.n), t, siegel, el("span", "greif"));
-    z.addEventListener("click", () => lobbyGast(e.id));
+    z.addEventListener("click", () => lobbyBeitreten(e.id));
     zettel.appendChild(z);
   });
   const alle = knopf(n > 1 ? "Alle " + n + " ansehen" : "Liste öffnen", "kr-messing klein", aushangFenster);
@@ -698,6 +701,7 @@ function aushangFuellen(box, klein) {
       leer.classList.remove("knapp", "winzig");
       if (leer.offsetTop + leer.offsetHeight > h + 1) leer.classList.add("knapp");
       if (leer.offsetTop + leer.offsetHeight > h + 1) leer.classList.add("winzig");
+      alle.hidden = true;                                             // ohne offene Lobby gibt es keine Liste
       return;
     }
     const weg = zs.filter(z => z.offsetTop + z.offsetHeight > h + 1);
@@ -708,6 +712,7 @@ function aushangFuellen(box, klein) {
 addEventListener("resize", () => { clearTimeout(aushangSiegel.t); aushangSiegel.t = setTimeout(() => { if (!$("start").hidden) aushangSiegel(); }, 150); });
 /* „Lobby eröffnen“ am Aushang (Dennis 21.12.2026 01:39, 6c): Gildensiegel in Blau, gleichrangig zum roten Spielen-Knopf.
    Die Lobby übernimmt Spielart und Settings vom Start, die Tagesrunde spielt jeder allein. */
+function lobbyBeitreten(id) { ichRang() ? lobbyGast(id, true) : nameErfragen(() => lobbyGast(id, true)); }   // Zettel und Link setzen direkt an die Tafel
 function lobbyAufmachen() { if (S.modus === "tag") return; ichRang() ? lobbyEroeffnen() : nameErfragen(() => lobbyEroeffnen()); }
 /* Wartesaal: Der Gastgeber ändert Spielart und Settings, solange das Spiel nicht begonnen hat (Dennis 21.12.2026 01:29, 3a; auch in der Revanche). */
 function lobbyEinstellen() {
@@ -779,7 +784,7 @@ function aushangFenster() {
                    chip(BILDCHEN.gebiet[e.g] || BILDCHEN.gebiet.welt, e.g === "stamm" && W.stamm.get(e.a) ? W.stamm.get(e.a).tag : GEBIETNAME[e.g] || GEBIETNAME.welt),
                    chip(BILDCHEN.karte[e.k] || BILDCHEN.karte.mono, KARTENNAME[e.k] || KARTENNAME.mono));
       t.append(el("b", null, e.n || "Spieler"), el("small", null, e.s + " von " + K.LOBBY_MAX + " Plätzen besetzt"), chips);
-      z.append(schild(LOBBYFARBEN[i % LOBBYFARBEN.length], e.n), t, knopfMit("leute", "Beitreten", "kr-haupt", () => { zu(); lobbyGast(e.id); }));
+      z.append(schild(LOBBYFARBEN[i % LOBBYFARBEN.length], e.n), t, knopfMit("leute", "Beitreten", "kr-haupt", () => { zu(); lobbyBeitreten(e.id); }));
       liste.appendChild(z);
     });
   };
@@ -1202,7 +1207,7 @@ function aktionen() {
     } else {
       const b = knopfMit("flagge", "Tipp abgeben", "kr-haupt", tippAbgeben);
       b.id = "tipp"; b.disabled = !S.pin;
-      w.append(hinweis(S.pin ? "Tipp gesetzt. Ein weiterer Klick versetzt ihn." : "Ein Klick auf die Karte setzt deinen Tipp."), b);
+      w.append(hinweis(S.pin ? "Tipp gesetzt. Ein Klick versetzt ihn." : "Ein Klick auf die Karte setzt deinen Tipp."), b);
     }
     return;
   }
@@ -1223,8 +1228,8 @@ function aktionen() {
 /* Namensschild eines Spielers: Wappen in Stammesfarbe, Name, Stamm, Punkte (Review G1). */
 function namensSchild(p, cls, tag) {
   const sp = W.spieler[p], st = sp[2] ? W.stamm.get(sp[2]) : null, b = el(tag || "div", "kr-namensschild " + (cls || ""));
-  const t = el("span", "txt");
-  t.append(el("b", null, sp[1]), el("small", null, (st ? "[" + st.tag + "]" : "ohne Stamm") + " · " + K.zahl(sp[4] || 0) + " Punkte · " + doerfer(sp[3] || 0)));
+  const t = el("span", "txt"), kurz = /richtig/.test(cls || "");     // im Ergebnisband ist wenig Platz: ohne Dörfer
+  t.append(el("b", null, sp[1]), el("small", null, (st ? "[" + st.tag + "]" : "ohne Stamm") + " · " + K.zahl(sp[4] || 0) + " Punkte" + (kurz ? "" : " · " + doerfer(sp[3] || 0))));
   b.append(schild(stammFarbe(sp[2]), sp[1], "gross"), t);
   return b;
 }
@@ -2570,7 +2575,9 @@ function lobbyKopf(text, d) {
                chip(BILDCHEN.gebiet[c.g] || BILDCHEN.gebiet.welt, c.g === "stamm" && W.stamm.get(c.a) ? W.stamm.get(c.a).tag : GEBIETNAME[c.g] || GEBIETNAME.welt),
                m === "wer" ? chip(stern(BILDCHEN.stufe[lobbyStufe(d)]), STUFENNAME[lobbyStufe(d)]) : chip(BILDCHEN.karte[c.k] || BILDCHEN.karte.mono, KARTENNAME[c.k] || KARTENNAME.mono),
                chip('<path d="M12 33V7" stroke="' + I + '" stroke-width="2.4" stroke-linecap="round"/><path d="M12 8h17l-4 5.5 4 5.5H12z" fill="#a8291a" stroke="' + I + '" stroke-width="2" stroke-linejoin="round"/>',
-                    m === "wer" ? lobbyRunden(d) + " Fragen, die meisten richtigen gewinnen" : lobbyRunden(d) + " Runden, die meisten Punkte gewinnen"));
+                    m === "wer" ? lobbyRunden(d) + " Fragen" : lobbyRunden(d) + " Runden"));
+  const letzter = chips.lastChild.lastChild;                          // der Zusatz entfällt in schmalen Fenstern, damit die Chips in einer Reihe bleiben
+  letzter.appendChild(el("span", "mehr", m === "wer" ? ", die meisten richtigen gewinnen" : ", die meisten Punkte gewinnen"));
   t.append(el("b", null, text), chips);
   k.append(zeichen("leute", "gross"), t);
   return k;
@@ -2670,10 +2677,11 @@ function lobbyZeichnen(d) {
     sch.title = offen ? "Die Lobby steht im Aushang auf der Startseite, jeder kann beitreten" : "Nur wer den Link hat, kann beitreten";
     sch.append(el("i"), el("span", null, "Öffentlich zeigen"));
     sch.addEventListener("click", () => { sch.disabled = true; raum.ergaenzen("", {o: !offen}).catch(() => { sch.disabled = false; }); });
-    kopf.appendChild(sch);
-    const aendern = knopfMit("feder", "Ändern", "kr-messing klein kr-cfgknopf", lobbyEinstellen);   // Gastgeber ändert bis zum Start (Dennis 3a)
+    const aendern = knopfMit("feder", "Lobby einstellen", "kr-messing klein kr-cfgknopf", lobbyEinstellen);   // Gastgeber ändert bis zum Start (Dennis 3a)
     aendern.title = "Spielart und Settings der Lobby ändern. Alle sehen die Änderung sofort.";
-    kopf.querySelector(".kr-chips").appendChild(aendern);
+    const rechts = el("div", "kr-kopfrechts");
+    rechts.append(sch, aendern);
+    kopf.appendChild(rechts);
   } else kopf.appendChild(el("span", "sg-oeffentlich", offen ? "Öffentlich" : "Nur per Link"));
   b.append(kopf, tafelrunde(d, LV.ich, LV.raum.id));
   /* Einladung als versiegelte Rolle mit Kopierknopf (Review I4) */
@@ -2785,6 +2793,7 @@ function ranglisteZeichnen(d) {
   b.classList.toggle("eng", LV.tabelle.length > 10);
   box.replaceChildren(kopfz, b);
   box.hidden = false;
+  rangZweispaltig(b, LV.tabelle.length, 46);
   if (!RUHIG && LV.merkRang) b.querySelectorAll(".kr-rang").forEach(z => {      // von der alten Stelle an die neue gleiten
     const alt = LV.merkRang[z.dataset.k];
     if (alt == null || !z.animate) return;
@@ -2853,6 +2862,7 @@ function lobbyEnde() {
   if (LV.wache) clearInterval(LV.wache);
   LV.herz = null; LV.wache = null; LV.revancheVon = d.revanche || null;
   zeige("ende");
+  rangZweispaltig(liste, tab.length, 44);
   revancheKnopf(d);
 }
 /* Revanche: Wer zuerst klickt, eröffnet eine neue Lobby mit denselben Regeln und hinterlegt sie im alten Raum; die anderen treten bei. */
@@ -2864,6 +2874,14 @@ async function revanche() {
   liveSchliessen(true);
   const neu = await lobbyEroeffnen(cfg);
   if (neu) alt.ergaenzen("", {revanche: neu}).catch(() => {});
+}
+/* Viele Spieler in einem niedrigen Fenster: zwei Spalten statt zerquetschter Zeilen (Prüfung 21.12.2026 02:05). */
+function rangZweispaltig(liste, n, hoch) {
+  liste.classList.remove("zwei");
+  if (n <= 10 || liste.clientHeight / n >= 32) return;
+  const z = Math.ceil(n / 2);
+  liste.classList.add("zwei");
+  liste.style.gridTemplateRows = "repeat(" + z + ", minmax(0, min(" + hoch + "px, " + (100 / z).toFixed(3) + "%)))";
 }
 function revancheKnopf(d) {
   const kn = $("lobby-ende-knoepfe");

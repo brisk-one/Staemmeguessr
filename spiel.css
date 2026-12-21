@@ -1809,3 +1809,32 @@ button.zettel:hover .siegel{transform:translateX(2px) scale(1.08)}
 .sg-dialog.sg-lobbyeinst{max-width:min(660px,94vw)}
 .sg-lobbyeinst .sg-wahl{grid-template-columns:repeat(auto-fill,minmax(108px,1fr))}
 .sg-lobbyeinst .r-zeit .sg-wahl{grid-template-columns:repeat(6,minmax(0,1fr))}
+/* Prüfung 21.12.2026 02:05: sieben Zeitstufen in einer Reihe, Wartesaal-Kopf rechts gestapelt, Knopfreihe ohne Umbruch, zwei Spalten bei vielen Spielern */
+#f-zeit{grid-template-columns:repeat(7,minmax(0,1fr)); gap:min(9px,1vh) 6px}
+#f-zeit .sg-kachel{padding-left:2px; padding-right:2px}
+.kr-kopfrechts{margin-left:auto; flex:none; display:grid; justify-items:end; gap:8px}
+.kr-kopfrechts button.tw.kr-cfgknopf{padding:6px 14px; font-size:12.5px; gap:6px}
+.kr-kopfrechts button.tw.kr-cfgknopf .kr-zeichen{width:15px; height:15px; margin:0}
+.kr-lobby>.body.tafelsaal>.zeile{flex-wrap:nowrap}
+.kr-lobby>.body.tafelsaal>.zeile>.kr-hinweis{flex:1 1 0; min-width:0}
+.kr-lobby>.body.tafelsaal>.zeile>button{flex:none}
+.kr-rangbody.zwei,.kr-endliste.zwei{grid-auto-flow:column; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:10px}
+.kr-rangbody.zwei .kr-rang{grid-template-columns:24px 24px 20px minmax(0,1fr) auto 54px; font-size:13px; padding:3px 8px}
+.kr-rangbody.zwei .kr-rang .dist,.kr-rangbody.zwei .kr-rang .balken{display:none}
+.kr-endliste.zwei .kr-rang{grid-template-columns:24px 20px minmax(0,1fr) 54px; padding:3px 8px}
+.kr-endliste.zwei .kr-rang .dist,.kr-endliste.zwei .kr-rang .balken{display:none}
+.kr-namensschild .txt small{white-space:nowrap}
+.kr-rangbody.zwei .kr-rang{grid-template-columns:24px 20px minmax(0,1fr) 54px; gap:6px}
+.kr-rangbody.zwei .kr-rang .wechsel,.kr-rangbody.zwei .kr-rang .plus{display:none}
+.kr-endliste.zwei .kr-rang{gap:6px}
+@media (max-width:1180px){ .kr-chips .chip .mehr{display:none} }
+/* Urkunde mit Unterschrift in niedrigen Fenstern: Zeilen enger, damit die Knöpfe unten sichtbar bleiben (Prüfung 21.12.2026 02:35) */
+@media (max-height:800px){
+  .kr-urkunde .kr-rz{padding-top:2px; padding-bottom:2px}
+  .kr-urkunde .kr-runden{gap:4px}
+  .kr-urkunde .kr-rz .ort b{font-size:15px}
+  .kr-unterschrift .sg-namensform.unterschrift{padding:6px 12px 8px}
+}
+.zwei .kr-rang .wer{line-height:1.1}
+.kr-rangbody.zwei .kr-rang,.kr-endliste.zwei .kr-rang{padding-top:1px; padding-bottom:1px}
+.zwei .kr-rang .wer{line-height:1}
