@@ -361,3 +361,7 @@ body[data-ansicht="ende"] main.kr,body[data-ansicht="halle"] main.kr{max-width:n
    laufen statt hart abgeschnitten zu werden (Prüfung 21.12.2026, „FiveFingerDeath“ in 1407x733). Längeres wird weiter verkleinert. */
 .kr-urkunde .kr-rz .ort b,.kr-urkunde .kr-rz .ort small,.kr-urkunde .kr-rz .dist b,.kr-urkunde .kr-rz .dist small{overflow:visible; text-overflow:clip}
 .kr-urkunde .kr-rz .ort,.kr-urkunde .kr-rz .dist{overflow:visible}
+/* Die Spalte im Feld bleibt so breit wie die Zelle: Ohne diese Grenze wuchs sie mit sichtbarem Überlauf auf die Namenslänge,
+   namenEinpassen() fand nichts zu verkleinern, und lange Namen liefen in die Nachbarspalte (Prüfung 21.12.2026 18:50, 1920x1080) */
+.kr-urkunde .kr-rz .ort,.kr-urkunde .kr-rz .dist{grid-template-columns:minmax(0,1fr)}
+.kr-urkunde .kr-rz .ort>*,.kr-urkunde .kr-rz .dist>*{min-width:0}
