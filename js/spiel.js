@@ -535,7 +535,13 @@ function klangFenster(quelle) {
   document.querySelectorAll(".sg-ton").forEach(b => b.setAttribute("aria-expanded", "true"));
   KF.weg = ev => {
     if (ev.type === "keydown") { if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); klangFensterZu(); } return; }
-    if (!d.contains(ev.target) && !(ev.target.closest && ev.target.closest(".sg-ton"))) klangFensterZu();
+    if (d.contains(ev.target) || (ev.target.closest && ev.target.closest(".sg-ton"))) return;
+    /* Der Klick daneben schließt nur: Er setzt keinen Tipp auf der Karte und löst keinen Knopf aus (Prüfung 21.12.2026 23:05) */
+    ev.preventDefault(); ev.stopPropagation();
+    const schlucken = e => { e.preventDefault(); e.stopPropagation(); };
+    document.addEventListener("click", schlucken, {capture: true, once: true});
+    setTimeout(() => document.removeEventListener("click", schlucken, true), 700);
+    klangFensterZu();
   };
   document.addEventListener("pointerdown", KF.weg, true); document.addEventListener("keydown", KF.weg, true);
   d.querySelector(".sg-regler").focus({preventScroll: true});
