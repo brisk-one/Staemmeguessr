@@ -1516,7 +1516,7 @@ function kopf() {
     if (ich) box.append(wert("Platz", ich.platz + " von " + LV.tabelle.length));
   }
   const r = el("span", "rechts");
-  r.append(tonSchalter(), knopf("Aufgeben", "", aufgeben));
+  r.append(tonSchalter(), knopf("Aufgeben", "kr-leise", aufgeben));
   box.appendChild(r);
   if (S.timer) tick();
   if (S.phase === "aufloesung" && $("kr-summe")) $("kr-summe").classList.add("pling");
@@ -4015,7 +4015,7 @@ function lobbyZeichnen(d) {
   } else { const w = el("p", "kr-hinweis kr-wartet", "Du bist dabei. Der Gastgeber beginnt das Spiel"); unten.appendChild(w); }
   const fort = knopfMit("haus", "Zur Startseite", "kr-gross", zumStart);
   fort.title = "Dein Platz bleibt. Oben bringt dich das Band zurück, und beginnt das Spiel, holt es dich automatisch in die Runde.";
-  unten.append(fort, knopf("Lobby verlassen", "kr-gross", lobbyVerlassen));
+  unten.append(fort, knopfMit("kreuz", "Lobby verlassen", "kr-gross", lobbyVerlassen));
   b.appendChild(unten);
   p.append(band("Lobby"), b);
   $("lobby").replaceChildren(p);

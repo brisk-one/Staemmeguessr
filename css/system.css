@@ -290,6 +290,7 @@ input[type="text"]:focus,input.sg-feld:focus{outline:none; border-bottom-color:#
   :is(button.tw.kr-haupt,button.tw.kr-gross,button.tw.kr-messing,button.tw.kr-leise,button.tw.sg-aendern,button.tw.sg-spielen,.sg-leistenknopf,
   .sg-ton,.kr-zoom button.tw,button.tw.sg-pfeilknopf,.sg-zu,.sg-kachel,.sg-schalter,.sg-spielerwappen):hover:not(:disabled){transform:none}
   .sg-dialog,.sg-dialog::backdrop{transition:none}
+  button.tw.sg-spielen::after{animation:none; display:none}
   @starting-style{ .sg-dialog[open]{opacity:1; transform:none} .sg-dialog[open]::backdrop{opacity:1} }
 }
 .sg-code{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px 10px; align-items:center}
