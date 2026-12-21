@@ -1932,68 +1932,201 @@ function groesse() {
 
 /* ---------- Auswertung ---------- */
 function ort(f) { return K.kontinent(f.x0 + f.gr / 2, f.y0 + f.gr / 2) + " · " + f.x0 + "|" + f.y0; }
-/* Kleine Weltkarte mit allen Zielen und Tipps eines Spiels. */
-/* Kleine Weltkarte mit allen Zielen und Tipps eines Spiels. Die Runden werden nacheinander nachgespielt. */
+/* Kleine Weltkarte mit allen Zielen und Tipps eines Spiels, wie ein eingeklebtes Kartenblatt: Tinte auf Pergament, Windrose,
+   die gesuchten Gebiete als goldgefasste Marken. Die Runden werden nacheinander nachgespielt. */
 function miniKarte(erg) {
-  const fig = el("figure", "kr-mini"), cv = el("canvas"), dpr = Math.min(window.devicePixelRatio || 1, 2), css = 300, n = Math.round(css * dpr);
+  const fig = el("figure", "kr-mini"), rahmen = el("div", "blatt"), cv = el("canvas"), dpr = Math.min(window.devicePixelRatio || 1, 2), css = 560, n = Math.round(css * dpr), u = n / 300;
   cv.width = cv.height = n;
   const g = cv.getContext("2d"), pal = PAL(), ppf = n / MB.seite, X = x => (x - MB.x0) * ppf, Y = y => (y - MB.y0) * ppf, t0 = performance.now() + 700;
+  /* Grund einmal zeichnen: Pergament, Dörfer als blasse Tinte, Gitter, Windrose, dunkle Ränder */
+  const grund = document.createElement("canvas"); grund.width = grund.height = n;
+  const q = grund.getContext("2d");
+  const pg = q.createRadialGradient(n * .4, n * .35, n * .1, n * .5, n * .5, n * .75);
+  pg.addColorStop(0, "#f6e9c4"); pg.addColorStop(1, "#dcc187");
+  q.fillStyle = pg; q.fillRect(0, 0, n, n);
+  q.globalAlpha = 0.42; q.globalCompositeOperation = "multiply"; q.imageSmoothingEnabled = true; q.imageSmoothingQuality = "high";
+  q.drawImage(ebene("staemme", false), 0, 0, n, n);
+  q.globalAlpha = 1; q.globalCompositeOperation = "source-over";
+  q.strokeStyle = "rgba(92,58,18,.3)"; q.lineWidth = u * 0.8; q.setLineDash([3 * u, 3 * u]); q.beginPath();
+  for (let k = 100; k < 1000; k += 100) { q.moveTo(X(k), 0); q.lineTo(X(k), n); q.moveTo(0, Y(k)); q.lineTo(n, Y(k)); }
+  q.stroke(); q.setLineDash([]);
+  const rx = n - 30 * u, ry = 30 * u, rr = 19 * u;                // Windrose oben rechts
+  q.save(); q.translate(rx, ry); q.globalAlpha = 0.85;
+  q.strokeStyle = "#5c3a0e"; q.lineWidth = u; q.beginPath(); q.arc(0, 0, rr * 0.62, 0, Math.PI * 2); q.stroke();
+  for (let k = 0; k < 8; k++) {
+    const l = k % 2 ? rr * 0.55 : rr, b = k % 2 ? rr * 0.12 : rr * 0.18;
+    q.beginPath(); q.moveTo(0, -l); q.lineTo(b, 0); q.lineTo(-b, 0); q.closePath();
+    q.fillStyle = k === 0 ? "#a8291a" : k % 2 ? "#8a6a2e" : "#3a2508"; q.fill(); q.rotate(Math.PI / 4);
+  }
+  q.rotate(Math.PI / 4 * 0); q.fillStyle = "#3a2508"; q.font = "700 " + Math.round(9 * u) + "px Georgia, serif"; q.textAlign = "center"; q.textBaseline = "middle";
+  q.fillText("N", 0, -rr - 6 * u); q.restore();
+  const vg = q.createRadialGradient(n / 2, n / 2, n * .42, n / 2, n / 2, n * .74);
+  vg.addColorStop(0, "rgba(90,52,12,0)"); vg.addColorStop(1, "rgba(90,52,12,.42)");
+  q.fillStyle = vg; q.fillRect(0, 0, n, n);
   const bild = () => {
     const t = RUHIG ? 1e9 : performance.now() - t0;
-    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
-    g.drawImage(ebene("mono", false), 0, 0, n, n);
-    g.strokeStyle = pal.gitterWelt; g.lineWidth = dpr * 0.8; g.beginPath();
-    for (let k = 0; k <= 1000; k += 100) { g.moveTo(X(k), 0); g.lineTo(X(k), n); g.moveTo(0, Y(k)); g.lineTo(n, Y(k)); }
-    g.stroke();
-    g.font = "700 " + Math.round(10.5 * dpr) + "px Georgia, serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.drawImage(grund, 0, 0);
+    g.font = "700 " + Math.round(10.5 * u) + "px Georgia, serif"; g.textAlign = "center"; g.textBaseline = "middle";
     erg.forEach((e, i) => {
       if (!e) return;
       const a = Math.max(0, Math.min(1, (t - i * 520) / 480)), zx = X(e.f.x0 + e.f.gr / 2), zy = Y(e.f.y0 + e.f.gr / 2);
       if (a <= 0) return;
       if (e.pin) {
         const px = X(e.pin.x), py = Y(e.pin.y), w = 1 - Math.pow(1 - a, 3);
-        g.setLineDash([4 * dpr, 3 * dpr]); g.lineWidth = 1.6 * dpr; g.strokeStyle = pal.pin;
+        g.setLineDash([4 * u, 3 * u]); g.lineWidth = 1.6 * u; g.strokeStyle = "rgba(168,41,26,.85)";
         g.beginPath(); g.moveTo(px, py); g.lineTo(px + (zx - px) * w, py + (zy - py) * w); g.stroke(); g.setLineDash([]);
-        g.fillStyle = pal.pin; g.strokeStyle = pal.hell; g.lineWidth = dpr; ell(g, px, py, 3.4 * dpr, 3.4 * dpr); g.fill(); g.stroke();
+        g.fillStyle = pal.pin; g.strokeStyle = "#fff6e0"; g.lineWidth = 1.2 * u; ell(g, px, py, 3.6 * u, 3.6 * u); g.fill(); g.stroke();
       }
       if (a < 0.6 && e.pin) return;
-      const gr = 8.5 * dpr * (a < 1 ? 1 + (1 - a) * 0.9 : 1);
-      g.fillStyle = pal.ziel; g.strokeStyle = pal.hell; g.lineWidth = 1.5 * dpr; ell(g, zx, zy, gr, gr); g.fill(); g.stroke();
-      g.fillStyle = pal.hell; g.fillText(String(i + 1), zx, zy + 0.5 * dpr);
+      const gr = 8.6 * u * (a < 1 ? 1 + (1 - a) * 0.9 : 1);
+      g.fillStyle = "rgba(40,22,4,.35)"; ell(g, zx + u, zy + 1.6 * u, gr, gr); g.fill();
+      g.fillStyle = "#3a2508"; g.strokeStyle = "#e0b021"; g.lineWidth = 2 * u; ell(g, zx, zy, gr, gr); g.fill(); g.stroke();
+      g.fillStyle = "#fbe9b0"; g.fillText(String(i + 1), zx, zy + 0.5 * u);
     });
     if (t < erg.length * 520 + 600 && cv.isConnected) requestAnimationFrame(bild);
   };
-  fig.append(cv, el("figcaption", null, erg.some(e => e && e.pin) ? "Nummern: die gesuchten Gebiete. Rote Punkte: deine Tipps." : "Nummern: die gesuchten Gebiete."));
+  rahmen.appendChild(cv);
+  fig.append(rahmen, el("figcaption", null, erg.some(e => e && e.pin) ? "Nummern: die gesuchten Gebiete. Rote Punkte: deine Tipps." : "Nummern: die gesuchten Gebiete."));
   requestAnimationFrame(bild);
   setTimeout(bild, 1200 + erg.length * 520);
   return fig;
 }
+/* Konfetti über der Urkunde: ein einziger Schauer aus Papierschnipseln, Goldflittern und Bändchen, die im Fallen trudeln.
+   Jedes Stück bekommt Drift, Drehung und Dauer als Variablen; bewegt wird nur transform und opacity. */
 function konfetti(wo) {
-  const reg = el("div", "kr-regen");
-  for (let i = 0; i < 34; i++) { const s = el("i"); s.style.left = (i * 3 + (i % 3)) + "%"; s.style.animationDelay = ((i * 7) % 13) / 10 + "s"; s.style.background = ["#e0b021", "#c8402c", "#f6ecc8", "#1f3f99", "#2e7d32"][i % 5]; reg.appendChild(s); }
+  const reg = el("div", "kr-regen"), farben = ["#e0b021", "#c8402c", "#f6ecc8", "#1f3f99", "#2e7d32", "#f3d768"];
+  for (let i = 0; i < 42; i++) {
+    const s = el("i", ["", "flitter", "band"][i % 3]), z = (i * 37) % 100;
+    s.style.left = ((i * 2.41 + (i % 5) * 1.3) % 100) + "%";
+    s.style.background = farben[(i * 5) % farben.length];
+    s.style.setProperty("--x", ((z - 50) * 2.2).toFixed(0) + "px");
+    s.style.setProperty("--r", (360 + (i * 47) % 540) + "deg");
+    s.style.setProperty("--d", (2.6 + (i % 7) * 0.22).toFixed(2) + "s");
+    s.style.animationDelay = (((i * 7) % 17) / 10).toFixed(1) + "s";
+    reg.appendChild(s);
+  }
   wo.appendChild(reg);
+  requestAnimationFrame(() => reg.style.setProperty("--fall", Math.max(240, reg.clientHeight - 26) + "px"));   // die Schnipsel landen auf dem Blatt, nicht darunter
+  setTimeout(() => reg.remove(), 6500);
 }
-function rangLeiter(stufe) {
-  const box = el("div", "kr-leiter");
+/* Rangzeichen als kleine Bilder: Wegweiser, Stiefel, Auge, Kompass, Krone (Rangfortschritt auf der Urkunde). */
+const RANGBILD = [
+  '<path d="M12.5 34.5c3-2.4 12-2.4 15 0" fill="#7d9a3e" stroke="#3f5418" stroke-width="1.1"/><path d="M15 34l-1.2-3.4M17.4 34l-.2-4M24 34l1.2-3.6M22 34l.3-3" stroke="#3f5418" stroke-width="1" stroke-linecap="round"/>' +
+  '<path d="M18.8 6.5h2.4v27.5h-2.4z" fill="#8a5426" stroke="#3a2508" stroke-width="1"/><path d="M21 9h10.5l3.3 3.4-3.3 3.4H21z" fill="#e0b070" stroke="#3a2508" stroke-width="1.2" stroke-linejoin="round"/>' +
+  '<path d="M19 17.5H8.6l-3.3 3.4 3.3 3.4H19z" fill="#cf9550" stroke="#3a2508" stroke-width="1.2" stroke-linejoin="round"/><path d="M23.4 12.4h6.4M10.4 20.9h6.2" stroke="#6b4310" stroke-width="1" stroke-linecap="round" stroke-dasharray="2.2 1.2"/>',
+  '<path d="M14.5 6h10v14.6l6.6 4.2c1.9 1.2 2.9 2.7 2.9 4.9V32H8v-5.6c0-1.9.9-2.9 2-3.8l4.5-3.4z" fill="#9a5f2c" stroke="#3a2508" stroke-width="1.3" stroke-linejoin="round"/>' +
+  '<path d="M13.6 5.5h11.8v4.6H13.6z" fill="#6b3d17" stroke="#3a2508" stroke-width="1.1"/><path d="M8 29.6h26V33H8z" fill="#3a2508"/><path d="M14.6 15.3h9.9" stroke="#3a2508" stroke-width="2.6"/>' +
+  '<rect x="17.2" y="13.6" width="4.4" height="3.4" rx=".6" fill="none" stroke="#f3d768" stroke-width="1.1"/><path d="M24.4 21.6l2 1.4M26.6 20.2l2 1.4" stroke="#f6ecc8" stroke-width="1" stroke-linecap="round"/><path d="M17 11.8v4" stroke="rgba(255,230,180,.5)" stroke-width="1.6" stroke-linecap="round"/>',
+  '<path d="M4 20c4-6.6 9.6-9.6 16-9.6S32 13.4 36 20c-4 6.6-9.6 9.6-16 9.6S8 26.6 4 20z" fill="#fbf3dc" stroke="#3a2508" stroke-width="1.4" stroke-linejoin="round"/>' +
+  '<circle cx="20" cy="20" r="6.4" fill="#3a7ca5" stroke="#1d3c52" stroke-width="1"/><circle cx="20" cy="20" r="2.9" fill="#14202a"/><circle cx="22.1" cy="17.8" r="1.5" fill="#fff"/>' +
+  '<path d="M9.2 13.4l-1.9-2.5M14.2 11l-1.1-2.9M20 10.1V7M25.8 11l1.1-2.9M30.8 13.4l1.9-2.5" stroke="#3a2508" stroke-width="1.3" stroke-linecap="round"/>',
+  '<circle cx="20" cy="5.4" r="2.3" fill="none" stroke="#4a300c" stroke-width="1.5"/><circle cx="20" cy="21" r="14" fill="#d9a62e" stroke="#4a300c" stroke-width="1.4"/><circle cx="20" cy="21" r="11" fill="#f6ecc8" stroke="#4a300c" stroke-width="1"/>' +
+  '<path d="M20 11.6v2.4M20 28v2.4M10.6 21H13M27 21h2.4" stroke="#4a300c" stroke-width="1.2" stroke-linecap="round"/><g transform="rotate(28 20 21)"><path d="M20 12.2l3.1 8.8h-6.2z" fill="#b3261e" stroke="#4a0d06" stroke-width=".7" stroke-linejoin="round"/><path d="M20 29.8l3.1-8.8h-6.2z" fill="#3a2508"/></g>' +
+  '<circle cx="20" cy="21" r="1.7" fill="#f0d97a" stroke="#4a300c" stroke-width=".8"/><path d="M11 16.5a10 10 0 0 1 5-4.6" stroke="#fff" stroke-width="1.2" opacity=".7" fill="none" stroke-linecap="round"/>',
+  '<path d="M7 29.5L5 12.5l8 6.2 7-11 7 11 8-6.2-2 17z" fill="#f0c02a" stroke="#6b4a08" stroke-width="1.4" stroke-linejoin="round"/><path d="M7 29.5h26v4.3H7z" fill="#d1a21a" stroke="#6b4a08" stroke-width="1.2"/>' +
+  '<circle cx="20" cy="22.6" r="2.5" fill="#c8402c" stroke="#6b4a08" stroke-width=".8"/><circle cx="12.6" cy="24.4" r="1.7" fill="#1f3f99"/><circle cx="27.4" cy="24.4" r="1.7" fill="#1f3f99"/>' +
+  '<circle cx="5" cy="12.5" r="1.9" fill="#f0c02a" stroke="#6b4a08" stroke-width=".8"/><circle cx="20" cy="7.4" r="2.1" fill="#f0c02a" stroke="#6b4a08" stroke-width=".8"/><circle cx="35" cy="12.5" r="1.9" fill="#f0c02a" stroke="#6b4a08" stroke-width=".8"/>' +
+  '<path d="M9.3 16.5l1.6 10.5" stroke="#fff6c9" stroke-width="1.3" opacity=".75" stroke-linecap="round"/><path d="M9 31.6h22" stroke="#fff3b0" stroke-width=".9" opacity=".6"/>'
+];
+/* Rangfortschritt als Reiseroute auf der Karte: Die Stationen sind Medaillons mit den Rangzeichen, der zurückgelegte Weg ist mit roter
+   Tinte gezogen, der Weg zum nächsten Rang ist so weit eingezeichnet, wie die Punkte reichen; der heutige Rang leuchtet. */
+let ROUTE_NR = 0;
+function rangLeiter(stufe, anteil) {
+  const box = el("div", "kr-route"), n = K.RAENGE.length, abst = 66, x0 = 21, y = 22, id = "kr-routeclip" + (++ROUTE_NR);
+  const px = i => x0 + i * abst, bogen = i => (i % 2 ? 9 : -9);
+  const seg = i => "M" + px(i) + " " + y + "Q" + (px(i) + abst / 2) + " " + (y + bogen(i)) + " " + px(i + 1) + " " + y;
+  let svg = '<svg class="weg" viewBox="0 0 ' + (px(n - 1) + x0) + ' 44" aria-hidden="true"><defs><clipPath id="' + id + '"><rect class="zieh" x="0" y="0" width="' + (px(n - 1) + x0) + '" height="44"/></clipPath></defs>';
+  for (let i = 0; i < n - 1; i++) svg += '<path class="spur" d="' + seg(i) + '"/>';
+  let tinte = "";
+  for (let i = 0; i < Math.min(stufe, n - 1); i++) tinte += '<path class="tinte" d="' + seg(i) + '"/>';
+  if (stufe < n - 1 && anteil > 0.04) {
+    const t = (23 + Math.min(1, anteil) * (abst - 40)) / abst, a = px(stufe), c = px(stufe) + abst / 2, e = px(stufe + 1), cy = y + bogen(stufe);
+    const bx = (1 - t) * (1 - t) * a + 2 * (1 - t) * t * c + t * t * e, by = (1 - t) * (1 - t) * y + 2 * (1 - t) * t * cy + t * t * y;
+    const qx = (1 - t) * a + t * c, qy = (1 - t) * y + t * cy;           // Teilkurve nach de Casteljau
+    tinte += '<path class="tinte teil" d="M' + a + " " + y + "Q" + qx.toFixed(1) + " " + qy.toFixed(1) + " " + bx.toFixed(1) + " " + by.toFixed(1) + '"/><circle class="spitze" cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="2.6"/>';
+  }
+  box.innerHTML = svg + '<g clip-path="url(#' + id + ')">' + tinte + "</g></svg>";
+  box.style.width = (px(n - 1) + x0) + "px";
   K.RAENGE.forEach((r, i) => {
     const s = el("span", "sprosse" + (i < stufe ? " war" : i === stufe ? " ist" : ""));
-    s.title = r.name;
-    s.appendChild(zeichen(RANGZEICHEN[i]));
+    s.title = r.name; s.style.left = px(i) + "px";
+    s.style.animationDelay = (0.55 + i * 0.13) + "s";
+    s.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true">' + RANGBILD[i] + "</svg>";
     box.appendChild(s);
   });
   return box;
 }
-/* Kopf der Urkunde: Siegel mit Stempel, Rang mit Zeichen, Leiter der Ränge. */
-function urkunde(titel, siegel, ueberschrift, text, rangStufe, fehlt) {
+/* Wachssiegel der Urkunde: unregelmäßig geflossener Lack mit eingeprägtem Ring und Umschrift, dahinter zwei Seidenbänder
+   mit Schwalbenschwanz. Die Zahl liegt als Text darüber und zählt hoch. */
+const WACHSRAND = (() => {
+  const n = 46, p = [];
+  for (let k = 0; k < n; k++) {
+    const w = k / n * Math.PI * 2, r = 64 + 2.1 * Math.sin(k * 1.73) + 1.5 * Math.sin(k * 0.61 + 2) + (Math.abs(w - 2.1) < 0.18 ? 4.5 : 0) + (Math.abs(w - 0.9) < 0.14 ? 3 : 0);
+    p.push([70 + Math.cos(w) * r, 70 + Math.sin(w) * r]);
+  }
+  const m = (a, b) => ((a[0] + b[0]) / 2).toFixed(1) + " " + ((a[1] + b[1]) / 2).toFixed(1);
+  let d = "M" + m(p[n - 1], p[0]);
+  for (let k = 0; k < n; k++) d += "Q" + p[k][0].toFixed(1) + " " + p[k][1].toFixed(1) + " " + m(p[k], p[(k + 1) % n]);
+  return d + "Z";
+})();
+function wachsSiegel() {
+  const band = (x) => '<g transform="translate(' + x + ' 0)"><path d="M-12 96h24l9 92-12.5-11-12.5 13z" fill="url(#kr-wband)" stroke="#4a0d06" stroke-width="1.1" stroke-linejoin="round"/>' +
+    '<path d="M-8.5 98l7.6 80M8.5 98l7.4 76" stroke="#e8c24a" stroke-width="1" stroke-dasharray="3 2" opacity=".75"/><path d="M-1 96l3 82" stroke="rgba(0,0,0,.18)" stroke-width="5"/></g>';
+  return '<svg class="wachs" viewBox="0 0 140 200" aria-hidden="true"><defs>' +
+    '<radialGradient id="kr-wlack" cx="36%" cy="30%" r="78%"><stop offset="0" stop-color="#e2654b"/><stop offset=".42" stop-color="#b3301f"/><stop offset="1" stop-color="#6a1208"/></radialGradient>' +
+    '<radialGradient id="kr-wmulde" cx="62%" cy="68%" r="72%"><stop offset="0" stop-color="#c33c27"/><stop offset="1" stop-color="#861a0c"/></radialGradient>' +
+    '<linearGradient id="kr-wband" x1="0" x2="1"><stop offset="0" stop-color="#7a160a"/><stop offset=".45" stop-color="#c8402c"/><stop offset=".6" stop-color="#d9583f"/><stop offset="1" stop-color="#861a0c"/></linearGradient>' +
+    '<path id="kr-wring" d="M70 70m-55.5 0a55.5 55.5 0 1 1 111 0a55.5 55.5 0 1 1-111 0"/></defs>' +
+    '<g transform="rotate(16 70 96)">' + band(58) + '</g><g transform="rotate(-16 70 96)">' + band(82) + "</g>" +
+    '<path d="' + WACHSRAND + '" fill="url(#kr-wlack)" stroke="#5a0f06" stroke-width="1"/>' +
+    '<path d="' + WACHSRAND + '" fill="none" stroke="rgba(255,190,160,.35)" stroke-width="1.6" transform="translate(-1 -1.2)"/>' +
+    '<circle cx="70" cy="70" r="49" fill="url(#kr-wmulde)"/><circle cx="70" cy="70" r="49" fill="none" stroke="rgba(40,4,0,.45)" stroke-width="2.4" transform="translate(-1 -1)"/>' +
+    '<circle cx="70" cy="70" r="49" fill="none" stroke="rgba(255,196,170,.4)" stroke-width="1.4" transform="translate(1.1 1.2)"/>' +
+    '<circle cx="70" cy="70" r="61.5" fill="none" stroke="rgba(255,200,180,.28)" stroke-width="1"/>' +
+    '<text class="umschrift" font-size="9.6"><textPath href="#kr-wring" startOffset="0" textLength="346" lengthAdjust="spacing">STÄMMEGUESSR · WELT 259 · STÄMMEGUESSR · WELT 259 ·</textPath></text>' +
+    '<circle cx="70" cy="70" r="43" fill="none" stroke="rgba(255,200,180,.32)" stroke-width="1" stroke-dasharray=".1 4.2" stroke-linecap="round"/>' +
+    '<ellipse cx="46" cy="32" rx="20" ry="9" fill="#fff" opacity=".16" transform="rotate(-32 46 32)"/></svg>';
+}
+/* Bestwert oder Rangaufstieg: Lichtstrahlen hinter dem Siegel und Funken, die beim Aufdrücken nach außen fliegen (einmalig). */
+function siegelFeiern(s) {
+  if (RUHIG) return;
+  s.classList.add("feiert");
+  s.prepend(el("i", "strahlen"));
+  for (let i = 0; i < 12; i++) {
+    const f = el("i", "glanz"), w = i / 12 * Math.PI * 2 + 0.3, r = 92 + (i % 3) * 22;
+    f.style.setProperty("--dx", (Math.cos(w) * r).toFixed(0) + "px"); f.style.setProperty("--dy", (Math.sin(w) * r).toFixed(0) + "px");
+    f.style.animationDelay = (0.62 + (i % 4) * 0.05) + "s";
+    s.appendChild(f);
+  }
+}
+/* Stempel der Kartenkammer neben der Unterschrift: Tinte mit Lücken, schräg aufgesetzt. */
+let STEMPEL_NR = 0;
+function stempel(tag) {
+  const s = el("span", "kr-tintenstempel"), id = "kr-stp" + (++STEMPEL_NR);
+  s.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><path id="' + id + 'r" d="M50 50m-35 0a35 35 0 1 1 70 0a35 35 0 1 1-70 0"/>' +
+    '<filter id="' + id + 'f" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="' + (STEMPEL_NR * 7 % 50) + '"/>' +
+    '<feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -7 4.9"/><feComposite in="SourceGraphic" operator="in"/></filter></defs>' +
+    '<g filter="url(#' + id + 'f)" fill="none" stroke="currentColor"><circle cx="50" cy="50" r="46" stroke-width="3.6"/><circle cx="50" cy="50" r="41.5" stroke-width="1.3"/><circle cx="50" cy="50" r="27.5" stroke-width="1.6"/>' +
+    '<text font-size="9.4" letter-spacing=".8" fill="currentColor" stroke="none"><textPath href="#' + id + 'r" textLength="216" lengthAdjust="spacing">KARTENKAMMER · WELT 259 ·</textPath></text>' +
+    '<path d="M30 41h40M30 61h40" stroke-width="1"/><text x="50" y="38" text-anchor="middle" font-size="6.6" letter-spacing=".9" fill="currentColor" stroke="none">BEGLAUBIGT</text>' +
+    '<text class="datum" x="50" y="55" text-anchor="middle" font-size="11" fill="currentColor" stroke="none">' + datumDe(tag).slice(0, 6) + '</text>' +
+    '<text class="datum" x="50" y="70" text-anchor="middle" font-size="8.4" fill="currentColor" stroke="none">' + tag.slice(0, 4) + "</text></g></svg>";
+  return s;
+}
+/* Kopf der Urkunde: Wachssiegel mit Bändern, Rang mit Zierinitiale, Reiseroute der Ränge. */
+function urkunde(titel, siegel, ueberschrift, text, rangStufe, fehlt, anteil) {
   const p = el("section", "panel kr-urkunde"), b = el("div", "body"), k = el("div", "kr-urkopf"), s = el("div", "kr-siegel"), u = el("div", "kr-urtext");
   const zahl = el("b");
   if (siegel.zahl != null) zaehlen(zahl, 0, siegel.zahl, 1100); else zahl.textContent = siegel.text;
-  s.append(zahl, el("span", null, siegel.unter));
-  const zeile = el("div", "kr-rangzeile");
-  if (rangStufe != null) zeile.appendChild(zeichen(RANGZEICHEN[rangStufe], "gross"));
-  zeile.appendChild(el("h3", null, ueberschrift));
+  s.innerHTML = wachsSiegel();
+  s.append(el("i", "aufprall"), zahl, el("span", null, siegel.unter));
+  const zeile = el("div", "kr-rangzeile"), h = el("h3");
+  const erstes = /^\p{L}/u.test(ueberschrift) ? ueberschrift[0] : "";
+  if (erstes) h.append(el("span", "initiale", erstes), ueberschrift.slice(1)); else h.textContent = ueberschrift;
+  if (rangStufe != null) h.title = ueberschrift;
+  zeile.appendChild(h);
   u.append(zeile, el("p", null, text));
-  if (rangStufe != null) { u.appendChild(rangLeiter(rangStufe)); if (fehlt) u.appendChild(el("p", "kr-fehlt", fehlt)); }
+  if (rangStufe != null) { u.appendChild(rangLeiter(rangStufe, anteil || 0)); if (fehlt) u.appendChild(el("p", "kr-fehlt", fehlt)); }
   k.append(s, u); b.appendChild(k);
   p.append(band(titel), b);
   $("ende").replaceChildren(p);
@@ -2010,7 +2143,10 @@ function rundenZeile(i, ort, ortKlein, dist, distKlein, anteil, med, rechts, gut
   o.append(el("b", null, ort), el("small", null, ortKlein));
   w.append(el("b", null, dist), el("small", null, distKlein));
   med.classList.add("vorn");
-  z.append(el("span", "nr", String(i + 1)), med, o, w, bal, el("b", "pkt", rechts));
+  const pkt = el("b", "pkt", rechts), wert = /^[0-9.]+$/.test(rechts) ? +rechts.replace(/\./g, "") : null;
+  if (wert && !RUHIG) { pkt.textContent = "0"; setTimeout(() => zaehlen(pkt, 0, wert, 800), 420 + i * 120); }   // Punkte zählen mit dem Balken hoch
+  if (med.title === MEDNAME[3]) med.classList.add("glaenzt");                // Goldmedaillen bekommen einen Glanzlauf
+  z.append(el("span", "nr", String(i + 1)), med, o, w, bal, pkt);
   return z;
 }
 function ende() {
@@ -2023,11 +2159,12 @@ function ende() {
   const r = K.rang(summe, max), beste = lesen("k259-staemmeguessr-best") || {}, vorher = beste[G.modus] || 0, neuBest = !S.gezeigt && summe > vorher;
   if (neuBest) { beste[G.modus] = summe; merken("k259-staemmeguessr-best", beste); }
   /* Gefeiert wird nur Verdientes (Review H4): Bestwert erst ab dem zweiten Spiel, Konfetti erst ab der Hälfte der Punkte. */
-  const feiern = neuBest && vorher > 0;
+  const feiern = neuBest && vorher > 0, aufstieg = feiern && K.rang(vorher, max).stufe < r.stufe;
+  const naechst = K.RAENGE[r.stufe + 1], anteil = naechst ? (summe / max - K.RAENGE[r.stufe].ab) / (naechst.ab - K.RAENGE[r.stufe].ab) : 1;
   const b = urkunde("Auswertung · " + MODI[G.modus].name + (S.tag ? " vom " + datumDe(S.tag) : ""),
                     wer ? {text: summe + " / " + n, unter: "richtig"} : {zahl: summe, unter: "Punkte"}, r.name,
                     wer ? "Du hast " + summe + " von " + n + " Spielern erkannt." : K.zahl(summe) + " von " + K.zahl(max) + " Punkten. " + einstText(e) + ".",
-                    r.stufe, r.fehlt ? "Noch " + (wer ? r.fehlt + (r.fehlt === 1 ? " Treffer" : " Treffer") : K.zahl(r.fehlt) + " Punkte") + " bis zum Rang „" + r.naechster + "“." : "Höher geht es nicht.");
+                    r.stufe, r.fehlt ? "Noch " + (wer ? r.fehlt + (r.fehlt === 1 ? " Treffer" : " Treffer") : K.zahl(r.fehlt) + " Punkte") + " bis zum Rang „" + r.naechster + "“." : "Höher geht es nicht.", anteil);
   const liste = el("div", "kr-runden" + (wer ? " zwei ohnebalken" : ""));
   S.erg.forEach((x, i) => {
     const kont = K.kontinent(x.f.x0 + x.f.gr / 2, x.f.y0 + x.f.gr / 2), koord = x.f.x0 + "|" + x.f.y0;
@@ -2044,7 +2181,9 @@ function ende() {
   });
   b.append(liste, miniKarte(S.erg));
   if (feiern || r.stufe >= 3) ton("fanfare", 3, 0.4);
-  if (feiern) { const nb = el("div", "kr-neubest"); nb.append(zeichen("krone"), "Neuer Bestwert in " + MODI[G.modus].name); b.querySelector(".kr-urtext").appendChild(nb); }
+  if (feiern) { const nb = el("div", "kr-neubest" + (aufstieg ? " aufstieg" : "")); nb.append(zeichen(aufstieg ? RANGZEICHEN[r.stufe] : "krone"), aufstieg ? "Neuer Rang erreicht" : "Neuer Bestwert in " + MODI[G.modus].name); b.querySelector(".kr-urtext").appendChild(nb); }
+  if (aufstieg) b.querySelector(".kr-route .ist").classList.add("neu");
+  if (feiern || r.stufe >= 3) siegelFeiern(b.querySelector(".kr-siegel"));
   if (((feiern && summe >= max * 0.5) || r.stufe >= 3) && !RUHIG) konfetti(b.parentNode);
   /* Eine Hauptaktion (Review H1): Rot für weiterspielen, Messing für die Rangliste, „Zum Start“ leise.
      Unterschrift und Platz gehören zur Urkunde, nicht zu den Knöpfen (Review H2, H3). */
@@ -2069,6 +2208,7 @@ function ende() {
       if (ich && S.tag) { const t = S.tag; L.Rangliste.tag(t).then(d => { const tab = K.ranglisteOrdnen(d), z = tab.find(x => x.k === ich.k); if (z && platz.isConnected) platzZeigen(platz, z.platz, tab.length, "Tageswertung"); }).catch(() => {}); }
     }
   }
+  kn.appendChild(stempel(S.tag || K.tagBerlin()));                   // Stempel der Kartenkammer unten rechts auf dem Blatt
   b.appendChild(kn);
   zeige("ende");
 }
@@ -2361,14 +2501,35 @@ function vergleichBild(andere) {
   if (reihen.length === 2) box.appendChild(hinweis(reihen[0][0].p > andere.p ? "Du liegst vorn, " + K.zahl(reihen[0][0].p - andere.p) + " Punkte." : reihen[0][0].p < andere.p ? andere.n + " liegt vorn, " + K.zahl(andere.p - reihen[0][0].p) + " Punkte." : "Gleichstand."));
   return box;
 }
+/* Leere Liste: ein Siegerpodest, auf dem die Krone auf ihrem Kissen wartet; an vergangenen Tagen liegt es still unter dem Mond. */
+function leerBild(ruhe) {
+  const stufe = (x, y, w, farbe, zahl) => '<path d="M' + x + " " + y + "h" + w + "v" + (110 - y) + "h-" + w + 'z" fill="#d8c69c" stroke="#5c3a0e" stroke-width="1.4"/>' +
+    '<path d="M' + (x - 3) + " " + y + "h" + (w + 6) + "l-3 -6h-" + w + 'z" fill="#efe2bd" stroke="#5c3a0e" stroke-width="1.2" stroke-linejoin="round"/>' +
+    '<rect x="' + (x + w / 2 - 9) + '" y="' + (y + 8) + '" width="18" height="15" rx="2" fill="' + farbe + '" stroke="#5c3a0e"/>' +
+    '<text x="' + (x + w / 2) + '" y="' + (y + 19.5) + '" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="11" fill="#3a2508">' + zahl + "</text>";
+  let s = '<svg viewBox="0 0 200 122" aria-hidden="true"><ellipse cx="100" cy="112" rx="86" ry="6" fill="rgba(60,30,0,.2)"/>' +
+    stufe(32, 80, 38, "#cfd3d9", "2") + stufe(130, 90, 38, "#d39462", "3") + stufe(70, 62, 60, "#f0c64e", "1");
+  if (ruhe) s += '<path d="M156 14a14 14 0 1 0 12 22 11 11 0 1 1-12-22z" fill="#f3d768" stroke="#8a6414"/><g fill="#e0b021"><circle cx="128" cy="18" r="1.6"/><circle cx="176" cy="48" r="1.3"/><circle cx="140" cy="38" r="1.1"/></g>' +
+    '<g stroke="#8a7a5a" stroke-width=".7" fill="none" opacity=".8"><path d="M70 56l16 16M70 56v18M70 56h18"/><path d="M70 63c3 0 6 2 7 4M70 69c5 0 9 0 11 3M76 56c0 3 2 6 4 7M82 56c0 5 0 9 3 11"/></g>' +
+    '<path d="M93 61q7-5 14 0" fill="none" stroke="#7d9a3e" stroke-width="2" stroke-linecap="round"/>';
+  else s += '<g class="kissen"><path d="M80 56c0-5 40-5 40 0 0 5-40 5-40 0z" fill="#a8291a" stroke="#4a0d06" stroke-width="1.2"/><path d="M82 56c10 2.5 26 2.5 36 0" stroke="#e0b021" stroke-width=".9" fill="none" stroke-dasharray="2 1.6"/>' +
+    '<circle cx="80" cy="57" r="2.2" fill="#e0b021" stroke="#6b4a08" stroke-width=".7"/><circle cx="120" cy="57" r="2.2" fill="#e0b021" stroke="#6b4a08" stroke-width=".7"/>' +
+    '<path d="M86 51L83 30l9 7 8-13 8 13 9-7-3 21z" fill="#f0c02a" stroke="#6b4a08" stroke-width="1.5" stroke-linejoin="round"/><path d="M86 51h28v3.5H86z" fill="#d1a21a" stroke="#6b4a08" stroke-width="1.2"/>' +
+    '<circle cx="100" cy="43" r="2.6" fill="#c8402c" stroke="#6b4a08" stroke-width=".8"/><circle cx="91" cy="45" r="1.7" fill="#1f3f99"/><circle cx="109" cy="45" r="1.7" fill="#1f3f99"/>' +
+    '<circle cx="100" cy="23" r="2.2" fill="#f0c02a" stroke="#6b4a08" stroke-width=".8"/><path d="M88.5 36l1.4 11" stroke="#fff6c9" stroke-width="1.2" opacity=".7" stroke-linecap="round"/></g>' +
+    '<g class="funkeln" fill="#fff3b0" stroke="#d6a91f" stroke-width=".5"><path d="M70 30l1.5 4.5 4.5 1.5-4.5 1.5-1.5 4.5-1.5-4.5-4.5-1.5 4.5-1.5z"/><path d="M130 22l1.2 3.6 3.6 1.2-3.6 1.2-1.2 3.6-1.2-3.6-3.6-1.2 3.6-1.2z"/><path d="M124 46l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></g>' +
+    '<g fill="#6f8f2e" stroke="#3f5418" stroke-width=".7"><ellipse cx="62" cy="76" rx="6" ry="2.4" transform="rotate(-40 62 76)"/><ellipse cx="57" cy="70" rx="6" ry="2.4" transform="rotate(-70 57 70)"/><ellipse cx="138" cy="86" rx="6" ry="2.4" transform="rotate(40 138 86)"/><ellipse cx="143" cy="80" rx="6" ry="2.4" transform="rotate(70 143 80)"/></g>';
+  return s + "</svg>";
+}
 function halleListe(blaettern) {
   const box = $("halle-liste"), d = HALLE.daten, ich = ichRang();
   if (!d.length) {
     const leer = el("div", "sg-halle-leer"), bild = el("span");
-    bild.innerHTML = '<svg viewBox="0 0 150 90" aria-hidden="true"><ellipse cx="75" cy="84" rx="62" ry="5" fill="rgba(0,0,0,.18)"/><path d="M50 50h50v34H50z" fill="#e8c24a" stroke="#6b4a08" stroke-width="1.5"/><path d="M14 64h36v20H14zM100 70h36v14h-36z" fill="#cfd3d9" stroke="#5a5f66" stroke-width="1.5"/><path d="M100 70h36v14h-36z" fill="#c9874a" stroke="#6b3a12"/><path d="M75 50V14" stroke="#3a2508" stroke-width="2.4" stroke-linecap="round"/><path d="M76 15h26l-6 7 6 7H76z" fill="#c8402c" stroke="#4a0d06" stroke-width="1.4" stroke-linejoin="round"/><text x="75" y="74" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="16" fill="#6b4a08">?</text></svg>';
-    const heute = HALLE.art === "tag" && HALLE.datum === K.tagBerlin();
+    const heute = HALLE.art === "tag" && HALLE.datum === K.tagBerlin(), ruhe = HALLE.art === "tag" && !heute;
+    bild.className = "leerbild" + (ruhe ? " ruhe" : "");
+    bild.innerHTML = leerBild(ruhe);
     leer.append(bild, el("b", null, heute ? "Heute hat noch niemand gespielt." : HALLE.art === "tag" ? "An diesem Tag hat niemand gespielt." : "Diese Liste ist noch leer."),
-                el("p", "aufruf", heute ? "Spiel die Tagesrunde und steh ganz oben!" : HALLE.art === "tag" ? "Blättere zu einem anderen Tag." : "Der erste Lauf mit diesen Settings steht sofort auf Platz 1."));
+                el("p", "aufruf", heute ? "Wer heute als Erster spielt, steht ganz oben." : HALLE.art === "tag" ? "Blättere zu einem anderen Tag." : "Der erste Lauf mit diesen Settings steht sofort auf Platz 1."));
     const kn = $("halle-knoepfe").querySelector("button.kr-haupt");
     if (kn && (heute || HALLE.art !== "tag")) leer.appendChild(knopfMit("flagge", kn.textContent, "kr-haupt", () => kn.click()));
     box.replaceChildren(leer); $("halle-blaettern").hidden = true;
@@ -2387,14 +2548,17 @@ function halleListe(blaettern) {
   }
   const meinIdx = ich ? d.findIndex(x => x.k === ich.k) : -1;
   $("halle-blaettern").hidden = false;                              // erst mit Blätterleiste messen, sonst passt eine Zeile zu viel
-  const hoehe = box.clientHeight || 400, platz = Math.max(4, Math.floor((hoehe + 6) / 44)), proSeite = meinIdx >= platz ? platz - 1 : platz, seiten = Math.ceil(d.length / proSeite);
+  /* Auf breiten Tafeln steht die Liste in zwei Spalten wie auf einer Ehrentafel (volle Breite, Dennis 1a) */
+  const hoehe = box.clientHeight || 400, platz = Math.max(4, Math.floor((hoehe + 6) / 44)), spalten = box.clientWidth >= 980 && d.length > platz ? 2 : 1;
+  const zeilen = meinIdx >= platz * spalten ? platz - 1 : platz, proSeite = zeilen * spalten, seiten = Math.ceil(d.length / proSeite);
   HALLE.seite = Math.max(0, Math.min(seiten - 1, HALLE.seite));
   const teil = d.slice(HALLE.seite * proSeite, (HALLE.seite + 1) * proSeite);
-  const neu = el("div", "sg-seitenblatt" + (blaettern && !RUHIG ? " blatt" : ""));
+  const neu = el("div", "sg-seitenblatt" + (blaettern && !RUHIG ? " blatt" : "") + (spalten > 1 ? " zwei" : ""));
+  if (spalten > 1) neu.style.gridTemplateRows = "repeat(" + zeilen + ", 38px)";
   teil.forEach((e, i) => {
     const z = el("button", "sg-rz" + (e.platz <= 3 ? " r" + e.platz : "") + (ich && e.k === ich.k ? " ich" : "") + (HALLE.vergleich && HALLE.vergleich.k === e.k ? " gewaehlt" : ""));
     z.type = "button"; z.disabled = HALLE.art !== "tag";
-    z.style.animationDelay = (blaettern ? 0 : 0.05 + i * 0.035) + "s";
+    z.style.animationDelay = (blaettern ? 0 : 0.05 + (i % zeilen) * 0.035 + Math.floor(i / zeilen) * 0.12) + "s";
     const pl = el("span", "platz p" + Math.min(e.platz, 4), String(e.platz));
     const mitte = el("span", "runden");
     if (HALLE.art === "tag" && e.r) (e.r || []).slice(0, 5).forEach((p, j) => { const m = el("i", "m" + K.medaille(p, K.MAX_PUNKTE)); m.title = "Runde " + (j + 1) + ": " + K.zahl(p); mitte.appendChild(m); });
@@ -2424,7 +2588,7 @@ function halleKnoepfe() {
     if (HALLE.datum === K.tagBerlin() && alt.tag !== HALLE.datum) kn.appendChild(knopfMit("sonne", "Tagesrunde spielen", "sg-spielen klein", () => { S.modus = "tag"; spielBeginnen(); }));   // derselbe Goldsiegel-Knopf wie auf dem Start
   } else if (!HALLE.liste.startsWith("wer")) kn.appendChild(knopfMit("flagge", MODI[HALLE.liste].name + " spielen", "kr-haupt", () => { S.modus = HALLE.liste; S.gebiet = "welt"; S.karte = HALLE.karte; S.zeit = HALLE.zeit; spielBeginnen(); }));
   else kn.appendChild(knopfMit("flagge", "Wer wohnt hier? spielen", "kr-haupt", () => { S.modus = "wer"; S.werStufe = HALLE.liste.slice(4); S.zeit = HALLE.zeit; spielBeginnen(); }));
-  kn.appendChild(knopfMit("haus", "Zum Start", "kr-gross", zumStart));
+  kn.appendChild(knopfMit("haus", "Zum Start", "kr-leise", zumStart));      // wie auf der Urkunde: „Zum Start“ leise (Review H1)
 }
 
 /* Spielerfenster hinter dem Wappen oben rechts: Name festlegen oder ändern (Dennis 2a), Übertragungscode (Dennis 3a). */
