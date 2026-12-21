@@ -1,0 +1,70 @@
+/* =====================================================================================================================
+   Stämmeguessr: Klang-Fenster und Lautsprecher (Paket „musik“, 21.12.2026, Dennis 20:09: 1a 2a 3a)
+   Ein kleines Fenster hängt unter dem Lautsprecher, ein Zipfel zeigt auf ihn. Darin zwei Regler (Geräusche, Musik) als
+   Holzrille mit Messingeinlage und Messingknopf, das Musikstück als gezeichnete Stimmungskacheln mit Variantenwahl,
+   „Alles stumm“ und Fertig. Pergament, Goldrahmen und Titelband kommen aus der Dialogfamilie in system.css.
+   ===================================================================================================================== */
+
+/* Lautsprecher: spielt Musik, leuchtet das Zeichen etwas wärmer */
+.sg-ton.musik{color:#ffe08a}
+.sg-ton.musik svg{filter:drop-shadow(0 0 3px rgba(255,214,120,.45))}
+
+/* ---------- Fenster: nicht modal, unter dem Lautsprecher aufgehängt ---------- */
+.sg-dialog.sg-klang{position:fixed; inset:auto; top:var(--oben, 70px); right:var(--rechts, 16px); margin:0; z-index:420;
+  width:min(456px, calc(100vw - 16px)); max-width:none; max-height:calc(100vh - 16px); padding:18px 24px 16px; overflow:visible; color:#3a2508;
+  transform-origin:calc(100% - 30px) 0}
+.sg-dialog.sg-klang:not([open]){transform:translateY(-6px) scale(.985)}
+@starting-style{ .sg-dialog.sg-klang[open]{opacity:0; transform:translateY(-12px) scale(.97)} }
+@media (min-width:900px) and (min-height:540px){ .sg-dialog.sg-klang{padding-top:38px} }
+@media not ((min-width:900px) and (min-height:540px)){ .sg-dialog.sg-klang{overflow:auto} .sg-dialog.sg-klang>h2{margin:0 0 10px; font-size:20px} }
+/* Zipfel: kleines Pergamentdreieck mit Goldkante, zeigt auf den Lautsprecher */
+.sg-klang .sg-zipfel{position:absolute; top:-9px; left:calc(var(--zipfel, 90%) - 9px); width:17px; height:17px; transform:rotate(45deg); pointer-events:none;
+  background:linear-gradient(135deg,#f8ecca 50%,transparent 50%); border-left:1px solid #6b4a12; border-top:1px solid #6b4a12; border-top-left-radius:3px}
+
+/* ---------- Regler ---------- */
+.sg-klangregler{display:grid; gap:9px; margin:2px 0 14px}
+.sg-reglerzeile{display:grid; grid-template-columns:26px 98px minmax(0,1fr) 50px; align-items:center; gap:10px; cursor:pointer}
+.sg-reglerbild{display:grid; place-items:center; width:26px; height:26px; color:#6b4410}
+.sg-reglerbild svg{width:22px; height:22px}
+.sg-reglername{font:700 13px/1 var(--titel); letter-spacing:.07em; white-space:nowrap; color:#3a2508}
+.sg-reglerwert{font:700 14px/1 var(--serif); font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; color:#3a2508}
+/* Holzrille, Messingeinlage bis zum Knopf, Messingknopf */
+.sg-regler{--wert:50%; -webkit-appearance:none; appearance:none; display:block; width:100%; height:28px; margin:0; padding:0; background:transparent; cursor:pointer}
+.sg-regler::-webkit-slider-runnable-track{height:10px; border-radius:6px; border:1px solid #3a2208;
+  background:linear-gradient(rgba(255,250,220,.55),rgba(255,250,220,0) 60%) 0 0/var(--wert) 100% no-repeat, linear-gradient(90deg,#c99528,#f0c64e) 0 0/var(--wert) 100% no-repeat, linear-gradient(#2e1a06,#5a3a16);
+  box-shadow:inset 0 2px 3px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.65)}
+.sg-regler::-webkit-slider-thumb{-webkit-appearance:none; appearance:none; width:22px; height:22px; margin-top:-7px; border-radius:50%; border:1px solid #5a3d0c;
+  background:radial-gradient(circle at 36% 30%,#fff6cf 0,#f2d27a 32%,#d8a93c 64%,#a97c22 100%);
+  box-shadow:inset 0 0 0 2px rgba(255,244,200,.45), inset 0 -2px 3px rgba(110,70,0,.35), 0 2px 3px rgba(0,0,0,.45)}
+.sg-regler::-moz-range-track{height:10px; border-radius:6px; border:1px solid #3a2208; background:linear-gradient(#2e1a06,#5a3a16); box-shadow:inset 0 2px 3px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.65)}
+.sg-regler::-moz-range-progress{height:10px; border-radius:6px 0 0 6px; background:linear-gradient(rgba(255,250,220,.55),rgba(255,250,220,0) 60%), linear-gradient(90deg,#c99528,#f0c64e)}
+.sg-regler::-moz-range-thumb{width:20px; height:20px; border-radius:50%; border:1px solid #5a3d0c;
+  background:radial-gradient(circle at 36% 30%,#fff6cf 0,#f2d27a 32%,#d8a93c 64%,#a97c22 100%); box-shadow:inset 0 0 0 2px rgba(255,244,200,.45), 0 2px 3px rgba(0,0,0,.45)}
+.sg-regler:hover::-webkit-slider-thumb{filter:brightness(1.07)}
+.sg-regler:hover::-moz-range-thumb{filter:brightness(1.07)}
+.sg-regler:focus-visible{outline:2px solid var(--fokus-tinte); outline-offset:2px; border-radius:8px}
+
+/* ---------- Musikstück: Stimmungen und Varianten ---------- */
+.sg-klangwahl .sg-orn{margin-bottom:10px}
+.sg-stimmungen{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:0 0 12px}
+.sg-klang .sg-stimmung{padding:8px 4px 7px}
+.sg-klang .sg-stimmung svg{width:44px; height:44px}
+.sg-variantenzeile{display:flex; align-items:center; gap:14px; min-height:44px}
+.sg-varianten{flex:none; display:flex; gap:7px}
+.sg-klang .sg-variante{width:44px; padding:8px 0 7px}
+.sg-klang .sg-variante span{font:700 15px/1 var(--titel); letter-spacing:.04em}
+.sg-klang .sg-variante[aria-pressed="true"]::after{display:none}
+.sg-stueckinfo{display:grid; gap:4px; min-width:0}
+.sg-stueckinfo b{font:700 14px/1.15 var(--titel); letter-spacing:.03em; white-space:nowrap; color:#3a2508}
+.sg-stueckinfo i{font:italic 13px/1.2 var(--serif); white-space:nowrap; color:#5c4415}
+
+/* ---------- Fuß: alles stumm, Fertig ---------- */
+.sg-klangfuss{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px; padding-top:12px; border-top:1px solid rgba(138,106,46,.4)}
+.sg-klangfuss button.tw.kr-haupt{padding:9px 22px}
+/* Stumm: Regler und Auswahl treten zurück, bleiben aber bedienbar und behalten ihre Stände */
+.sg-klang.stumm .sg-klangregler,.sg-klang.stumm .sg-klangwahl{filter:saturate(.35) opacity(.78)}
+
+@media (prefers-reduced-motion:reduce){
+  .sg-dialog.sg-klang{transition:none}
+  @starting-style{ .sg-dialog.sg-klang[open]{opacity:1; transform:none} }
+}

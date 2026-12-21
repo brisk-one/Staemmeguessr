@@ -243,25 +243,106 @@ function blende(text) {
   void b.offsetWidth; b.classList.add("an");
 }
 
-/* ---------- Ton (Review X1, Dennis 4a): leise Geräusche, im Browser erzeugt, beim ersten Besuch an, ein Schalter stellt sie ab.
-   Keine Klangdateien: Fahne, Federkiel, Münzen, Fanfare und Lunte entstehen aus Schwingungen und Rauschen. ---------- */
-const TON = {an: lesen("k259-staemmeguessr-ton") !== false, ctx: null, master: null};
-function tonCtx() {
-  if (!TON.an) return null;
+/* ---------- Klang (Review X1, Dennis 4a; Musik und Klang-Fenster Dennis 21.12.2026 20:09, 1a 2a 3a) ----------
+   Geräusche und Musik entstehen im Browser, ohne Klangdateien: Fahne, Federkiel, Münzen, Fanfare und Lunte aus Schwingungen
+   und Rauschen, die Musik aus js/musik.js. Zwei getrennte Wege mit eigenem Regler (Geräusche, Musik), ein gemeinsamer
+   Hauptregler für „stumm“ und davor eine weiche Sicherung gegen Übersteuern. Neue Spieler hören die Musik leise (30 %)
+   ab der ersten Nutzeraktion; wer den alten Schalter auf „aus“ hatte, beginnt stumm. */
+const KLANG = (() => {
+  const st = {geraeusche: 70, musik: 30, stumm: lesen("k259-staemmeguessr-ton") === false, stueck: "taverne-1"};
+  const k = lesen("k259-staemmeguessr-klang"), prozent = x => Math.max(0, Math.min(100, Math.round(x)));
+  if (k && typeof k === "object") {
+    if (Number.isFinite(k.geraeusche)) st.geraeusche = prozent(k.geraeusche);
+    if (Number.isFinite(k.musik)) st.musik = prozent(k.musik);
+    if (typeof k.stumm === "boolean") st.stumm = k.stumm;
+    if (typeof k.stueck === "string") st.stueck = k.stueck;
+  }
+  return st;
+})();
+const GERAEUSCH_PEGEL = 0.43;                       // bei 70 % genau der frühere Pegel 0,3
+const TON = {ctx: null, master: null, geraeusche: null, musik: null, ducken: null, kapelle: null, ruhe: null, duckUhr: null};
+function klangMerken() { merken("k259-staemmeguessr-klang", KLANG); }
+function klangStueck() { const M = window.MUSIK; return M ? M.stueck(KLANG.stueck) || M.STUECKE[0] || null : null; }
+function klangZustand() { return KLANG.stumm || (KLANG.geraeusche <= 0 && KLANG.musik <= 0) ? "stumm" : KLANG.musik > 0 && klangStueck() ? "musik" : "geraeusche"; }
+/* Der AudioContext entsteht erst bei der ersten Nutzeraktion: vorher erlaubt der Browser keinen Ton. */
+function klangKontext() {
+  if (TON.ctx) return TON.ctx;
   try {
-    if (!TON.ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      TON.ctx = new AC(); TON.master = TON.ctx.createGain(); TON.master.gain.value = 0.3; TON.master.connect(TON.ctx.destination);
-    }
-    if (TON.ctx.state === "suspended") TON.ctx.resume();
-    return TON.ctx;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    const c = new AC({latencyHint: "playback"}), n = 1024, kurve = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1, a = Math.abs(x); kurve[i] = a < 0.7 ? x : Math.sign(x) * (0.7 + 0.3 * Math.tanh((a - 0.7) / 0.3)); }
+    const sicherung = c.createWaveShaper(); sicherung.curve = kurve; sicherung.connect(c.destination);
+    TON.master = c.createGain(); TON.master.gain.value = 0; TON.master.connect(sicherung);
+    TON.geraeusche = c.createGain(); TON.geraeusche.gain.value = GERAEUSCH_PEGEL * KLANG.geraeusche / 100; TON.geraeusche.connect(TON.master);
+    TON.ducken = c.createGain(); TON.ducken.connect(TON.master);
+    TON.musik = c.createGain(); TON.musik.gain.value = KLANG.musik / 100; TON.musik.connect(TON.ducken);
+    TON.master.gain.setTargetAtTime(KLANG.stumm ? 0 : 1, c.currentTime, 0.05);
+    if (window.MUSIK) TON.kapelle = new window.MUSIK.Kapelle(c, TON.musik);
+    TON.ctx = c;
+    return c;
   } catch (e) { return null; }
+}
+/* Regler wirken sofort, mit kurzer Rampe gegen Knacken */
+function klangPegel() {
+  if (!TON.ctx) return;
+  const t = TON.ctx.currentTime;
+  TON.geraeusche.gain.setTargetAtTime(GERAEUSCH_PEGEL * KLANG.geraeusche / 100, t, 0.03);
+  TON.musik.gain.setTargetAtTime(KLANG.musik / 100, t, 0.05);
+  TON.master.gain.setTargetAtTime(KLANG.stumm ? 0 : 1, t, 0.05);
+}
+/* Musik spielt, wenn sie hörbar ist; sonst ruht die Kapelle und kostet keine Rechenzeit. */
+function musikAbgleichen() {
+  const k = TON.kapelle, S = klangStueck();
+  if (!k || !TON.ctx || TON.ctx.state !== "running") return;
+  const hoerbar = !KLANG.stumm && KLANG.musik > 0 && !document.hidden && !!S;
+  if (hoerbar && (!k.aktuell || k.aktuell.stk.id !== S.id)) k.spiele(S.id, k.aktuell ? 1.5 : 2.5);
+  else if (!hoerbar && k.aktuell) k.halt(0.6);
+}
+function klangWecken() {
+  if (KLANG.stumm && !TON.ctx || document.hidden) return;   // stumm: kein Kontext, bis der Klang wieder an ist
+  const c = klangKontext();
+  if (!c) return;
+  if (c.state === "suspended") c.resume().then(musikAbgleichen, () => {});
+  else musikAbgleichen();
+}
+["pointerdown", "keydown"].forEach(art => document.addEventListener(art, () => { if (!TON.ctx || TON.ctx.state !== "running" || TON.kapelle && !TON.kapelle.aktuell && !KLANG.stumm && KLANG.musik > 0) klangWecken(); }, {capture: true, passive: true}));
+/* Verborgener Tab: leise ausblenden, Kontext anhalten; zurück: weich wieder einblenden */
+document.addEventListener("visibilitychange", () => {
+  const c = TON.ctx;
+  if (!c) return;
+  clearTimeout(TON.ruhe);
+  if (document.hidden) {
+    TON.master.gain.cancelScheduledValues(c.currentTime); TON.master.gain.setTargetAtTime(0, c.currentTime, 0.08);
+    if (TON.kapelle) TON.kapelle.angehalten = true;
+    TON.ruhe = setTimeout(() => { if (document.hidden && c.state === "running") c.suspend(); }, 450);
+  } else {
+    const weiter = () => {
+      const t = c.currentTime;
+      TON.master.gain.cancelScheduledValues(t); TON.master.gain.setValueAtTime(0, t); TON.master.gain.setTargetAtTime(KLANG.stumm ? 0 : 1, t + 0.05, 0.35);
+      if (TON.kapelle) { TON.kapelle.angehalten = false; TON.kapelle.laufen(); }
+      musikAbgleichen();
+    };
+    if (c.state === "suspended") c.resume().then(weiter, () => {}); else weiter();
+  }
+});
+/* In den letzten Sekunden der Lunte tritt die Musik etwas zurück, damit das Ticken trägt. */
+function musikDucken() {
+  if (!TON.ctx) return;
+  TON.ducken.gain.setTargetAtTime(0.45, TON.ctx.currentTime, 0.15);
+  clearTimeout(TON.duckUhr);
+  TON.duckUhr = setTimeout(() => { if (TON.ctx) TON.ducken.gain.setTargetAtTime(1, TON.ctx.currentTime, 0.6); }, 1800);
+}
+function tonCtx() {
+  if (KLANG.stumm || KLANG.geraeusche <= 0) return null;
+  const c = klangKontext();
+  if (c && c.state === "suspended" && !document.hidden) c.resume();
+  return c;
 }
 function huelle(c, t0, an, ab, spitze) {
   const g = c.createGain();
   g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(spitze, t0 + an); g.gain.exponentialRampToValueAtTime(0.0001, t0 + an + ab);
-  g.connect(TON.master);
+  g.connect(TON.geraeusche);
   return g;
 }
 function rauschen(c, dauer) {
@@ -310,18 +391,154 @@ const TOENE = {
     r.connect(f); f.connect(huelle(c, t, 0.005, 0.42, 1)); r.start(t); klang(c, t, "sine", 90, 40, 0.005, 0.35, 0.7);
   }
 };
-function ton(name, arg, verzug) { const c = tonCtx(); if (!c) return; try { TOENE[name](c, c.currentTime + (verzug || 0), arg); } catch (e) { /* ohne Ton weiter */ } }
+function ton(name, arg, verzug) {
+  if (name === "tick") musikDucken();
+  const c = tonCtx(); if (!c) return;
+  try { TOENE[name](c, c.currentTime + (verzug || 0), arg); } catch (e) { /* ohne Ton weiter */ }
+}
+/* Lautsprecher in Kopfleiste und Spielkopf: zeigt den Zustand (stumm, nur Geräusche, Musik läuft) und öffnet das Klang-Fenster. */
+const TONBILD = {
+  stumm: '<path d="M16 9.5l5 5M21 9.5l-5 5"/>',
+  geraeusche: '<path d="M15.5 9a4 4 0 010 6M18 6.5a7.5 7.5 0 010 11"/>',
+  musik: '<path d="M19.2 16V5.2c.4 2.2 3.2 2.8 3.2 5.6"/><ellipse cx="17.2" cy="16.4" rx="2.2" ry="1.7" fill="currentColor" stroke="none" transform="rotate(-20 17.2 16.4)"/>'
+};
+const TONNAME = {stumm: "stumm", geraeusche: "nur Geräusche", musik: "Musik spielt"};
+function tonBild(b) {
+  const z = klangZustand();
+  b.classList.toggle("aus", z === "stumm"); b.classList.toggle("musik", z === "musik");
+  b.title = "Klang: " + TONNAME[z]; b.setAttribute("aria-label", b.title);
+  b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" fill-opacity=".25"/>' + TONBILD[z] + "</svg>";
+}
 function tonSchalter() {
-  const b = el("button", "sg-ton" + (TON.an ? "" : " aus"));
-  b.type = "button"; b.title = TON.an ? "Ton aus" : "Ton an"; b.setAttribute("aria-label", b.title); b.setAttribute("aria-pressed", String(TON.an));
-  b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" fill-opacity=".25"/>' +
-    (TON.an ? '<path d="M15.5 9a4 4 0 010 6M18 6.5a7.5 7.5 0 010 11"/>' : '<path d="M16 9.5l5 5M21 9.5l-5 5"/>') + "</svg>";
-  b.addEventListener("click", () => {
-    TON.an = !TON.an; merken("k259-staemmeguessr-ton", TON.an);
-    document.querySelectorAll(".sg-ton").forEach(x => x.replaceWith(tonSchalter()));
-    if (TON.an) ton("muenzen", 2);
-  });
+  const b = el("button", "sg-ton");
+  b.type = "button"; b.setAttribute("aria-haspopup", "dialog"); b.setAttribute("aria-expanded", String(!!KF.d));
+  tonBild(b);
+  b.addEventListener("click", () => klangFenster(b));
   return b;
+}
+function tonAuffrischen() { document.querySelectorAll(".sg-ton").forEach(tonBild); }
+
+/* ---------- Klang-Fenster: zwei Regler, das Musikstück (Stimmung und Variante), alles stumm ---------- */
+const KF = {d: null, knopf: null, weg: null};
+const SB = "#3a2508";
+const STIMMUNGSBILD = {
+  taverne: '<path d="M10 14h15v15.5a3 3 0 01-3 3h-9a3 3 0 01-3-3z" fill="#c98b3c" stroke="' + SB + '" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 19.5h15M10 27.5h15" stroke="' + SB + '" stroke-width="1.5"/>' +
+           '<path d="M25 17h3.2a3 3 0 013 3v5.5a3 3 0 01-3 3H25" fill="none" stroke="' + SB + '" stroke-width="2"/><path d="M14 14v18.5" stroke="#f6dca0" stroke-width="1.2" opacity=".7"/>' +
+           '<path d="M8.6 14.2c-1.6-2.6.6-5.4 3.2-4.4.9-2.6 4.6-3.1 6-.9 1.6-2 5.1-1.4 5.6 1.1 2.6-.4 4 2.2 2.4 4.2z" fill="#fff8e4" stroke="' + SB + '" stroke-width="1.6" stroke-linejoin="round"/>',
+  burghof: '<path d="M7 34V15h3.4v-3.2h3.2V15h3.2v-3.2H20V15h3.2v-3.2h3.2V15h3.2v-3.2h3.4V34z" fill="#e6d3a2" stroke="' + SB + '" stroke-width="1.8" stroke-linejoin="round"/>' +
+           '<path d="M14.6 34v-6.8a5.4 5.4 0 0110.8 0V34z" fill="' + SB + '"/><path d="M7 20h25.8" stroke="' + SB + '" stroke-width="1.2" opacity=".5"/>' +
+           '<path d="M20 11.8V3.6" stroke="' + SB + '" stroke-width="1.6" stroke-linecap="round"/><path d="M20.4 4l8 2.6-8 2.7z" fill="#a8291a" stroke="' + SB + '" stroke-width="1.2" stroke-linejoin="round"/>',
+  lagerfeuer: '<path d="M7.5 32.5l25-6.5M7.5 26l25 6.5" stroke="' + SB + '" stroke-width="4.6" stroke-linecap="round"/><path d="M7.5 32.5l25-6.5M7.5 26l25 6.5" stroke="#8a5424" stroke-width="2.4" stroke-linecap="round"/>' +
+              '<path d="M20 5.5c4.6 5.2 8 8.6 8 14a8 8 0 01-16 0c0-3.4 2-5.4 3.4-7.8.1 3.2 1.2 4.6 2.4 4.6-.2-4.4-.8-7 2.2-10.8z" fill="#e8902a" stroke="' + SB + '" stroke-width="1.6" stroke-linejoin="round"/>' +
+              '<path d="M20 15.5c2.2 2.8 3.4 4.4 3.4 6.6a3.4 3.4 0 01-6.8 0c0-2.2 1.6-3.4 3.4-6.6z" fill="#f6d56a"/>',
+  kloster: '<path d="M9 34V15.5a11 11 0 0122 0V34" fill="#e6d3a2" stroke="' + SB + '" stroke-width="1.8"/><path d="M20 2.8v5.4M17.4 5h5.2" stroke="' + SB + '" stroke-width="1.7" stroke-linecap="round"/>' +
+           '<path d="M20 12.2c-4.4 0-6.4 3.4-6.4 7.8v4.8l-2.4 3h17.6l-2.4-3V20c0-4.4-2-7.8-6.4-7.8z" fill="#d9a62e" stroke="' + SB + '" stroke-width="1.7" stroke-linejoin="round"/>' +
+           '<path d="M16.4 18.5c.4-2 1.6-3.2 3-3.6" stroke="#fff3c4" stroke-width="1.3" stroke-linecap="round" fill="none"/><circle cx="20" cy="30.2" r="1.9" fill="' + SB + '"/><path d="M7 34h26" stroke="' + SB + '" stroke-width="1.8" stroke-linecap="round"/>'
+};
+const REGLERBILD = {
+  geraeusche: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" fill-opacity=".25"/><path d="M15.5 9a4 4 0 010 6M18 6.5a7.5 7.5 0 010 11"/>',
+  musik: '<path d="M9 18V6.5l10-2.5v11.5"/><ellipse cx="7" cy="18" rx="2.3" ry="1.8" fill="currentColor"/><ellipse cx="17" cy="15.5" rx="2.3" ry="1.8" fill="currentColor"/><path d="M9 9.5l10-2.5"/>'
+};
+function klangVarianten(stimmung) { return window.MUSIK ? window.MUSIK.STUECKE.filter(x => x.stimmung === stimmung) : []; }
+function klangFensterZu() {
+  const d = KF.d;
+  if (!d) return;
+  KF.d = null; document.removeEventListener("pointerdown", KF.weg, true); document.removeEventListener("keydown", KF.weg, true);
+  d.close(); setTimeout(() => d.remove(), 260);
+  document.querySelectorAll(".sg-ton").forEach(b => b.setAttribute("aria-expanded", "false"));
+  if (KF.knopf && KF.knopf.isConnected && d.contains(document.activeElement)) KF.knopf.focus({preventScroll: true});
+  klangMerken();
+}
+function klangFenster(quelle) {
+  if (KF.d) { const war = KF.knopf; klangFensterZu(); if (war === quelle || !quelle.isConnected) return; }
+  klangWecken();
+  const d = el("dialog", "sg-dialog sg-klang");
+  KF.d = d; KF.knopf = quelle;
+  d.setAttribute("aria-label", "Klang");
+  /* Regler: Geräusche und Musik getrennt, 0 bis 100 %, sofort wirksam */
+  const regler = el("div", "sg-klangregler");
+  const zeile = (art, name) => {
+    const z = el("label", "sg-reglerzeile"), bild = el("span", "sg-reglerbild"), r = el("input"), wert = el("output", "sg-reglerwert");
+    bild.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + REGLERBILD[art] + "</svg>";
+    r.type = "range"; r.min = "0"; r.max = "100"; r.step = "1"; r.value = String(KLANG[art]); r.className = "sg-regler"; r.setAttribute("aria-label", name);
+    const zeigen = () => { wert.textContent = KLANG[art] + " %"; r.style.setProperty("--wert", KLANG[art] + "%"); r.setAttribute("aria-valuetext", KLANG[art] + " Prozent"); };
+    r.addEventListener("input", () => {
+      KLANG[art] = +r.value; zeigen(); klangPegel(); tonAuffrischen();
+      if (art === "musik") musikAbgleichen();
+    });
+    r.addEventListener("change", () => { klangMerken(); if (art === "geraeusche") ton("klack"); });
+    zeigen();
+    z.append(bild, el("span", "sg-reglername", name), r, wert);
+    return z;
+  };
+  regler.append(zeile("geraeusche", "Geräusche"), zeile("musik", "Musik"));
+  /* Musikstück: zuerst die Stimmung (Kachel mit Bild), darin die Variante */
+  const wahl = el("section", "sg-klangwahl"), kacheln = el("div", "sg-stimmungen"), unter = el("div", "sg-variantenzeile");
+  const zeichnen = () => {
+    const S = klangStueck();
+    kacheln.querySelectorAll(".sg-kachel").forEach(b => b.setAttribute("aria-pressed", String(!!S && b.dataset.stimmung === S.stimmung)));
+    unter.replaceChildren();
+    if (!S) return;
+    const vs = klangVarianten(S.stimmung);
+    if (vs.length > 1) {
+      const gruppe = el("div", "sg-varianten");
+      gruppe.setAttribute("role", "group"); gruppe.setAttribute("aria-label", "Variante");
+      vs.forEach(v => {
+        const b = el("button", "sg-kachel sg-variante");
+        b.type = "button"; b.setAttribute("aria-pressed", String(v.id === S.id)); b.setAttribute("aria-label", "Variante " + v.variante + ": " + v.name);
+        b.appendChild(el("span", null, v.variante));
+        b.addEventListener("click", () => { KLANG.stueck = v.id; klangMerken(); zeichnen(); musikAbgleichen(); tonAuffrischen(); });
+        gruppe.appendChild(b);
+      });
+      unter.appendChild(gruppe);
+    }
+    const info = el("div", "sg-stueckinfo");
+    info.append(el("b", null, S.name), el("i", null, S.besetzung));
+    unter.appendChild(info);
+  };
+  (window.MUSIK ? window.MUSIK.STIMMUNGEN : []).forEach(st => {
+    const vs = klangVarianten(st.id);
+    if (!vs.length) return;
+    const b = el("button", "sg-kachel sg-stimmung");
+    b.type = "button"; b.dataset.stimmung = st.id; b.setAttribute("aria-pressed", "false");
+    b.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true">' + (STIMMUNGSBILD[st.id] || "") + "</svg>";
+    b.appendChild(el("span", null, st.name));
+    b.addEventListener("click", () => {
+      const jetzt = klangStueck(), stelle = jetzt ? klangVarianten(jetzt.stimmung).indexOf(jetzt) : 0;
+      if (jetzt && jetzt.stimmung === st.id) return;
+      KLANG.stueck = (vs[stelle] || vs[0]).id; klangMerken(); zeichnen(); musikAbgleichen(); tonAuffrischen();
+    });
+    kacheln.appendChild(b);
+  });
+  wahl.append(el("h3", "sg-orn", "Musikstück"), kacheln, unter);
+  zeichnen();
+  /* Fuß: alles stumm (die Reglerstände bleiben), Fertig */
+  const fuss = el("div", "sg-klangfuss"), sch = el("button", "sg-schalter" + (KLANG.stumm ? " an" : ""));
+  sch.type = "button"; sch.setAttribute("aria-pressed", String(KLANG.stumm));
+  sch.append(el("i"), el("span", null, "Alles stumm"));
+  sch.addEventListener("click", () => {
+    KLANG.stumm = !KLANG.stumm; klangMerken();
+    sch.classList.toggle("an", KLANG.stumm); sch.setAttribute("aria-pressed", String(KLANG.stumm)); d.classList.toggle("stumm", KLANG.stumm);
+    if (!KLANG.stumm) klangWecken();
+    klangPegel(); musikAbgleichen(); tonAuffrischen();
+  });
+  fuss.append(sch, knopf("Fertig", "kr-haupt", klangFensterZu));
+  d.classList.toggle("stumm", KLANG.stumm);
+  d.append(el("h2", null, "Klang"), regler, wahl, fuss, el("i", "sg-zipfel"));
+  document.body.appendChild(d);
+  d.show();
+  /* unter dem Lautsprecher aufhängen, ganz im Bild */
+  const r = quelle.getBoundingClientRect(), h = d.offsetHeight, w = d.offsetWidth, breit = innerWidth >= 900 && innerHeight >= 540;
+  const oben = Math.max(8, Math.min(r.bottom + (breit ? 34 : 10), innerHeight - h - 8)), rechts = Math.max(8, Math.min(innerWidth - r.right - 6, innerWidth - w - 8));
+  d.style.setProperty("--oben", oben + "px"); d.style.setProperty("--rechts", rechts + "px");
+  d.style.setProperty("--zipfel", Math.max(24, Math.min(w - 24, w - (innerWidth - rechts - (r.left + r.width / 2)))) + "px");
+  document.querySelectorAll(".sg-ton").forEach(b => b.setAttribute("aria-expanded", "true"));
+  KF.weg = ev => {
+    if (ev.type === "keydown") { if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); klangFensterZu(); } return; }
+    if (!d.contains(ev.target) && !(ev.target.closest && ev.target.closest(".sg-ton"))) klangFensterZu();
+  };
+  document.addEventListener("pointerdown", KF.weg, true); document.addEventListener("keydown", KF.weg, true);
+  d.querySelector(".sg-regler").focus({preventScroll: true});
 }
 
 /* Klicks auf Knöpfe, Spielarten und Zettel klacken leise. Kein Hover-Klang (Dennis 1a). Knöpfe mit eigenem Ton (Lautsprecher) bleiben still. */
