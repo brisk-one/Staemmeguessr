@@ -1749,3 +1749,14 @@ button.zettel:hover .siegel{transform:translateX(2px) scale(1.08)}
 .sg-kartenwahl{grid-template-columns:repeat(2,1fr)}
 .sg-kartenwahl button.tw{display:inline-flex; align-items:center; justify-content:center; gap:7px; white-space:nowrap}
 .sg-kartenwahl button.tw svg{width:22px; height:22px; flex:none}
+/* In der Lobby bleiben (Dennis 21.12.2026 01:21): Band in der Kopfleiste zurück in den Wartesaal; abwesende Plätze blasser */
+.sg-lobbyband{display:inline-flex; align-items:center; gap:9px; margin-left:22px; padding:6px 8px 6px 12px; border:1px solid #e3bb5c; border-radius:20px; cursor:pointer; white-space:nowrap;
+  font:700 13px/1 var(--serif); color:#fbe7b8; background:linear-gradient(#b8382a,#8a1f12); box-shadow:inset 0 1px 0 rgba(255,220,180,.35), 0 2px 0 #3d0a04, 0 0 0 0 rgba(240,198,78,.6);
+  animation:lb-puls 2.4s ease-in-out infinite; transition:transform .2s var(--sanft), filter .2s var(--sanft)}
+.sg-lobbyband[hidden]{display:none}
+.sg-lobbyband .kr-zeichen{width:18px; height:18px; margin:0}
+.sg-lobbyband b{padding:4px 10px; border-radius:12px; font:700 12px/1 var(--titel); letter-spacing:.06em; color:#3a2508; background:linear-gradient(#f7e08a,#dcad34)}
+.sg-lobbyband:hover{filter:brightness(1.08); transform:translateY(-1px)}
+@keyframes lb-puls{0%,100%{box-shadow:inset 0 1px 0 rgba(255,220,180,.35), 0 2px 0 #3d0a04, 0 0 0 0 rgba(240,198,78,.5)} 50%{box-shadow:inset 0 1px 0 rgba(255,220,180,.35), 0 2px 0 #3d0a04, 0 0 0 5px rgba(240,198,78,0)}}
+@media (max-width:1180px){ .sg-lobbyband span{display:none} }
+.platte.weg{opacity:.5; filter:saturate(.5)}

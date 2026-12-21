@@ -120,12 +120,15 @@ const Rangliste = {
 
 /* Kurzer Blick auf einen Lobbyraum, ohne ihn ganz zu laden (shallow liefert nur die obersten Schlüssel): ob es ihn gibt,
    ob er läuft oder vorbei ist und wie viele Spieler drin sind. */
+const VERLASSEN = 20 * 60000;
 async function raumPruefen(id) {
   const k = await jsonHolen("lobbys/" + encodeURIComponent(id), "?shallow=true");
   if (!k || !k.v || !k.spieler) return {weg: true};                 // shallow liefert für jeden Schlüssel nur true, nie den Wert
   if (k.ende || k.runde) return {vorbei: !!k.ende, laeuft: !k.ende};
-  const sp = k.spieler ? await jsonHolen("lobbys/" + encodeURIComponent(id) + "/spieler", "?shallow=true") : {};
-  return {offen: true, spieler: Object.keys(sp || {}).length};
+  const sp = await jsonHolen("lobbys/" + encodeURIComponent(id) + "/spieler", "") || {};   // höchstens 20 kleine Einträge
+  const zuletzt = Math.max(0, ...Object.values(sp).map(x => (x && x.seen) || 0));
+  if (Date.now() - zuletzt > VERLASSEN) return {weg: true};          // seit 20 Minuten meldet sich niemand: die Lobby gilt als aufgegeben
+  return {offen: true, spieler: Object.keys(sp).length};
 }
 /* Aushang der öffentlichen Lobbys (Dennis 20.12.2026 19:06, 1a; ab Werk öffentlich, 19:07): je Raum ein kleiner Eintrag
    offen/<raum>: {n: Gastgeber, s: Spielerzahl, z, g, a, k: Settings, t: Serverzeit}. Die Leitung des Raums pflegt ihn und
@@ -139,7 +142,7 @@ const Aushang = {
     return Object.keys(d).map(id => Object.assign({id}, d[id])).filter(e => e && typeof e.t === "number" && jetzt - e.t < 120000 && e.s < 20).sort((x, y) => y.t - x.t);
   }
 };
-const api = {setzeDb, verfuegbar, neueId, neueKennung, neuesGeheim, setzen, flicken, Raum, Rangliste, raumPruefen, Aushang};
+const api = {setzeDb, verfuegbar, neueId, neueKennung, neuesGeheim, setzen, flicken, Raum, Rangliste, raumPruefen, Aushang, VERLASSEN};
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 else root.StaemmeguessrLive = api;
 })(typeof window !== "undefined" ? window : globalThis);

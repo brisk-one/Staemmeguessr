@@ -61,6 +61,7 @@ function zeige(id) {
   if (W && id !== "lade") spielerWappen();                          // Name und Rang sind überall aktuell
   window.scrollTo(0, 0);
   setTimeout(namenBald, 50);
+  if (typeof lobbyBand === "function") lobbyBand();
   if (id === "start") heldStarten(); else { heldStoppen(); regelnZu(); }
 }
 function knopf(text, cls, fn) { const b = el("button", "tw " + (cls || ""), text); b.type = "button"; b.addEventListener("click", fn); return b; }
@@ -804,11 +805,20 @@ function einladungZeigen(l) {
     };
     if (!L.verfuegbar()) { weg("Die Lobby ist gerade nicht erreichbar."); return; }
     L.raumPruefen(l.live).then(z => {
+      if (l.zurueck) {                                               // eigene Lobby aus einem früheren Besuch: nur zeigen, solange sie wartet
+        if (z.offen) box.replaceChildren(hinweis("Du sitzt noch in einer Lobby."), knopfMit("leute", "Zurück zur Lobby", "kr-haupt", () => lobbyGast(l.live)));
+        else { merken(AKTIV, null); $("einladung").hidden = true; }
+        return;
+      }
       if (z.weg) weg("Diese Lobby gibt es nicht mehr.");
       else if (z.vorbei) weg("Diese Lobby ist schon vorbei.");
       else if (z.laeuft) weg("In dieser Lobby läuft das Spiel schon, ein Beitritt ist nicht mehr möglich.");
       else if (z.spieler >= K.LOBBY_MAX) weg("Diese Lobby ist voll.");
-      else box.replaceChildren(hinweis("Du wurdest in eine Lobby eingeladen."), knopfMit("leute", "Einladung ansehen", "kr-haupt", () => lobbyGast(l.live)));
+      else {                                                         // der Link holt direkt an die Tafel, ohne Zwischenschritt (Dennis 21.12.2026 01:30)
+        const rein = () => { $("einladung").hidden = true; lobbyGast(l.live, true); };
+        box.replaceChildren(hinweis("Du wurdest in eine Lobby eingeladen."), knopfMit("leute", "Lobby beitreten", "kr-haupt", () => ichRang() ? rein() : nameErfragen(rein)));
+        if (ichRang()) rein(); else nameErfragen(rein);              // ohne Namen erst der Name, dann sofort hinein
+      }
     }).catch(() => weg("Die Lobby ist gerade nicht erreichbar."));
     return;
   }
@@ -863,6 +873,7 @@ function probeEnde() {
   if (G && G.probe) zumStart();
 }
 function spielBeginnen(startwert, nurRunden) {
+  if (imWartesaal()) { lobbyWechsel("Wenn du jetzt allein spielst, gibst du deinen Platz dort auf.").then(ja => { if (ja) spielBeginnen(startwert, nurRunden); }); return; }
   const e = effektiv(), m = MODI[S.modus];
   S.tag = S.modus === "tag" ? K.tagBerlin() : null;
   if (S.tag) startwert = null;                                    // die Tagesrunde kommt immer aus dem Datum
@@ -1188,18 +1199,16 @@ function aufdecken() {
 /* Im Spiel führt kein Klick ohne Rückfrage hinaus (Review E5). */
 function imSpiel() { return !!G && ["runde", "aufloesung", "warten"].includes(S.phase); }
 async function aufgeben() {
-  const spiel = imSpiel(), saal = !spiel && !!LV.raum && S.phase !== "ende";
-  if (!spiel && !saal) { zumStart(); return; }
-  const lobby = saal || (G && G.live);
+  const spiel = imSpiel();
+  if (!spiel) { zumStart(); return; }                               // aus dem Wartesaal geht es ohne Rückfrage zur Startseite, der Platz bleibt
+  const lobby = G && G.live;
   const ok = await frage(lobby ? "Lobby verlassen?" : "Spiel aufgeben?",
-    lobby ? (saal ? "Du verlässt den Wartesaal. Über den Einladungslink kommst du wieder hinein, solange das Spiel nicht begonnen hat."
-                  : "Das Spiel läuft ohne dich weiter, zurück kannst du nicht.")
-          : "Dieses Spiel wird nicht gewertet, deine bisherigen Punkte verfallen.",
+    lobby ? "Das Spiel läuft ohne dich weiter, zurück kannst du nicht." : "Dieses Spiel wird nicht gewertet, deine bisherigen Punkte verfallen.",
     lobby ? "Lobby verlassen" : "Aufgeben", "Weiterspielen");
   if (ok) zumStart();
 }
 function zumStart() {
-  zeitStoppen(); liveSchliessen(); blaseWeg(); PROBE.an = false;
+  zeitStoppen(); if (!imWartesaal()) liveSchliessen(); blaseWeg(); PROBE.an = false;   // aus dem Wartesaal heraus bleibt man in der Lobby
   S.phase = "start"; G = null;
   zeige("start"); startAktualisieren();
 }
@@ -2040,7 +2049,7 @@ async function ergebnisMelden(pl, summe, sig, platzBox) {
 function halleZeigen(art, liste, datum) {
   if (!L.verfuegbar()) return;
   merken("k259-staemmeguessr-neu", null); $("halle-auf").classList.remove("neu");
-  zeitStoppen(); liveSchliessen(); G = null; S.phase = "halle";
+  zeitStoppen(); if (!imWartesaal()) liveSchliessen(); G = null; S.phase = "halle";
   if (art) HALLE.art = art;
   const teil = K.ranglisteTeilen(liste);                             // Liste je Zeitlimit (Dennis 1c)
   if (teil) { HALLE.liste = teil.basis; HALLE.zeit = teil.zeit; HALLE.karte = teil.karte; }
@@ -2327,12 +2336,41 @@ function meinSitz(id, d) {
 }
 function lobbyIds(d) { return Object.keys((d && d.spieler) || {}).sort(); }
 function lobbyFarbe(d, k) { const i = lobbyIds(d).indexOf(k); return LOBBYFARBEN[(i < 0 ? 0 : i) % LOBBYFARBEN.length]; }
-function lobbyLebt(k) { return k === LV.ich || Date.now() - (LV.zuletzt[k] || 0) < 50000; }
+function lobbyLebt(k, frist) { return k === LV.ich || Date.now() - (LV.zuletzt[k] || 0) < (frist || 50000); }
+/* In der Lobby bleiben, auch auf der Startseite, in der Rangliste oder mit dem Tab im Hintergrund (Dennis 21.12.2026 01:21):
+   Der Platz bleibt, bis man „Lobby verlassen“ drückt. Wer länger als drei Minuten nichts von sich hören lässt, gilt beim Start als weg. */
+const AKTIV = "k259-staemmeguessr-lobby", WARTEFRIST = 180000;
+function imWartesaal() { return !!LV.raum && !LV.n && S.phase !== "ende"; }
+function lobbyVerlassen() { merken(AKTIV, null); liveSchliessen(); zumStart(); }
+function zurLobby() { if (LV.raum && LV.raum.daten) { S.phase = "lobby"; lobbyZeichnen(LV.raum.daten); zeige("lobby"); } }
+/* Wer in einer Lobby sitzt und etwas anderes beginnt, wird gefragt, ob er den Platz aufgibt. */
+async function lobbyWechsel(text) {
+  const ja = await frage("Lobby verlassen?", "Du sitzt noch in einer Lobby. " + text, "Lobby verlassen", "In der Lobby bleiben", "leute");
+  if (ja) { merken(AKTIV, null); liveSchliessen(); }
+  return ja;
+}
+function lobbyBand() {
+  let b = $("lobbyband");
+  if (!b) {
+    b = el("button", "sg-lobbyband"); b.type = "button"; b.id = "lobbyband";
+    b.addEventListener("click", zurLobby);
+    document.querySelector(".sg-leiste .sg-marke").after(b);
+  }
+  const an = imWartesaal() && document.body.dataset.ansicht !== "lobby";
+  b.hidden = !an;
+  if (!an) return;
+  const n = lobbyIds(LV.raum.daten).length;
+  b.replaceChildren(zeichen("leute"), el("span", null, "Du sitzt in der Lobby · " + n + " von " + K.LOBBY_MAX), el("b", null, "Zurück"));
+  b.title = "Zurück in den Wartesaal. Startet das Spiel, holt es dich automatisch in die Runde.";
+}
+document.addEventListener("visibilitychange", () => {                // zurück im Tab: sofort melden, dass man da ist
+  if (document.visibilityState === "visible" && LV.raum && LV.ich) LV.raum.ergaenzen("spieler/" + LV.ich, {seen: Date.now()}).catch(() => {});
+});
 /* Wer das Spiel leitet: der Gastgeber, solange er sich meldet, sonst der erste Spieler, der noch da ist. */
 function lobbyLeiter() {
   const d = LV.raum && LV.raum.daten;
   if (!d) return false;
-  if (d.host && d.spieler && d.spieler[d.host] && lobbyLebt(d.host)) return d.host === LV.ich;
+  if (d.host && d.spieler && d.spieler[d.host] && lobbyLebt(d.host, LV.n ? 50000 : WARTEFRIST)) return d.host === LV.ich;   // im Wartesaal bleibt der Gastgeber Gastgeber
   return lobbyIds(d).find(lobbyLebt) === LV.ich;
 }
 function liveSchliessen(bleiben) {
@@ -2356,6 +2394,7 @@ function liveFehler(text) {
   zeige("lobby");
 }
 async function lobbyEroeffnen(cfg) {
+  if (imWartesaal() && !(await lobbyWechsel("Wenn du eine neue eröffnest, gibst du deinen Platz dort auf."))) return null;
   liveSchliessen();
   const e = effektiv(), raum = new L.Raum(L.neueId()), ich = L.neueKennung(), spieler = {};
   const c = cfg && typeof cfg.g === "string" ? {z: cfg.z, g: cfg.g, a: cfg.a, k: cfg.k} : {z: e.zeit, g: e.gebiet, a: e.stamm, k: e.karte};   // Revanche übernimmt die Regeln
@@ -2368,6 +2407,8 @@ async function lobbyEroeffnen(cfg) {
   return raum.id;
 }
 async function lobbyGast(id, sofort) {
+  if (imWartesaal() && LV.raum.id === id) { zurLobby(); return; }   // der eigene Zettel am Aushang oder das Band führen zurück an den Platz
+  if (imWartesaal() && !(await lobbyWechsel("Wenn du einer anderen beitrittst, gibst du deinen Platz dort auf."))) return;
   liveSchliessen();
   if (!L.verfuegbar()) { liveFehler("Die Lobby ist gerade nicht erreichbar."); return; }
   const raum = new L.Raum(id);
@@ -2375,6 +2416,7 @@ async function lobbyGast(id, sofort) {
   try { d = await raum.verbinden(); } catch (f) { liveFehler("Die Lobby ist gerade nicht erreichbar."); return; }
   if (!d || d.v !== 2 || d.ende) { raum.schliessen(); liveFehler("Diese Lobby gibt es nicht mehr."); return; }
   if (d.runde) { raum.schliessen(); liveFehler("Dieses Spiel hat schon begonnen."); return; }
+  if (Date.now() - Math.max(0, ...lobbyIds(d).map(k => d.spieler[k].seen || 0)) > L.VERLASSEN) { raum.schliessen(); liveFehler("Diese Lobby gibt es nicht mehr."); return; }
   /* Wer schon einen Platz an dieser Tafel hat, kehrt auf ihn zurück, statt ein zweites Mal beizutreten. Der Gastgeber bleibt
      so dauerhaft Gastgeber, auch nach „Lobby verlassen“ oder einem geschlossenen Tab (Dennis 21.12.2026 01:18 und 01:20). */
   const sitz = meinSitz(id, d);
@@ -2407,6 +2449,7 @@ async function lobbyGast(id, sofort) {
 }
 function lobbyStarten(raum, ich) {
   LV.raum = raum; LV.ich = ich; LV.n = 0; LV.aufgeloest = 0; LV.tabelle = null; LV.zuletzt = {}; LV.gesehen = {};
+  merken(AKTIV, {raum: raum.id, um: Date.now()});
   S.phase = "lobby";             // sonst hielt lobbyStand den Raum nach einem vorigen Spiel („ende“) für beendet, und neue Mitspieler blieben unsichtbar (Dennis 21.12. 01:17)
   raum.bei(lobbyStand);
   LV.herz = setInterval(() => { raum.ergaenzen("spieler/" + ich, {seen: Date.now()}).catch(() => {}); aushangPflegen(raum.daten); }, 20000);
@@ -2489,7 +2532,9 @@ function tafelrunde(d, ich, raumId) {
   bild.innerHTML = tafelBild(d, ich, neu);
   const ol = el("ol", "kr-tafelliste" + (ids.length > 8 ? " viele" : "") + (ids.length > 14 ? " voll" : ""));
   ids.forEach(k => {
-    const li = el("li", "platte" + (k === ich ? " ich" : "") + (k === d.host ? " host" : "") + (neu.includes(k) ? " neu" : ""));
+    const weg = LV.raum && LV.raum.id === raumId && k !== ich && !lobbyLebt(k, 100000);  // gerade nicht im Tab (Hintergrund-Tabs melden sich nur etwa einmal pro Minute)
+    const li = el("li", "platte" + (k === ich ? " ich" : "") + (k === d.host ? " host" : "") + (neu.includes(k) ? " neu" : "") + (weg ? " weg" : ""));
+    if (weg) li.title = "Gerade nicht da, der Platz bleibt frei für die Rückkehr";
     li.style.setProperty("--farbe", lobbyFarbe(d, k));
     li.append(schild(lobbyFarbe(d, k), d.spieler[k].name), el("b", null, d.spieler[k].name || "Spieler"));
     if (k === ich) li.appendChild(el("small", "du", "du"));
@@ -2534,7 +2579,9 @@ function lobbyZeichnen(d) {
     los.disabled = n < 2;
     unten.append(los, hinweis(n < 2 ? "Sobald ein Mitspieler da ist, kannst du beginnen." : "Wer später kommt, kann nicht mehr einsteigen."));
   } else { const w = el("p", "kr-hinweis kr-wartet", "Du bist dabei. Der Gastgeber beginnt das Spiel"); unten.appendChild(w); }
-  unten.appendChild(knopf("Lobby verlassen", "kr-gross", zumStart));
+  const fort = knopfMit("haus", "Zur Startseite", "kr-gross", zumStart);
+  fort.title = "Dein Platz bleibt. Oben bringt dich das Band zurück, und beginnt das Spiel, holt es dich automatisch in die Runde.";
+  unten.append(fort, knopf("Lobby verlassen", "kr-gross", lobbyVerlassen));
   b.appendChild(unten);
   p.append(band("Lobby"), b);
   $("lobby").replaceChildren(p);
@@ -2545,7 +2592,7 @@ function lobbyStand(d) {
   if (!d) { liveFehler("Diese Lobby wurde geschlossen."); return; }
   lobbyIds(d).forEach(k => { const s = d.spieler[k].seen; if (LV.gesehen[k] !== s) { LV.gesehen[k] = s; LV.zuletzt[k] = Date.now(); } });
   aushangPflegen(d);
-  if (!d.runde) { if (S.phase !== "ende") lobbyZeichnen(d); return; }
+  if (!d.runde) { if (S.phase !== "ende") { lobbyZeichnen(d); lobbyBand(); } return; }
   const n = d.runde.n;
   if (n > LV.n) {                                                   // neue Runde
     LV.n = n;
@@ -2635,13 +2682,15 @@ function lobbyNaechste() {
   if (!LV.raum || !lobbyLeiter()) return;
   const d = LV.raum.daten, n = LV.n;
   if (n >= K.LOBBY_RUNDEN) return;
-  if (!n && lobbyIds(d).length < 2) return;
+  if (!n) lobbyIds(d).filter(k => !lobbyLebt(k, WARTEFRIST)).forEach(k => LV.raum.loeschen("spieler/" + k).catch(() => {}));
+  if (!n && lobbyIds(d).filter(k => lobbyLebt(k, WARTEFRIST)).length < 2) return;
   const f = K.rundeNr(LV.raum.id, W, {gebiet: d.cfg.g, stamm: d.cfg.a}, n);
   if (!f) return;
   LV.raum.schreiben("runde", {n: n + 1, x0: f.x0, y0: f.y0}).catch(() => liveFehler("Die Verbindung zur Lobby ist abgerissen."));
 }
 function lobbyEnde() {
   if (S.phase === "ende" || !LV.raum) return;
+  merken(AKTIV, null);
   zeitStoppen();
   S.phase = "ende";
   const d = LV.raum.daten || {}, tab = K.rangliste(d.spieler, d.tipps, LV.n), ich = tab.find(z => z.k === LV.ich) || {platz: tab.length, summe: 0, name: "Du"};
@@ -2744,11 +2793,12 @@ Promise.all([loadData("villages", ladeMelden("villages")), loadData("players", l
     S.zeit = e.zeit; S.gebiet = e.gebiet; S.karte = e.karte; if (DORFNAME[alt.dorf]) S.dorf = alt.dorf; if (STUFENNAME[alt.stufe]) S.werStufe = alt.stufe; S.stamm = W.stamm.has(e.stamm) ? e.stamm : 0;
     startBauen(); ausZiehen(); weltBedienen();
     loadData("landschaft").then(d => { if (d && d.abschnitte && d.n) { LAND = d; EBENEN = {}; HELD.grund = null; ausZeichnen(); weltZeichnen(); } }).catch(() => {});
-    const l = K.linkLesen(location.hash);
+    const l = K.linkLesen(location.hash), aktiv = lesen(AKTIV);
     if (l) einladungZeigen(l);
+    else if (aktiv && aktiv.raum && Date.now() - (aktiv.um || 0) < 3 * 3600000) einladungZeigen({live: aktiv.raum, zurueck: true});
     zeige("start"); startAktualisieren();
     window.addEventListener("resize", groesse);
-    window.addEventListener("pagehide", () => { if (LV.raum && LV.ich && !LV.n) { aushangAbnehmen(); LV.raum.loeschen("spieler/" + LV.ich); } });
+    /* Tab zu: Der Platz bleibt (Dennis 21.12.2026 01:21). Wer zurückkommt, sitzt wieder dort; wer wegbleibt, fällt beim Spielstart heraus. */
     document.addEventListener("keydown", ev => {
       if (G && S.phase === "runde" && G.modus === "wer" && /^[1-4]$/.test(ev.key) && !/^(INPUT|SELECT|TEXTAREA)$/.test(ev.target.tagName) && !document.querySelector("dialog[open]")) {
         werAntwort(S.wer.optionen[+ev.key - 1]); return;                 // Tasten 1 bis 4 wählen ein Namensschild
