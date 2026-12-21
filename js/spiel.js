@@ -376,7 +376,8 @@ function seg(id, liste, holen, setzen) {
 }
 function regelnAuf() {
   const buch = $("einst");
-  buch.classList.add("offen"); buch.setAttribute("aria-hidden", "false"); $("regeln-dunkel").hidden = false;
+  buch.classList.add("offen", "oeffnet"); setTimeout(() => buch.classList.remove("oeffnet"), 700);   // der Haken wartet nur beim Aufschlagen
+  buch.setAttribute("aria-hidden", "false"); $("regeln-dunkel").hidden = false;
   $("regelchips").setAttribute("aria-expanded", "true"); document.body.classList.add("buch-offen");
   setTimeout(() => { const b = buch.querySelector(".sg-kachel[aria-pressed=true]:not(:disabled)") || $("regeln-schliessen"); b.focus({preventScroll: true}); }, 60);
 }
