@@ -71,7 +71,7 @@ function frage(titel, text, ja, nein, zeichenJa) {
   return new Promise(fertig => {
     const d = el("dialog", "sg-dialog sg-frage"), kn = el("div", "kr-knoepfe");
     let zu = false;
-    const schliessen = w => { if (zu) return; zu = true; d.close(); d.remove(); fertig(w); };
+    const schliessen = w => { if (zu) return; zu = true; d.close(); setTimeout(() => d.remove(), 260); fertig(w); };   // erst nach dem Ausblenden aus dem Dokument
     const bleib = knopfMit("flagge", nein, "kr-haupt", () => schliessen(false)), geh = knopfMit(zeichenJa || "haus", ja, "kr-gross", () => schliessen(true));
     kn.append(bleib, geh);
     d.append(el("h2", null, titel), el("p", null, text), kn);
@@ -929,11 +929,13 @@ function besterRang() {
   Object.keys(beste).forEach(m => { if (MODI[m] && m !== "lobby") q = Math.max(q, (beste[m] || 0) / (m === "wer" ? 10 : MODI[m].runden * K.MAX_PUNKTE)); });
   return K.rang(Math.round(q * 1000), 1000);
 }
+/* Das Wappen liegt auf einer Messingscheibe (Kopfleiste und Spielerfenster). */
+function wappenScheibe(s) { const m = el("span", "sg-wappenscheibe"); m.appendChild(s); return m; }
 function spielerWappen() {
   const b = $("spieler"), ich = ichRang(), r = besterRang(), t = el("span", "txt"), unter = el("small");
   unter.append(zeichen(RANGZEICHEN[r.stufe]), r.name + (TAGPLATZ.tag === K.tagBerlin() && TAGPLATZ.platz ? " · heute Platz " + TAGPLATZ.platz : ""));
   t.append(el("b", null, ich ? ich.name : "Gast"), unter);
-  b.replaceChildren(schild(ich ? rangFarbe(ich.k) : "#9a7a3e", ich ? ich.name : "?"), t);
+  b.replaceChildren(wappenScheibe(schild(ich ? rangFarbe(ich.k) : "#9a7a3e", ich ? ich.name : "?")), t);
   b.title = ich ? "Dein Spielername, dein Rang und dein Platz heute" : "Du spielst noch ohne Namen";
   b.hidden = false;
 }
@@ -2414,13 +2416,13 @@ function halleKnoepfe() {
 /* Spielerfenster hinter dem Wappen oben rechts: Name festlegen oder ändern (Dennis 2a), Übertragungscode (Dennis 3a). */
 function spielerFenster() {
   const d = el("dialog", "sg-dialog sg-spielerfenster"), ich = ichRang(), r = besterRang();
-  const zu = () => { d.close(); d.remove(); if (!$("start").hidden) startAktualisieren(); else spielerWappen(); };
-  const neu = () => { zu(); spielerFenster(); };
+  const zu = sofort => { d.close(); if (sofort) d.remove(); else setTimeout(() => d.remove(), 260); if (!$("start").hidden) startAktualisieren(); else spielerWappen(); };
+  const neu = () => { zu(true); spielerFenster(); };
   const kopfz = el("div", "sg-sfkopf"), t = el("div"), unter = el("p");
   unter.append(zeichen(RANGZEICHEN[r.stufe]), "Rang: " + r.name + (TAGPLATZ.tag === K.tagBerlin() && TAGPLATZ.platz ? " · heute Platz " + TAGPLATZ.platz + " von " + TAGPLATZ.von : ""));
   t.append(el("h2", null, ich ? ich.name : "Dein Spielername"), unter);
-  kopfz.append(schild(ich ? rangFarbe(ich.k) : "#9a7a3e", ich ? ich.name : "?", "gross"), t);
-  d.appendChild(kopfz);
+  kopfz.append(wappenScheibe(schild(ich ? rangFarbe(ich.k) : "#9a7a3e", ich ? ich.name : "?", "gross")), t);
+  d.append(el("h2", null, "Dein Wappen"), kopfz);
   const teil = (titel, ...inhalt) => { const s = el("section", "sg-sfteil"); s.append(el("h3", "sg-orn", titel), ...inhalt); d.appendChild(s); };
   if (!L.verfuegbar()) teil("Name", hinweis("Rangliste und Lobby sind gerade nicht erreichbar."));
   else if (!ich) {
@@ -2436,13 +2438,13 @@ function spielerFenster() {
     box.append(hinweis("Der alte Name wird frei, deine Bestwerte ziehen mit um."), f, los, meld);
     teil("Namen ändern", box);
     const code = el("div", "sg-code"), cm = el("span", "kr-meldung"), cz = el("code", null, ich.g ? uebertragungsCode(ich) : "");
-    if (ich.g) code.append(cz, knopfMit("kette", "Kopieren", "kr-gross", () => kopieren(uebertragungsCode(ich), cm)), cm);
+    if (ich.g) code.append(cz, knopfMit("kette", "Kopieren", "kr-messing", () => kopieren(uebertragungsCode(ich), cm)), cm);
     else code.append(hinweis("Der Code entsteht mit deinem nächsten Eintrag in die Rangliste."));
     teil("Übertragungscode", hinweis("Damit holst du deinen Namen auf einen anderen PC oder in einen anderen Browser. Gib ihn niemandem: Wer ihn kennt, spielt unter deinem Namen."), code);
     teil("Code von einem anderen Gerät", codeFormular(neu));
   }
   const kn = el("div", "kr-knoepfe");
-  kn.appendChild(knopf("Fertig", "kr-haupt", zu));
+  kn.appendChild(knopf("Fertig", "kr-haupt", () => zu()));
   d.appendChild(kn);
   d.addEventListener("cancel", ev => { ev.preventDefault(); zu(); });
   document.body.appendChild(d); d.showModal();
@@ -2466,7 +2468,7 @@ function nameErfragen(weiter) {
 function codeFormular(fertig) {
   const box = el("div", "sg-namensform"), f = feld("ABCD-EFGH-…", "", "Übertragungscode"), meld = el("span", "kr-meldung");
   f.maxLength = 40;
-  const los = knopfMit("kette", "Übernehmen", "kr-gross", async () => {
+  const los = knopfMit("kette", "Übernehmen", "kr-messing", async () => {   // Formulare senden überall mit Messing ab
     los.disabled = true; meld.textContent = "";
     try { await codeUebernehmen(f.value); fertig(); } catch (e) { meld.textContent = e.message; los.disabled = false; }
   });

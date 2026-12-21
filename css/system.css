@@ -1,1 +1,301 @@
-/* Stämmeguessr, Gestaltung Bereich „system“ (Design-Überarbeitung 21.12.2026). Wird nach spiel.css geladen und überschreibt dort, wo nötig. */
+/* =====================================================================================================================
+   Stämmeguessr: Gestaltungssystem (Design-Überarbeitung 21.12.2026, Paket „system“)
+   Knopf-Familien, Kopfleiste, Dialogfenster, Eingabefelder, Fokus, Bildlaufleisten, gemeinsame Zeiten und Kurven.
+   Wird nach spiel.css geladen und überschreibt dort, was uneinheitlich war. Maße (Polster, Schriftgrößen) der Knöpfe bleiben
+   wie in spiel.css, damit die Layouts der Bereiche Start, Runde, Urkunde und Lobby stehen bleiben.
+
+   Familien
+     kr-haupt          Hauptaktion: rotes Lackholz mit Glanzkante (der Weg nach vorn)
+     kr-gross          zweite Aktion: Leder mit Ziernaht (Nebenwege, Zurück, Abbrechen)
+     kr-messing        besondere Aktion: gebürstetes Messing (Rangliste, Kopieren, Eintragen)
+     kr-leise          leise Aktion: Pergament mit Tintenrand (unaufdringliche Wege)
+     sg-spielen        Prunkknopf: Goldsiegel, nur für „Spielen“ (auch sg-tagknopf, klein)
+     sg-aendern        Settings-Knopf: dasselbe Leder wie kr-gross, volle Breite
+     sg-leistenknopf   Plakette der Kopfleiste: dunkles Holz mit Messingrahmen
+     sg-ton, kr-zoom, sg-pfeilknopf, sg-zu   runde Symbolknöpfe (Holz, Messing, Siegellack)
+     sg-kachel         Wahlkachel im Settings-Buch und im Lobby-Fenster
+     sg-schalter       Schalter mit Messingknauf in einer Holzrille
+   Verhalten aller Familien: Hover hebt um 2 px und hellt leicht auf, gedrückt rückt der Knopf in seinen Sockel,
+   Tastatur-Fokus als Ring in Gold (auf Holz) oder Siegelrot (auf Pergament), gesperrt entsättigt.
+   ===================================================================================================================== */
+:root{
+  /* Zeiten und Kurven */
+  --sanft:cubic-bezier(.22,.8,.24,1);
+  --federnd:cubic-bezier(.28,1.35,.52,1);
+  --t-druck:.06s; --t:.2s; --t-auf:.34s; --t-zu:.2s;
+  /* Hover und Druck, überall gleich */
+  --hebe:translateY(-2px); --hell:brightness(1.07);
+  /* Schriftgrößen-Stufen */
+  --fs-1:12px; --fs-2:12.5px; --fs-3:13.5px; --fs-4:14px; --fs-5:17px; --fs-6:24px;
+  /* Abstände */
+  --ab-1:4px; --ab-2:8px; --ab-3:12px; --ab-4:16px; --ab-5:24px; --ab-6:32px;
+  /* Ecken */
+  --r-klein:5px; --r-knopf:7px; --r-knopf-gross:9px;
+  /* Fokus */
+  --fokus-gold:#f2c94c; --fokus-tinte:#9c2415;
+  /* Materialien */
+  --mat-lack:linear-gradient(#dc5139,#a8291a 55%,#86190c);
+  --mat-leder:linear-gradient(#94592a,#6e3d14 55%,#56300e);
+  --mat-messing:linear-gradient(#f7e08a,#dcad34 55%,#b8892a);
+  --mat-holz:linear-gradient(#5e3a14,#3f2408);
+  --mat-pergament:linear-gradient(#f3e3b8,#dfc58d);
+  --lack-glanz:linear-gradient(rgba(255,236,220,.30),rgba(255,236,220,.08) 46%,transparent 47%);
+  --messing-strich:repeating-linear-gradient(90deg,rgba(255,252,230,.10) 0 1px,transparent 1px 3px,rgba(90,60,0,.05) 3px 4px,transparent 4px 7px);
+  --leder-korn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='k'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='90' height='90' filter='url(%23k)' opacity='.35'/%3E%3C/svg%3E");
+  --papier-korn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42  0 0 0 0 .3  0 0 0 0 .1  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23p)' opacity='.16'/%3E%3C/svg%3E");
+}
+
+/* ---------- Fokus per Tastatur: ein Ring, auf Holz in Gold, auf Pergament in Siegelrot ---------- */
+:focus-visible{outline:2px solid var(--fokus-gold); outline-offset:3px}
+:focus:not(:focus-visible){outline:none}
+:is(.sg-dialog,.sg-seite,.panel,.sg-regelkarte,.zettel,.sg-angebot,.sg-blase) :focus-visible{outline-color:var(--fokus-tinte)}
+button.tw.kr-haupt:focus-visible,button.tw.sg-spielen:focus-visible{outline-offset:4px}
+
+/* ---------- Bildlaufleisten in Listen: schmal, Messing auf Pergament ---------- */
+body *{scrollbar-width:thin; scrollbar-color:rgba(160,112,32,.85) rgba(90,60,20,.08)}
+
+/* =====================================================================================================================
+   Knöpfe: gemeinsames Verhalten
+   ===================================================================================================================== */
+button.tw.kr-haupt,button.tw.kr-gross,button.tw.kr-messing,button.tw.kr-leise,button.tw.sg-aendern,button.tw.sg-spielen,.sg-leistenknopf,
+.sg-ton,.kr-zoom button.tw,button.tw.sg-pfeilknopf,.sg-zu,.sg-kachel,.sg-schalter,.sg-spielerwappen{
+  transition:transform var(--t) var(--federnd), filter var(--t) var(--sanft), opacity var(--t) var(--sanft)}
+:is(button.tw.kr-haupt,button.tw.kr-gross,button.tw.kr-messing,button.tw.kr-leise,button.tw.sg-aendern,button.tw.sg-spielen,.sg-leistenknopf,
+.sg-ton,.kr-zoom button.tw,button.tw.sg-pfeilknopf,.sg-zu,.sg-schalter,.sg-spielerwappen):hover:not(:disabled){transform:var(--hebe); filter:var(--hell)}
+:is(button.tw.kr-haupt,button.tw.kr-gross,button.tw.kr-messing,button.tw.kr-leise,button.tw.sg-aendern,button.tw.sg-spielen,.sg-leistenknopf,
+.sg-ton,.kr-zoom button.tw,button.tw.sg-pfeilknopf,.sg-zu,.sg-kachel,.sg-schalter,.sg-spielerwappen):active:not(:disabled){transition-duration:var(--t-druck)}
+
+/* Zeichen in Knöpfen bestimmen die Höhe nicht mehr mit: Knöpfe mit und ohne Zeichen sind gleich hoch (vorher 38 gegen 41 px) */
+button.tw.kr-haupt .kr-zeichen,button.tw.kr-gross .kr-zeichen,button.tw.kr-messing .kr-zeichen{margin-block:-.1em}
+
+/* ---------- Hauptaktion: rotes Lackholz ---------- */
+button.tw.kr-haupt{--sockel:4px; --sockelfarbe:#4a0d06;
+  background:var(--lack-glanz), var(--mat-lack);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.42), inset 0 0 0 1px rgba(255,190,160,.16), inset 0 -3px 0 rgba(0,0,0,.22), 0 var(--sockel) 0 var(--sockelfarbe), 0 calc(var(--sockel) * 2) 14px rgba(0,0,0,.36);
+  text-shadow:0 1px 0 rgba(60,4,0,.55)}
+/* ---------- Zweite Aktion: Leder mit Ziernaht ---------- */
+button.tw.kr-gross,button.tw.sg-aendern{--sockel:4px; --sockelfarbe:#2a1405;
+  background:var(--leder-korn), linear-gradient(rgba(255,220,170,.12),transparent 50%), var(--mat-leder);
+  box-shadow:inset 0 1px 0 rgba(255,220,160,.34), inset 0 -3px 0 rgba(0,0,0,.24), 0 var(--sockel) 0 var(--sockelfarbe), 0 calc(var(--sockel) * 2) 14px rgba(0,0,0,.32);
+  text-shadow:0 1px 0 rgba(0,0,0,.5)}
+button.tw.sg-aendern{--sockel:3px; position:relative; overflow:hidden}
+button.tw.kr-gross::after,button.tw.sg-aendern::after{content:""; position:absolute; inset:3px 4px 5px; border:1px dashed rgba(246,222,170,.34); border-radius:calc(var(--r-knopf) - 3px); pointer-events:none}
+/* ---------- Besondere Aktion: gebürstetes Messing ---------- */
+button.tw.kr-messing{--sockel:4px; --sockelfarbe:#6b4a08;
+  background:var(--messing-strich), linear-gradient(rgba(255,255,255,.32),transparent 45%), var(--mat-messing);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7), inset 0 0 0 1px rgba(255,246,200,.32), inset 0 -3px 0 rgba(110,70,0,.2), 0 var(--sockel) 0 var(--sockelfarbe), 0 calc(var(--sockel) * 2) 14px rgba(0,0,0,.3);
+  text-shadow:0 1px 0 rgba(255,246,200,.6)}
+button.tw.kr-messing.klein{--sockel:3px}
+/* ---------- Leise Aktion: Pergament mit Tintenrand, dunkler als das Blatt, auf dem sie liegt ---------- */
+button.tw.kr-leise{--sockel:2px; --sockelfarbe:rgba(107,74,18,.6); display:inline-flex; align-items:center; gap:7px; white-space:nowrap;
+  color:#4a2e0a; border:1px solid rgba(107,74,18,.7); border-radius:var(--r-knopf);
+  background:linear-gradient(rgba(255,255,255,.35),transparent 55%), var(--mat-pergament);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55), 0 var(--sockel) 0 var(--sockelfarbe), 0 4px 8px rgba(60,40,10,.16)}
+button.tw.kr-leise:hover:not(:disabled){filter:brightness(1.04)}
+
+/* Der Glanzlauf beim Überfahren bleibt den drei großen Familien (Lack, Leder, Messing) vorbehalten */
+/* Gedrückt: der Knopf rückt in seinen Sockel, der Sockel verschwindet, innen ein leichter Schatten */
+button.tw.kr-haupt:active:not(:disabled),button.tw.kr-gross:active:not(:disabled),button.tw.kr-messing:active:not(:disabled),
+button.tw.sg-aendern:active:not(:disabled),button.tw.kr-leise:active:not(:disabled){transform:translateY(var(--sockel)); filter:brightness(.97);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22), inset 0 2px 7px rgba(0,0,0,.3), 0 0 0 transparent, 0 2px 4px rgba(0,0,0,.25)}
+
+/* Auf Auswertung, Siegerehrung und im Wartesaal sind die Knöpfe größer und stehen auf einem höheren Sockel */
+#ende button.tw.kr-haupt,#lobby button.tw.kr-haupt{--sockel:6px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.42), inset 0 0 0 1px rgba(255,190,160,.16), inset 0 -3px 0 rgba(0,0,0,.22), 0 6px 0 #4a0d06, 0 12px 18px rgba(0,0,0,.4)}
+#ende button.tw.kr-gross,#lobby button.tw.kr-gross{--sockel:6px;
+  box-shadow:inset 0 1px 0 rgba(255,220,160,.34), inset 0 -3px 0 rgba(0,0,0,.24), 0 6px 0 #2a1405, 0 12px 18px rgba(0,0,0,.36)}
+#ende button.tw.kr-messing{--sockel:5px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7), inset 0 0 0 1px rgba(255,246,200,.32), inset 0 -3px 0 rgba(110,70,0,.2), 0 5px 0 #6b4a08, 0 11px 16px rgba(0,0,0,.32)}
+#ende button.tw.kr-gross::after,#lobby button.tw.kr-gross::after{inset:4px 5px 6px; border-radius:calc(var(--r-knopf-gross) - 4px)}
+:is(#ende,#lobby) :is(button.tw.kr-haupt,button.tw.kr-gross,button.tw.kr-messing):active:not(:disabled){transform:translateY(var(--sockel));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22), inset 0 2px 8px rgba(0,0,0,.32), 0 0 0 transparent, 0 2px 4px rgba(0,0,0,.25)}
+
+/* Gesperrt: entsättigt und flach, kein Hover (der wartende Tipp-Knopf der Runde behält seine eigene Gestalt) */
+button.tw.kr-haupt:disabled,button.tw.kr-gross:disabled,button.tw.kr-messing:disabled,button.tw.kr-leise:disabled,button.tw.sg-aendern:disabled{
+  opacity:.62; filter:grayscale(.55) brightness(.95); cursor:not-allowed}
+
+/* ---------- Prunkknopf „Spielen“ (Goldsiegel): hebt sich beim Überfahren wie alle anderen ---------- */
+button.tw.sg-spielen:active:not(:disabled){filter:brightness(.98)}
+
+/* =====================================================================================================================
+   Runde Symbolknöpfe: Zoom und Blättern aus Messing, Ton aus Holz mit Messingrand, Schließen als Siegellack.
+   Gleiche Geometrie: Rand mit feiner Innenlinie, Sockel 3 px, gedrückt sinkt der Knopf in den Sockel.
+   ===================================================================================================================== */
+.kr-zoom button.tw,button.tw.sg-pfeilknopf{--sockel:3px; color:#3a2508; border:1px solid #5a3d0c;
+  background:radial-gradient(circle at 34% 26%,#fff6cf 0,#f2d27a 30%,#d8a93c 62%,#a97c22 100%);
+  box-shadow:inset 0 0 0 2px rgba(255,244,200,.45), inset 0 -2px 3px rgba(110,70,0,.35), 0 var(--sockel) 0 #5a3d0c, 0 5px 9px rgba(0,0,0,.32);
+  text-shadow:0 1px 0 rgba(255,246,200,.6)}
+.sg-ton{--sockel:2px; color:#f0d97a; border:1px solid #140b03;
+  background:radial-gradient(circle at 36% 28%,rgba(255,220,160,.22),transparent 60%), var(--mat-holz);
+  box-shadow:inset 0 0 0 1px rgba(240,217,122,.4), inset 0 0 0 3px rgba(0,0,0,.25), 0 var(--sockel) 0 #140b03, 0 4px 8px rgba(0,0,0,.4)}
+.sg-ton.aus{color:#a8936a}
+.sg-zu{--sockel:3px; border:1px solid #4a0d06;
+  background:radial-gradient(circle at 35% 28%,#e0624a,#b3301f 45%,#8e1f12 75%,#6a1309);
+  box-shadow:inset 0 0 0 2px rgba(255,200,170,.22), inset 0 0 0 4px rgba(120,20,8,.5), inset 0 -2px 3px rgba(0,0,0,.3), 0 var(--sockel) 0 #4a0d06, 0 5px 9px rgba(0,0,0,.38);
+  text-shadow:0 1px 0 rgba(60,4,0,.6)}
+:is(.kr-zoom button.tw,button.tw.sg-pfeilknopf,.sg-ton,.sg-zu):hover:not(:disabled){transform:var(--hebe); filter:brightness(1.08)}
+:is(.kr-zoom button.tw,button.tw.sg-pfeilknopf,.sg-ton,.sg-zu):active:not(:disabled){transform:translateY(var(--sockel)); filter:brightness(.96);
+  box-shadow:inset 0 0 0 2px rgba(255,244,200,.3), inset 0 2px 5px rgba(0,0,0,.35), 0 0 0 transparent, 0 1px 3px rgba(0,0,0,.3)}
+
+/* =====================================================================================================================
+   Kacheln (Settings-Buch, Lobby-Fenster) und Schalter
+   ===================================================================================================================== */
+.sg-kachel{--sockel:2px; background:radial-gradient(120% 80% at 50% 0%,rgba(255,255,255,.45),transparent 60%), linear-gradient(#f8ecc8,#e8d3a0)}
+.sg-kachel:hover:not(:disabled){transform:var(--hebe); filter:brightness(1.04); box-shadow:inset 0 1px 0 rgba(255,255,255,.5), 0 2px 0 #8a6a2e, 0 4px 6px rgba(0,0,0,.15)}
+.sg-kachel[aria-pressed="true"]:hover:not(:disabled){box-shadow:inset 0 0 0 2px #c8402c, 0 3px 0 #7d180c, 0 0 14px rgba(224,176,33,.55)}
+.sg-kachel:active:not(:disabled){transform:translateY(1px); box-shadow:inset 0 1px 0 rgba(255,255,255,.4), inset 0 2px 5px rgba(90,60,10,.22), 0 1px 0 #8a6a2e}
+.sg-kachel[aria-pressed="true"]:active:not(:disabled){box-shadow:inset 0 0 0 2px #c8402c, inset 0 2px 6px rgba(90,20,8,.25), 0 1px 0 #7d180c}
+.sg-kachel:focus-visible{outline-offset:4px}
+
+/* Schalter: Holzrille, Messingknauf; der Knauf gleitet per transform, nicht mehr per left (kein Umbruch des Layouts) */
+.sg-schalter{--sockel:2px; background:linear-gradient(rgba(255,255,255,.35),transparent 55%), linear-gradient(#f3e2b6,#dcc48c)}
+.sg-schalter i{background:linear-gradient(#5a3a16,#3f2408); box-shadow:inset 0 2px 4px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.55); transition:none}
+.sg-schalter i::before{content:""; position:absolute; inset:0; border-radius:inherit; background:linear-gradient(#4f9a34,#2e6b1f); box-shadow:inset 0 2px 4px rgba(0,0,0,.35); opacity:0; transition:opacity var(--t) var(--sanft)}
+.sg-schalter.an i::before{opacity:1}
+.sg-schalter i::after{z-index:1; left:2px !important; background:radial-gradient(circle at 36% 30%,#fff6cf,#f0c64e 45%,#b8861c 85%); box-shadow:0 0 0 1px #6b4a08, 0 1px 3px rgba(0,0,0,.5);
+  transition:transform var(--t) var(--federnd)}
+.sg-schalter.an i::after{transform:translateX(18px)}
+.sg-schalter:hover:not(:disabled){filter:brightness(1.05)}
+.sg-schalter:active:not(:disabled){transform:translateY(var(--sockel)); box-shadow:inset 0 1px 0 rgba(255,255,255,.4), inset 0 2px 4px rgba(90,60,10,.2), 0 0 0 #6b4a12}
+
+/* =====================================================================================================================
+   Kopfleiste: geschnitztes Eichenbrett mit Messingschiene, Plaketten aus dunklem Holz mit Messingrahmen
+   ===================================================================================================================== */
+.sg-leiste{border-bottom:1px solid #0d0702;
+  background:
+    linear-gradient(rgba(255,226,170,.10),transparent 42%),
+    repeating-linear-gradient(180deg,rgba(255,214,150,.03) 0 1px,transparent 1px 4px,rgba(0,0,0,.09) 4px 5px,transparent 5px 9px,rgba(0,0,0,.05) 9px 10px,transparent 10px 15px),
+    radial-gradient(60% 140% at 18% 50%,rgba(120,72,24,.35),transparent 70%), radial-gradient(50% 160% at 78% 40%,rgba(110,64,20,.28),transparent 70%),
+    linear-gradient(#4a2d12,#2d1a0a 60%,#1e1207);
+  box-shadow:inset 0 1px 0 rgba(255,220,160,.2), 0 3px 0 #120a03, 0 8px 16px rgba(0,0,0,.45)}
+.sg-leiste::after{content:""; position:absolute; left:0; right:0; bottom:0; height:4px; pointer-events:none;
+  background:radial-gradient(circle at 50% 50%,#fff3c0 0 .9px,#d9b04a 1.4px,#6b4a08 2.1px,transparent 2.5px) 22px 0/120px 4px repeat-x,
+    linear-gradient(#f3d98a,#c9a227 45%,#8a6414 80%,#4a300c)}
+.sg-marke svg{filter:drop-shadow(0 2px 2px rgba(0,0,0,.55))}
+.sg-marke b{color:#f6e6b8; text-shadow:0 1px 0 #000, 0 0 10px rgba(240,200,110,.18)}
+.sg-marke span{font:700 11.5px/1 Georgia,serif; letter-spacing:.05em; color:#f0d97a; padding:3px 8px 3px; border:1px solid #b8892a; border-radius:4px;
+  background:linear-gradient(rgba(255,226,170,.1),transparent 60%), linear-gradient(#2a190b,#1a0f05); box-shadow:inset 0 0 0 1px rgba(0,0,0,.6), inset 0 1px 2px rgba(0,0,0,.6), 0 1px 0 rgba(255,220,160,.12); text-shadow:0 1px 0 #000}
+.sg-marke{transition:filter var(--t) var(--sanft)}
+.sg-marke:hover{filter:brightness(1.1)}
+
+/* Plaketten: Rangliste und „So wird gespielt“ gleich gestaltet (vorher einmal dunkles Holz, einmal Leder, Hover tauschte den Grund) */
+.sg-leistenknopf{--sockel:2px; color:#f0d97a; border:1px solid #140b03; border-radius:var(--r-knopf);
+  background:linear-gradient(rgba(255,226,170,.14),transparent 50%), var(--mat-holz);
+  box-shadow:inset 0 0 0 1px rgba(240,217,122,.34), inset 0 1px 0 rgba(255,230,170,.28), 0 var(--sockel) 0 #140b03, 0 4px 8px rgba(0,0,0,.35);
+  text-shadow:0 1px 0 #000}
+.sg-leistenknopf:hover:not(:disabled){background:linear-gradient(rgba(255,226,170,.14),transparent 50%), var(--mat-holz)}
+.sg-leistenknopf.messing{color:#f0d97a; border-color:#140b03; background:linear-gradient(rgba(255,226,170,.14),transparent 50%), var(--mat-holz);
+  box-shadow:inset 0 0 0 1px rgba(240,217,122,.34), inset 0 1px 0 rgba(255,230,170,.28), 0 var(--sockel) 0 #140b03, 0 4px 8px rgba(0,0,0,.35)}
+.sg-leistenknopf.messing.neu{color:#3a2508; border-color:#6b4a08; background:var(--messing-strich), var(--mat-messing); text-shadow:0 1px 0 rgba(255,246,200,.6)}
+.sg-leistenknopf:active:not(:disabled),.sg-spielerwappen:active{transform:translateY(var(--sockel));
+  box-shadow:inset 0 0 0 1px rgba(240,217,122,.3), inset 0 2px 5px rgba(0,0,0,.5), 0 0 0 transparent}
+.sg-leistenknopf svg{filter:drop-shadow(0 1px 0 rgba(0,0,0,.6))}
+
+/* Spielerwappen: kleine Prunktafel, das Wappen liegt auf einer Messingscheibe */
+.sg-spielerwappen{--sockel:2px; position:relative; gap:10px; padding:2px 14px 2px 3px; border:1px solid #140b03; border-radius:22px 8px 8px 22px;
+  background:radial-gradient(80% 120% at 0% 50%,rgba(240,200,110,.16),transparent 60%), linear-gradient(rgba(255,226,170,.12),transparent 50%), var(--mat-holz);
+  box-shadow:inset 0 0 0 1px rgba(240,217,122,.4), inset 0 1px 0 rgba(255,230,170,.28), 0 var(--sockel) 0 #140b03, 0 4px 8px rgba(0,0,0,.35)}
+.sg-spielerwappen:hover{filter:var(--hell)}
+.sg-wappenscheibe{position:relative; display:grid; place-items:center; flex:none; width:33px; height:33px; border-radius:50%;
+  background:radial-gradient(circle at 36% 28%,#fff6cf,#f0c64e 38%,#c08e22 70%,#7d5a12);
+  box-shadow:0 0 0 1px #3a2508, inset 0 0 0 2px rgba(255,246,200,.45), inset 0 -2px 3px rgba(90,50,0,.45), 0 2px 4px rgba(0,0,0,.5)}
+.sg-wappenscheibe::before{content:""; position:absolute; inset:3px; border-radius:50%; border:1px dashed rgba(90,58,8,.5)}
+.sg-wappenscheibe .kr-schild{position:relative; width:22px; height:25px}
+.sg-spielerwappen b{text-shadow:0 1px 0 #000}
+.sg-spielerwappen small{color:#dcc596}
+
+/* =====================================================================================================================
+   Dialogfenster: Pergament mit Goldrahmen und Messingecken, Titel als Stoffband über der Kante.
+   Öffnen und Schließen mit einer kurzen, ruhigen Bewegung (nur opacity und transform).
+   ===================================================================================================================== */
+.sg-dialog{position:fixed;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M1 1h23l-5 5H6v13l-5 5z' fill='%23b8892a' stroke='%234a300c' stroke-width='1.2' stroke-linejoin='round'/%3E%3Ccircle cx='6' cy='6' r='2' fill='%23f0d97a' stroke='%234a300c' stroke-width='.8'/%3E%3C/svg%3E") left top/30px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cg transform='rotate(90 14 14)'%3E%3Cpath d='M1 1h23l-5 5H6v13l-5 5z' fill='%23b8892a' stroke='%234a300c' stroke-width='1.2' stroke-linejoin='round'/%3E%3Ccircle cx='6' cy='6' r='2' fill='%23f0d97a' stroke='%234a300c' stroke-width='.8'/%3E%3C/g%3E%3C/svg%3E") right top/30px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cg transform='rotate(180 14 14)'%3E%3Cpath d='M1 1h23l-5 5H6v13l-5 5z' fill='%23b8892a' stroke='%234a300c' stroke-width='1.2' stroke-linejoin='round'/%3E%3Ccircle cx='6' cy='6' r='2' fill='%23f0d97a' stroke='%234a300c' stroke-width='.8'/%3E%3C/g%3E%3C/svg%3E") right bottom/30px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cg transform='rotate(270 14 14)'%3E%3Cpath d='M1 1h23l-5 5H6v13l-5 5z' fill='%23b8892a' stroke='%234a300c' stroke-width='1.2' stroke-linejoin='round'/%3E%3Ccircle cx='6' cy='6' r='2' fill='%23f0d97a' stroke='%234a300c' stroke-width='.8'/%3E%3C/g%3E%3C/svg%3E") left bottom/30px no-repeat,
+    var(--papier-korn),
+    radial-gradient(120% 70% at 30% 0%,rgba(255,255,255,.42),transparent 60%),
+    radial-gradient(150% 120% at 50% 50%,transparent 62%,rgba(125,81,15,.22)),
+    #f4e4bc !important;
+  border:1px solid #6b4a12 !important;
+  box-shadow:0 0 0 1px rgba(0,0,0,.35), 0 3px 0 #5a3a10, 0 28px 60px rgba(0,0,0,.7), 0 0 120px rgba(240,190,90,.08) !important;
+  opacity:1; transform:none;
+  transition:opacity var(--t-zu) ease-in, transform var(--t-zu) ease-in, overlay var(--t-zu) allow-discrete, display var(--t-zu) allow-discrete}
+/* feine doppelte Goldlinie innen, zwischen den Messingecken */
+.sg-dialog::before{content:""; position:absolute; inset:10px; z-index:-1; pointer-events:none; border:1px solid rgba(184,137,42,.75); border-radius:3px;
+  box-shadow:0 0 0 3px rgba(244,228,188,0), 0 0 0 4px rgba(184,137,42,.35), inset 0 0 0 3px rgba(244,228,188,0), inset 0 0 0 4px rgba(184,137,42,.25)}
+.sg-dialog[open]{transition-duration:var(--t-auf); transition-timing-function:var(--sanft)}
+.sg-dialog:not([open]){opacity:0; transform:translateY(10px) scale(.985); pointer-events:none}
+@starting-style{ .sg-dialog[open]{opacity:0; transform:translateY(18px) scale(.96)} }
+.sg-dialog::backdrop{background:radial-gradient(ellipse at 50% 45%,rgba(20,10,2,.5),rgba(6,3,0,.84)); opacity:1;
+  transition:opacity var(--t-zu) ease-in, overlay var(--t-zu) allow-discrete, display var(--t-zu) allow-discrete}
+.sg-dialog[open]::backdrop{transition-duration:var(--t-auf)}
+.sg-dialog:not([open])::backdrop{opacity:0; pointer-events:none}
+@starting-style{ .sg-dialog[open]::backdrop{opacity:0} }
+
+/* Titel als Stoffband über der Oberkante (wie auf Urkunde, Lobby und Rangliste) */
+@media (min-width:900px) and (min-height:540px){
+  .sg-dialog:has(>h2){overflow:visible; padding-top:40px !important}
+  .sg-dialog>h2{position:absolute; top:-22px; left:0; right:0; width:max-content; max-width:calc(100% - 110px); margin:0 auto; padding:11px 30px 10px;
+    font:700 17px/1 var(--titel); letter-spacing:.14em; text-transform:uppercase; text-align:center; white-space:nowrap; color:#fbe9b0;
+    text-shadow:0 1px 0 #4a0d06, 0 0 8px rgba(0,0,0,.25); border-top:2px solid #e8c24a; border-bottom:2px solid #b8892a; border-radius:2px;
+    background:linear-gradient(90deg,rgba(246,227,176,.6) 55%,transparent 0) left 4px top 4px/9px 1px repeat-x, linear-gradient(90deg,rgba(246,227,176,.6) 55%,transparent 0) left 4px bottom 4px/9px 1px repeat-x,
+      repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 2px,transparent 2px 5px), linear-gradient(#d6513a,#a8291a 52%,#861a0c);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.22), 0 6px 12px rgba(0,0,0,.35)}
+  .sg-dialog>h2::before,.sg-dialog>h2::after{content:""; position:absolute; top:12px; width:46px; height:100%; z-index:-1; margin:0;
+    box-shadow:inset 0 2px 0 #c9a227, inset 0 -2px 0 #9a7420}
+  .sg-dialog>h2::before{left:-34px; clip-path:polygon(0 0,100% 0,100% 100%,0 100%,14px 50%);
+    background:linear-gradient(to bottom left,#3a0904 50%,transparent 51%) right bottom/14px 12px no-repeat, linear-gradient(#b3301f,#8a1c0f 55%,#6a1309)}
+  .sg-dialog>h2::after{right:-34px; clip-path:polygon(0 0,100% 0,calc(100% - 14px) 50%,100% 100%,0 100%);
+    background:linear-gradient(to bottom right,#3a0904 50%,transparent 51%) left bottom/14px 12px no-repeat, linear-gradient(#b3301f,#8a1c0f 55%,#6a1309)}
+  /* unter dem Band ein Zierstrich, damit der Inhalt nicht unvermittelt beginnt */
+  .sg-dialog:has(>h2)::after{content:""; position:absolute; left:50%; top:30px; width:150px; height:10px; margin-left:-75px; pointer-events:none;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 190 12' fill='none' stroke='%238a5a12' stroke-width='1.4' stroke-linecap='round'%3E%3Cpath d='M4 6h70M116 6h70'/%3E%3Cpath d='M95 1l6 5-6 5-6-5z' fill='%238a5a12'/%3E%3Ccircle cx='80' cy='6' r='1.6' fill='%238a5a12'/%3E%3Ccircle cx='110' cy='6' r='1.6' fill='%238a5a12'/%3E%3C/svg%3E") center/contain no-repeat; opacity:.75}
+  .sg-dialog:has(>h2)>:nth-child(2){margin-top:10px}
+}
+@media not ((min-width:900px) and (min-height:540px)){ .sg-spielerfenster>h2{display:none} }
+
+/* Rückfrage: ruhig, mittig, zwei Wege */
+.sg-frage p{margin:6px 0 22px}
+
+/* Spielerfenster: Kopf mit Wappen auf der Messingscheibe */
+.sg-sfkopf .sg-wappenscheibe{width:62px; height:62px}
+.sg-sfkopf .sg-wappenscheibe::before{inset:5px}
+.sg-sfkopf .sg-wappenscheibe .kr-schild{width:38px; height:42px}
+.sg-sfkopf h2{font:800 24px/1.15 var(--titel); color:#3a2508}
+.sg-code code{background:linear-gradient(rgba(255,252,240,.85),rgba(246,234,200,.85)); box-shadow:inset 0 1px 3px rgba(60,40,10,.15)}
+
+/* =====================================================================================================================
+   Eingabefelder: Schreibfeld auf Pergament, Feder links, Unterschriftslinie doppelt; im Fokus wird die Linie zu Siegeltinte
+   ===================================================================================================================== */
+input[type="text"],input.sg-feld{caret-color:#a8291a; border-bottom:2px solid #6b4a12;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b4a12' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 3c-6 1-11 5-13 12l-2 6'/%3E%3Cpath d='M20 3c0 6-4 11-11 12'/%3E%3Cpath d='M9 9l4 1'/%3E%3C/svg%3E") 10px 50%/17px no-repeat,
+    linear-gradient(transparent calc(100% - 5px),rgba(107,74,18,.28) calc(100% - 5px),rgba(107,74,18,.28) calc(100% - 4px),transparent calc(100% - 4px)),
+    var(--papier-korn), linear-gradient(#fdf7e6,#f1e2ba);
+  box-shadow:inset 0 1px 3px rgba(60,40,10,.18), inset 0 0 0 1px rgba(138,106,46,.22); transition:none}
+input[type="text"]:hover{border-bottom-color:#4a300c}
+input[type="text"]:focus,input.sg-feld:focus{outline:none; border-bottom-color:#a8291a;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a8291a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 3c-6 1-11 5-13 12l-2 6'/%3E%3Cpath d='M20 3c0 6-4 11-11 12'/%3E%3Cpath d='M9 9l4 1'/%3E%3C/svg%3E") 10px 50%/17px no-repeat,
+    linear-gradient(transparent calc(100% - 5px),rgba(168,41,26,.3) calc(100% - 5px),rgba(168,41,26,.3) calc(100% - 4px),transparent calc(100% - 4px)),
+    var(--papier-korn), linear-gradient(#fffaee,#f5e8c6);
+  box-shadow:inset 0 1px 3px rgba(60,40,10,.16), inset 0 0 0 1px rgba(168,41,26,.3), 0 0 0 3px rgba(168,41,26,.14), 0 8px 14px -8px rgba(168,41,26,.45)}
+
+/* =====================================================================================================================
+   Weniger Bewegung: keine Hebe- und Fensterbewegung, nur sofortige Zustände
+   ===================================================================================================================== */
+@media (prefers-reduced-motion:reduce){
+  button.tw.kr-haupt,button.tw.kr-gross,button.tw.kr-messing,button.tw.kr-leise,button.tw.sg-aendern,button.tw.sg-spielen,.sg-leistenknopf,
+  .sg-ton,.kr-zoom button.tw,button.tw.sg-pfeilknopf,.sg-zu,.sg-kachel,.sg-schalter,.sg-schalter i::after,.sg-schalter i::before,.sg-spielerwappen,.sg-marke{transition:none}
+  :is(button.tw.kr-haupt,button.tw.kr-gross,button.tw.kr-messing,button.tw.kr-leise,button.tw.sg-aendern,button.tw.sg-spielen,.sg-leistenknopf,
+  .sg-ton,.kr-zoom button.tw,button.tw.sg-pfeilknopf,.sg-zu,.sg-kachel,.sg-schalter,.sg-spielerwappen):hover:not(:disabled){transform:none}
+  .sg-dialog,.sg-dialog::backdrop{transition:none}
+  @starting-style{ .sg-dialog[open]{opacity:1; transform:none} .sg-dialog[open]::backdrop{opacity:1} }
+}
+.sg-code{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px 10px; align-items:center}
+.sg-code code{min-width:0; padding:8px 10px; font-size:13px; letter-spacing:0; white-space:nowrap; text-align:center}
+.sg-code>.kr-meldung,.sg-code>.kr-hinweis{grid-column:1 / -1}
+/* Schmale Fenster: die Plaketten verlieren ihr Zeichen, damit der Spielername ganz stehen bleibt */
+@media (max-width:1060px){ .sg-leistenknopf svg{display:none} .sg-leiste{gap:10px} .sg-spielerwappen b{max-width:none} }
+.sg-spielerwappen b{max-width:none}
+@media (max-width:899px){ .sg-marke span{display:none} }
