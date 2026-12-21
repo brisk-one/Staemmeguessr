@@ -190,8 +190,9 @@ button.tw .kr-zeichen{margin-right:.45em}
 .kr-schild{display:inline-block; width:24px; height:26px; flex:none; vertical-align:middle}
 .kr-schild.gross{width:44px; height:48px}
 .kr-schild svg{display:block; width:100%; height:100%; filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
+/* Die Punkte erscheinen nacheinander, ohne die Breite zu ändern: Nachbarn wie „Lobby verlassen“ bleiben stehen (Dennis 21.12. 01:17) */
 .kr-wartet::after{content:" …"; display:inline-block; width:1.6em; text-align:left; animation:kr-punkte 1.4s steps(4,end) infinite; overflow:hidden; vertical-align:bottom; white-space:nowrap}
-@keyframes kr-punkte{0%{width:0} 100%{width:1.6em}}
+@keyframes kr-punkte{0%{clip-path:inset(0 100% 0 0)} 100%{clip-path:inset(0 0 0 0)}}
 @keyframes kr-plopp{0%{transform:scale(0) rotate(-40deg); opacity:0} 70%{transform:scale(1.35) rotate(8deg); opacity:1} 100%{transform:none; opacity:1}}
 @keyframes kr-hoch{from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:none}}
 
@@ -1744,3 +1745,7 @@ button.zettel:hover .siegel{transform:translateX(2px) scale(1.08)}
 }
 .kr-rangkopf button .kurz{display:none}
 @media (max-width:1180px){ .kr-rangkopf button .lang{display:none} .kr-rangkopf button .kurz{display:inline} }
+/* Weltkarten-Wahl in der Rangliste (Dennis 21.12.2026, 1b) */
+.sg-kartenwahl{grid-template-columns:repeat(2,1fr)}
+.sg-kartenwahl button.tw{display:inline-flex; align-items:center; justify-content:center; gap:7px; white-space:nowrap}
+.sg-kartenwahl button.tw svg{width:22px; height:22px; flex:none}

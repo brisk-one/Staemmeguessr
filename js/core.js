@@ -300,11 +300,14 @@ function ranglisteListe(g) {
   const zeit = ZEITEN.indexOf(g.zeit || 0) >= 0 ? (g.zeit || 0) : null;
   if (zeit === null) return null;
   if (g.modus === "wer") return WER_STUFEN.indexOf(g.stufe) >= 0 ? "wer-" + g.stufe + "-" + zeit : null;
-  return RANGLISTEN.indexOf(g.modus) >= 0 && g.gebiet === "welt" && g.karte === "mono" ? g.modus + "-" + zeit : null;
+  return RANGLISTEN.indexOf(g.modus) >= 0 && g.gebiet === "welt" && KARTENLISTE.hasOwnProperty(g.karte) ? g.modus + KARTENLISTE[g.karte] + "-" + zeit : null;
 }
+/* Eigene Bestenlisten je Weltkarte (Dennis 21.12.2026 01:14, 1b): „Nur Dörfer“ ohne Zusatz, wie bisher, „Stammesfarben“ mit „-farben“ */
+const KARTENLISTE = {mono: "", staemme: "-farben"};
 function ranglisteTeilen(liste) {
-  const m = /^(.+)-(\d+)$/.exec(String(liste || ""));
-  return m && RANGLISTEN.indexOf(m[1]) >= 0 && ZEITEN.indexOf(+m[2]) >= 0 ? {basis: m[1], zeit: +m[2]} : null;
+  const m = /^(.+?)(-farben)?-(\d+)$/.exec(String(liste || ""));
+  if (!m || RANGLISTEN.indexOf(m[1]) < 0 || ZEITEN.indexOf(+m[3]) < 0 || (m[2] && m[1].startsWith("wer"))) return null;
+  return {basis: m[1], zeit: +m[3], karte: m[2] ? "staemme" : "mono"};
 }
 /* Ein Name für die Rangliste: 2 bis 20 Zeichen, ohne die Zeichen, die die Datenbank in Schlüsseln verbietet. Schlüssel = klein geschrieben. */
 function ranglisteName(text) {
@@ -319,7 +322,7 @@ function ranglisteOrdnen(obj) {
   return z;
 }
 
-const api = {RANGLISTEN, ranglisteListe, ranglisteTeilen, ranglisteName, ranglisteOrdnen, MODI, GEBIETE, KARTEN, ZEITEN, WER_STUFEN, WER_MIN, werGrenze, MAX_PUNKTE, AUFDECK_STUFEN, LOBBY_MAX, LOBBY_RUNDEN, RAENGE, rang, medaille, rangliste, hashText, zufall, mischen, neuerStartwert,
+const api = {RANGLISTEN, KARTENLISTE, ranglisteListe, ranglisteTeilen, ranglisteName, ranglisteOrdnen, MODI, GEBIETE, KARTEN, ZEITEN, WER_STUFEN, WER_MIN, werGrenze, MAX_PUNKTE, AUFDECK_STUFEN, LOBBY_MAX, LOBBY_RUNDEN, RAENGE, rang, medaille, rangliste, hashText, zufall, mischen, neuerStartwert,
              welt, dorf, fenster, kontinent, passt, wahlOptionen, waehleFenster, runden, rundeNr, abstand, punkte,
              rangTitel, laufzeit, tagBerlin, tagesStartwert, teilenText, zahl, einstellungen, linkBauen,
              linkLesen, codeErzeugen, codeLesen, ziffernVerdecken, werFrage};

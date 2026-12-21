@@ -586,7 +586,7 @@ const NAMENSFELDER = ".sg-regelkarte li b, .kr-mitspieler b, .platte b, .zettel 
                      ".sg-vergleichkopf b, .sg-halle-leer .sieger b, .sg-spielerwappen b, .kr-gez b, .kr-namensschild .txt b, " +
                      /* weitere einzeilige Texte, die sonst gekürzt würden (Prüfung 20.12.2026 19:50) */
                      ".kr-endliste .kr-rang .dist, .kr-rz .ort b, .kr-rz .ort small, .kr-rz .dist b, .kr-rz .dist small, .kr-ergebnisband .txt b, .kr-ergebnisband .txt small, " +
-                     "button.tw.kr-messing.klein, .kr-leg b, .kr-legende .kr-leg>b, .sg-kachel span";
+                     "button.tw.kr-messing.klein, .kr-leg b, .kr-legende .kr-leg>b, .sg-kachel span, .sg-listenkarte span";
 function namenEinpassen() {
   document.querySelectorAll(NAMENSFELDER).forEach(e => {
     if (!e.offsetParent) return;
@@ -1905,7 +1905,7 @@ function tagZeigen(alt) {
 /* ---------- Rangliste (Wunsch Dennis 20.12.2026 06:39; Entscheidungen 1a, 2b, 3a) ----------
    Tageswertung der Tagesrunde und Bestenliste je Spielart. Den Namen legt man einmal fest, danach landet jedes
    Ergebnis von selbst in der Liste. Die Liste wird geblättert, nie gescrollt. */
-const HALLE = {art: "tag", liste: "klassik", zeit: 0, datum: null, seite: 0, daten: [], vergleich: null, laeuft: 0};
+const HALLE = {art: "tag", liste: "klassik", zeit: 0, karte: "mono", datum: null, seite: 0, daten: [], vergleich: null, laeuft: 0};
 const LISTENNAME = {klassik: "Klassisch", aufdecken: "Aufdecken", erkunden: "Erkunden", staemme: "Stämme", "wer-leicht": "Wer wohnt hier? · Leicht", "wer-mittel": "Wer wohnt hier? · Mittel", "wer-schwer": "Wer wohnt hier? · Schwer"};
 function ichRang() { const r = lesen("k259-staemmeguessr-rang"); return r && r.k && r.name ? r : null; }
 function rangFarbe(k) { return LOBBYFARBEN[K.hashText(String(k)) % LOBBYFARBEN.length]; }
@@ -1997,7 +1997,7 @@ function platzZeigen(box, platz, von, wo) {
 async function ergebnisMelden(pl, summe, sig, platzBox) {
   const liste = K.ranglisteListe(G), tag = S.tag, wer = G.modus === "wer";
   sig.replaceChildren();
-  if (!liste && !tag) { sig.appendChild(hinweis(G.ausLink ? "Herausforderungen per Link zählen nicht für die Rangliste." : "Für die Bestenliste zählen Spiele auf der ganzen Welt mit Weltkarte „Nur Dörfer“.")); return; }
+  if (!liste && !tag) { sig.appendChild(hinweis(G.ausLink ? "Herausforderungen per Link zählen nicht für die Rangliste." : "Für die Bestenliste zählen nur Spiele auf der ganzen Welt.")); return; }
   let ich = ichRang();
   if (!ich) {
     const form = namensFormular(() => ergebnisMelden(pl, summe, sig, platzBox), "Unterschreibe die Urkunde", "Unterschreiben", "und sieh deinen Platz in der Rangliste. Der Name gilt auch für die Lobby.");
@@ -2043,8 +2043,8 @@ function halleZeigen(art, liste, datum) {
   zeitStoppen(); liveSchliessen(); G = null; S.phase = "halle";
   if (art) HALLE.art = art;
   const teil = K.ranglisteTeilen(liste);                             // Liste je Zeitlimit (Dennis 1c)
-  if (teil) { HALLE.liste = teil.basis; HALLE.zeit = teil.zeit; }
-  else if (!liste) HALLE.zeit = K.ZEITEN.indexOf(S.zeit) >= 0 ? S.zeit : 0;
+  if (teil) { HALLE.liste = teil.basis; HALLE.zeit = teil.zeit; HALLE.karte = teil.karte; }
+  else if (!liste) { HALLE.zeit = K.ZEITEN.indexOf(S.zeit) >= 0 ? S.zeit : 0; HALLE.karte = K.KARTENLISTE.hasOwnProperty(S.karte) ? S.karte : "mono"; }
   HALLE.datum = datum || K.tagBerlin(); HALLE.seite = 0; HALLE.vergleich = null;
   zeige("halle");
   halleLaden();
@@ -2057,7 +2057,7 @@ async function halleLaden() {
   $("halle-treppchen").replaceChildren(); $("halle-ich").replaceChildren(); $("halle-blaettern").hidden = true;
   let daten = [];
   try {
-    const [roh, namen] = await Promise.all([HALLE.art === "tag" ? L.Rangliste.tag(HALLE.datum) : L.Rangliste.bestenliste(HALLE.liste + "-" + HALLE.zeit), namenHolen()]);
+    const [roh, namen] = await Promise.all([HALLE.art === "tag" ? L.Rangliste.tag(HALLE.datum) : L.Rangliste.bestenliste(halleSchluessel()), namenHolen()]);
     daten = K.ranglisteOrdnen(roh);
     daten.forEach(e => { if (namen[e.k] && namen[e.k].name) e.n = namen[e.k].name; });   // umbenannte Spieler erscheinen mit neuem Namen
   }
@@ -2066,6 +2066,8 @@ async function halleLaden() {
   HALLE.daten = daten;
   halleStatistik(); halleTreppchen(); halleIch(); halleKnoepfe(); halleListe(false);
 }
+/* Schlüssel der gezeigten Bestenliste: Spielart, Weltkarte (außer bei Wer wohnt hier?), Zeitlimit */
+function halleSchluessel() { return HALLE.liste + (HALLE.liste.startsWith("wer") ? "" : K.KARTENLISTE[HALLE.karte] || "") + "-" + HALLE.zeit; }
 function halleWahl() {
   const box = $("halle-wahl");
   box.replaceChildren();
@@ -2093,6 +2095,18 @@ function halleWahl() {
     K.WER_STUFEN.forEach(w => { const b = knopf(STUFENNAME[w], "", () => { HALLE.liste = "wer-" + w; HALLE.seite = 0; halleLaden(); }); b.setAttribute("aria-pressed", String(HALLE.liste === "wer-" + w)); st.appendChild(b); });
     box.appendChild(st);
   }
+  /* Jede Weltkarte hat ihre eigene Liste (Dennis 21.12.2026, 1b) */
+  if (!HALLE.liste.startsWith("wer")) {
+    const kw = el("div", "sg-stufenwahl sg-kartenwahl");
+    K.KARTEN.forEach(k => {
+      const b = el("button", "tw"); b.type = "button"; b.setAttribute("aria-pressed", String(HALLE.karte === k));
+      b.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true">' + BILDCHEN.karte[k] + "</svg>";
+      b.appendChild(el("span", null, KARTENNAME[k]));
+      b.addEventListener("click", () => { HALLE.karte = k; HALLE.seite = 0; halleLaden(); });
+      kw.appendChild(b);
+    });
+    box.appendChild(kw);
+  }
   /* Jedes Zeitlimit hat seine eigene Liste (Dennis 1c) */
   const zw = el("div", "sg-zeitwahl");
   K.ZEITEN.forEach(z => {
@@ -2105,7 +2119,7 @@ function halleWahl() {
   });
   box.appendChild(zw);
   box.appendChild(hinweis(HALLE.liste.startsWith("wer") ? "Es zählt der beste Lauf je Name, bei dieser Schwierigkeit und diesem Zeitlimit."
-                                                       : "Es zählt der beste Lauf je Name. Gewertet werden Spiele auf der ganzen Welt mit Weltkarte „Nur Dörfer“ und diesem Zeitlimit."));
+                                                       : "Es zählt der beste Lauf je Name. Gewertet werden Spiele auf der ganzen Welt mit dieser Weltkarte und diesem Zeitlimit."));
 }
 /* Drei Messingmarken mit Zahlen zur Liste: wie viele dabei sind, der Schnitt, das Beste. */
 function halleStatistik() {
@@ -2230,7 +2244,7 @@ function halleKnoepfe() {
   if (HALLE.art === "tag") {
     const alt = lesen("k259-staemmeguessr-tag") || {};
     if (HALLE.datum === K.tagBerlin() && alt.tag !== HALLE.datum) kn.appendChild(knopfMit("flagge", "Tagesrunde spielen", "kr-haupt", () => { S.modus = "tag"; spielBeginnen(); }));
-  } else if (!HALLE.liste.startsWith("wer")) kn.appendChild(knopfMit("flagge", MODI[HALLE.liste].name + " spielen", "kr-haupt", () => { S.modus = HALLE.liste; S.gebiet = "welt"; S.karte = "mono"; S.zeit = HALLE.zeit; spielBeginnen(); }));
+  } else if (!HALLE.liste.startsWith("wer")) kn.appendChild(knopfMit("flagge", MODI[HALLE.liste].name + " spielen", "kr-haupt", () => { S.modus = HALLE.liste; S.gebiet = "welt"; S.karte = HALLE.karte; S.zeit = HALLE.zeit; spielBeginnen(); }));
   else kn.appendChild(knopfMit("flagge", "Wer wohnt hier? spielen", "kr-haupt", () => { S.modus = "wer"; S.werStufe = HALLE.liste.slice(4); S.zeit = HALLE.zeit; spielBeginnen(); }));
   kn.appendChild(knopfMit("haus", "Zum Start", "kr-gross", zumStart));
 }
@@ -2301,6 +2315,16 @@ function codeFormular(fertig) {
 
 /* ---------- Lobby: bis zu 20 Spieler, Rangliste nach Punkten (Dennis 20.12.2026 03:53) ---------- */
 function meinName() { const r = ichRang(); return r ? r.name : (lesen("k259-staemmeguessr-name") || "").trim().slice(0, 20) || "Spieler"; }
+/* Eigener Platz je Raum, im Browser gemerkt (höchstens 30 Räume); ohne Eintrag zählt ein Platz unter dem eigenen Ranglisten-Namen */
+const SITZE = "k259-staemmeguessr-sitze";
+function sitzMerken(id, k) { const s = lesen(SITZE) || {}; delete s[id]; s[id] = k; const ks = Object.keys(s); while (ks.length > 30) delete s[ks.shift()]; merken(SITZE, s); }
+function meinSitz(id, d) {
+  const s = (lesen(SITZE) || {})[id];
+  if (s && (d.host === s || (d.spieler && d.spieler[s]))) return s;
+  if (!ichRang()) return null;
+  const n = meinName().toLowerCase();
+  return lobbyIds(d).find(k => String(d.spieler[k].name || "").toLowerCase() === n) || null;
+}
 function lobbyIds(d) { return Object.keys((d && d.spieler) || {}).sort(); }
 function lobbyFarbe(d, k) { const i = lobbyIds(d).indexOf(k); return LOBBYFARBEN[(i < 0 ? 0 : i) % LOBBYFARBEN.length]; }
 function lobbyLebt(k) { return k === LV.ich || Date.now() - (LV.zuletzt[k] || 0) < 50000; }
@@ -2340,7 +2364,7 @@ async function lobbyEroeffnen(cfg) {
     await raum.schreiben("", {v: 2, erstellt: Date.now(), D: W.D, cfg: c, host: ich, spieler});
     await raum.verbinden();
   } catch (f) { liveFehler("Die Lobby ist gerade nicht erreichbar. Bitte versuche es später noch einmal."); return null; }
-  lobbyStarten(raum, ich);
+  sitzMerken(raum.id, ich); lobbyStarten(raum, ich);
   return raum.id;
 }
 async function lobbyGast(id, sofort) {
@@ -2351,11 +2375,19 @@ async function lobbyGast(id, sofort) {
   try { d = await raum.verbinden(); } catch (f) { liveFehler("Die Lobby ist gerade nicht erreichbar."); return; }
   if (!d || d.v !== 2 || d.ende) { raum.schliessen(); liveFehler("Diese Lobby gibt es nicht mehr."); return; }
   if (d.runde) { raum.schliessen(); liveFehler("Dieses Spiel hat schon begonnen."); return; }
+  /* Wer schon einen Platz an dieser Tafel hat, kehrt auf ihn zurück, statt ein zweites Mal beizutreten. Der Gastgeber bleibt
+     so dauerhaft Gastgeber, auch nach „Lobby verlassen“ oder einem geschlossenen Tab (Dennis 21.12.2026 01:18 und 01:20). */
+  const sitz = meinSitz(id, d);
+  if (sitz) {
+    try { await raum.ergaenzen("spieler/" + sitz, {name: meinName(), seen: Date.now()}); } catch (f) { raum.schliessen(); liveFehler("Der Beitritt hat nicht geklappt."); return; }
+    sitzMerken(id, sitz); lobbyStarten(raum, sitz);
+    return;
+  }
   if (lobbyIds(d).length >= K.LOBBY_MAX) { raum.schliessen(); liveFehler("Diese Lobby ist voll."); return; }
   if (sofort && ichRang()) {                                        // Revanche: ohne Umweg beitreten
     const ich = L.neueKennung();
     try { await raum.ergaenzen("spieler/" + ich, {name: meinName(), seen: Date.now()}); } catch (f) { raum.schliessen(); liveFehler("Der Beitritt hat nicht geklappt."); return; }
-    lobbyStarten(raum, ich);
+    sitzMerken(id, ich); lobbyStarten(raum, ich);
     return;
   }
   const p = el("section", "panel kr-lobby"), b = el("div", "body"), z = el("div", "zeile");
@@ -2365,7 +2397,7 @@ async function lobbyGast(id, sofort) {
   else z.append(knopfMit("leute", "Als " + meinName() + " beitreten", "kr-haupt", async () => {
     const ich = L.neueKennung();
     try { await raum.ergaenzen("spieler/" + ich, {name: meinName(), seen: Date.now()}); } catch (f) { raum.schliessen(); liveFehler("Der Beitritt hat nicht geklappt."); return; }
-    lobbyStarten(raum, ich);
+    sitzMerken(id, ich); lobbyStarten(raum, ich);
   }), knopf("Ablehnen", "kr-gross", () => { raum.schliessen(); zumStart(); }));
   b.classList.add("tafelsaal");
   b.append(lobbyKopf(gastgeber + " lädt dich in eine Lobby ein.", d), tafelrunde(d, null, id), z);
@@ -2375,6 +2407,7 @@ async function lobbyGast(id, sofort) {
 }
 function lobbyStarten(raum, ich) {
   LV.raum = raum; LV.ich = ich; LV.n = 0; LV.aufgeloest = 0; LV.tabelle = null; LV.zuletzt = {}; LV.gesehen = {};
+  S.phase = "lobby";             // sonst hielt lobbyStand den Raum nach einem vorigen Spiel („ende“) für beendet, und neue Mitspieler blieben unsichtbar (Dennis 21.12. 01:17)
   raum.bei(lobbyStand);
   LV.herz = setInterval(() => { raum.ergaenzen("spieler/" + ich, {seen: Date.now()}).catch(() => {}); aushangPflegen(raum.daten); }, 20000);
   LV.wache = setInterval(lobbyWache, 1000);
@@ -2508,7 +2541,7 @@ function lobbyZeichnen(d) {
 }
 function lobbyStand(d) {
   if (!LV.raum) return;
-  if (S.phase === "ende") { revancheKnopf(d); return; }             // nach dem Spiel hört der Raum nur noch auf eine Revanche
+  if (S.phase === "ende" && LV.n > 0) { revancheKnopf(d); return; } // nach dem Spiel hört der Raum nur noch auf eine Revanche
   if (!d) { liveFehler("Diese Lobby wurde geschlossen."); return; }
   lobbyIds(d).forEach(k => { const s = d.spieler[k].seen; if (LV.gesehen[k] !== s) { LV.gesehen[k] = s; LV.zuletzt[k] = Date.now(); } });
   aushangPflegen(d);
