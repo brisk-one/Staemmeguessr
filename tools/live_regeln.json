@@ -35,6 +35,12 @@
           "k": {
             ".validate": "newData.isString() && newData.val().length <= 8"
           },
+          "m": {
+            ".validate": "newData.isString() && newData.val().matches(/^(klassik|aufdecken|erkunden|staemme|wer)$/)"
+          },
+          "s": {
+            ".validate": "newData.isString() && newData.val().matches(/^(leicht|mittel|schwer)$/)"
+          },
           "$sonst": {
             ".validate": false
           }
@@ -79,6 +85,9 @@
               },
               "p": {
                 ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5000"
+              },
+              "w": {
+                ".validate": "newData.isNumber()"
               },
               "$sonst": {
                 ".validate": false
@@ -147,12 +156,12 @@
       },
       "allzeit": {
         "$liste": {
-          ".read": "$liste.matches(/^(klassik|aufdecken|erkunden|staemme|wer-leicht|wer-mittel|wer-schwer)(-farben)?-(0|20|40|60|90)$/)",
+          ".read": "$liste.matches(/^(klassik|aufdecken|erkunden|staemme|wer-leicht|wer-mittel|wer-schwer)(-farben)?-(0|10|20|30|40|50|60|90)$/)",
           ".indexOn": [
             "p"
           ],
           "$k": {
-            ".write": "$liste.matches(/^(klassik|aufdecken|erkunden|staemme|wer-leicht|wer-mittel|wer-schwer)(-farben)?-(0|20|40|60|90)$/) && (!data.exists() || newData.child('p').val() > data.child('p').val()) && newData.parent().parent().parent().child('beweis').child($k).child('t').val() === now",
+            ".write": "$liste.matches(/^(klassik|aufdecken|erkunden|staemme|wer-leicht|wer-mittel|wer-schwer)(-farben)?-(0|10|20|30|40|50|60|90)$/) && (!data.exists() || newData.child('p').val() > data.child('p').val()) && newData.parent().parent().parent().child('beweis').child($k).child('t').val() === now",
             ".validate": "newData.hasChildren(['n', 'p', 't']) && root.child('rangliste/spieler').child($k).child('name').val() === newData.child('n').val()",
             "p": {
               ".validate": "newData.isNumber() && newData.val() >= 0 && (($liste.beginsWith('wer') && newData.val() <= 10) || (!$liste.beginsWith('wer') && newData.val() <= 25000 && newData.val() === newData.parent().child('r/0').val() + newData.parent().child('r/1').val() + newData.parent().child('r/2').val() + newData.parent().child('r/3').val() + newData.parent().child('r/4').val()))"
@@ -235,6 +244,12 @@
         },
         "k": {
           ".validate": "newData.isString() && newData.val().length <= 8"
+        },
+        "m": {
+          ".validate": "newData.isString() && newData.val().matches(/^(klassik|aufdecken|erkunden|staemme|wer)$/)"
+        },
+        "st": {
+          ".validate": "newData.isString() && newData.val().matches(/^(leicht|mittel|schwer)$/)"
         },
         "$sonst": {
           ".validate": false

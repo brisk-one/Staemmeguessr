@@ -83,8 +83,8 @@ button.tw.sg-spielen .kr-zeichen{width:1.05em; height:1.05em; margin-right:.5em}
 
 .sg-abschnitt{max-width:1280px; margin:26px auto 12px; display:flex; align-items:center; gap:16px; font:700 15px/1.2 var(--titel); letter-spacing:.14em; text-transform:uppercase; color:var(--kr-titel-2)}
 .sg-abschnitt::after{content:""; flex:1; height:1px; background:linear-gradient(90deg,rgba(240,217,122,.55),transparent)}
-.sg-karten{display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:12px; max-width:1280px; margin:0 auto}
-@media (max-width:1180px){ .sg-karten{grid-template-columns:repeat(4,minmax(0,1fr))} }
+.sg-karten{display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px; max-width:1280px; margin:0 auto}
+@media (max-width:1180px){ .sg-karten{grid-template-columns:repeat(3,minmax(0,1fr))} }
 @media (max-width:640px){ .sg-karten{grid-template-columns:repeat(2,minmax(0,1fr))} }
 .sg-spielkarte{position:relative; display:grid; grid-template-rows:auto auto 1fr auto; gap:0; min-width:0; padding:7px 7px 9px; text-align:left; font:inherit; color:var(--ink); cursor:pointer;
   background:linear-gradient(#f6e8c2,#e9d5a2); border:1px solid #6b4310; border-radius:9px; box-shadow:inset 0 0 0 3px rgba(255,255,255,.3), 0 6px 0 #3f2607, 0 14px 18px rgba(0,0,0,.5);
@@ -991,7 +991,7 @@ button.tw.sg-vergleichzu{width:26px; height:26px; padding:0; border-radius:50%; 
 /* Mittlere Fenster 900 bis 1180 Pixel (Fund in der Kontrolle 20.12.2026 07:52): Spielkarten in einer Reihe und kompakt,
    Spielen-Knopf und Settings-Karte nebeneinander, damit nichts überlappt und nichts scrollt. */
 @media (min-width:900px) and (max-width:1180px){
-  .sg-karten{grid-template-columns:repeat(7,minmax(0,1fr)); gap:8px}
+  .sg-karten{grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px}
   .sg-spielkarte .text{display:none}
   .sg-spielkarte .bild{aspect-ratio:5/3}
   .sg-spielkarte b{white-space:normal; font-size:11.5px; line-height:1.15; min-height:2.3em; margin:6px 2px 2px}
@@ -1760,3 +1760,52 @@ button.zettel:hover .siegel{transform:translateX(2px) scale(1.08)}
 @keyframes lb-puls{0%,100%{box-shadow:inset 0 1px 0 rgba(255,220,180,.35), 0 2px 0 #3d0a04, 0 0 0 0 rgba(240,198,78,.5)} 50%{box-shadow:inset 0 1px 0 rgba(255,220,180,.35), 0 2px 0 #3d0a04, 0 0 0 5px rgba(240,198,78,0)}}
 @media (max-width:1180px){ .sg-lobbyband span{display:none} }
 .platte.weg{opacity:.5; filter:saturate(.5)}
+/* „Lobby eröffnen“ am Aushang als blaues Gildensiegel (Dennis 21.12.2026 01:39, 6c): Goldrahmen mit Nieten wie der Spielen-Knopf,
+   das Zeichen auf einer blauen Lacksiegel-Münze, darunter Spielart und Platz. Hängt unten am Brett. */
+.sg-brettfuss{display:grid; justify-items:center; gap:10px; width:100%}
+.sg-brettfuss button.tw.kr-messing.klein[hidden]{display:none}
+.sg-lobbyknopf{--niet:radial-gradient(circle at 9px 9px,#fff0b0 0 1.7px,#8a6414 2.5px,transparent 3.2px),
+    radial-gradient(circle at calc(100% - 9px) 9px,#fff0b0 0 1.7px,#8a6414 2.5px,transparent 3.2px),
+    radial-gradient(circle at 9px calc(100% - 9px),#fff0b0 0 1.7px,#8a6414 2.5px,transparent 3.2px),
+    radial-gradient(circle at calc(100% - 9px) calc(100% - 9px),#fff0b0 0 1.7px,#8a6414 2.5px,transparent 3.2px);
+  --ring:inset 0 0 0 4px #17306e, inset 0 0 0 5px rgba(190,215,255,.45), 0 0 0 2px #0a1638;
+  position:relative; display:flex; align-items:center; gap:14px; width:min(100%,360px); padding:9px 26px 9px 9px; cursor:pointer; text-align:left; font:inherit; color:#f4ecd6;
+  border:2px solid #e3bb5c; border-radius:12px; text-shadow:0 2px 0 rgba(5,12,40,.55);
+  background:var(--niet), radial-gradient(120% 80% at 50% 0%,rgba(190,215,255,.26),transparent 60%), linear-gradient(#3a63bd,#1f418f 55%,#142c66);
+  box-shadow:var(--ring), 0 6px 0 #0a1638, 0 13px 18px rgba(0,0,0,.5); transition:filter .2s var(--sanft), transform .2s var(--sanft)}
+.sg-lobbyknopf .kr-zeichen{flex:none; width:46px; height:46px; padding:10px; margin:0; border-radius:50%; color:#3a2508;
+  background:radial-gradient(circle at 36% 30%,#fff3bd,#f0c64e 45%,#b8861c 82%,#8a6414);
+  box-shadow:0 0 0 2px #3a2a06, inset 0 -2px 3px rgba(90,50,0,.45), 0 3px 4px rgba(0,0,0,.45); outline:1px dashed rgba(23,48,110,.6); outline-offset:-5px}
+.sg-lobbyknopf .kr-zeichen svg{stroke-width:2.4}
+.sg-lobbyknopf .txt{display:grid; gap:4px; min-width:0}
+.sg-lobbyknopf b{font:700 18px/1.05 var(--titel); letter-spacing:.06em; color:#fff3d6; white-space:nowrap}
+.sg-lobbyknopf small{font:italic 13.5px/1.2 var(--serif); color:#d9e3ff; white-space:nowrap}
+.sg-lobbyknopf:hover:not(:disabled){filter:brightness(1.08); transform:translateY(-1px)}
+.sg-lobbyknopf:active:not(:disabled){transform:translateY(4px); box-shadow:var(--ring), 0 2px 0 #0a1638, 0 5px 9px rgba(0,0,0,.5)}
+.sg-lobbyknopf:disabled{cursor:not-allowed; filter:grayscale(.75) brightness(.85)}
+.sg-lobbyknopf:focus-visible{outline:3px solid #f6d36a; outline-offset:3px}
+.sg-lobbyknopf .greif{position:absolute; left:0; right:0; bottom:-8px; height:8px}
+@media (max-height:760px){ .sg-lobbyknopf{padding:6px 20px 6px 6px; gap:11px} .sg-lobbyknopf .kr-zeichen{width:38px; height:38px; padding:8px} .sg-lobbyknopf b{font-size:16px} .sg-lobbyknopf small{font-size:12.5px} }
+/* Spielart-Chip in der Lobby */
+.kr-chips .chip.art svg{stroke-width:1.8}
+/* Leerer Aushang in niedrigen Fenstern: kleiner Zettel statt keinem (Platz für den Lobby-Knopf) */
+.zettel.leer.knapp{margin-top:4px; padding:12px 14px 10px; gap:4px}
+.zettel.leer.knapp svg{display:none}
+.zettel.leer.knapp b{font-size:15px}
+.zettel.leer.knapp span{font-size:12.5px; line-height:1.35}
+.zettel.leer.winzig{padding:10px 12px 8px}
+.zettel.leer.winzig span{display:none}
+/* Wartesaal: Gastgeber stellt die Lobby ein (Dennis 3a) */
+.kr-chips button.tw.kr-cfgknopf{padding:6px 14px; font-size:12.5px; gap:6px; align-self:center}
+.kr-chips button.tw.kr-cfgknopf .kr-zeichen{width:15px; height:15px; margin:0}
+.sg-lobbyeinst{width:min(640px,94vw)}
+.sg-lobbyeinst h2{margin:0 0 2px; text-align:center}
+.sg-lobbyeinst .unter{margin:0 0 14px; text-align:center; font:italic 14px/1.4 var(--serif); color:#5c4415}
+.sg-lobbyeinst .inhalt{display:grid; gap:14px}
+.sg-lobbyeinst .sg-wahl{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
+.sg-lobbyeinst .sg-kachel svg{width:34px; height:34px}
+.sg-lobbyeinst .kr-knoepfe{margin-top:16px; display:flex; justify-content:center}
+.zettel .bildchen .art svg{stroke-width:1.8}
+.sg-dialog.sg-lobbyeinst{max-width:min(660px,94vw)}
+.sg-lobbyeinst .sg-wahl{grid-template-columns:repeat(auto-fill,minmax(108px,1fr))}
+.sg-lobbyeinst .r-zeit .sg-wahl{grid-template-columns:repeat(6,minmax(0,1fr))}

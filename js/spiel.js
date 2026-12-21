@@ -24,7 +24,7 @@ const BILD = {
   tag: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/>',
   lobby: '<circle cx="8" cy="9" r="3"/><circle cx="17" cy="10" r="2.4"/><path d="M2.5 20c.5-3.4 2.6-5.2 5.5-5.2s5 1.8 5.5 5.2M14.5 15.2c.8-.4 1.6-.6 2.5-.6 2.3 0 4 1.5 4.5 4.4"/>',
 };
-const ZEITNAME = {0: "Ohne", 20: "20 s", 40: "40 s", 60: "60 s", 90: "90 s"};
+const ZEITNAME = {0: "Ohne", 10: "10 s", 20: "20 s", 30: "30 s", 40: "40 s", 50: "50 s", 60: "60 s"};
 const GEBIETNAME = {welt: "Ganze Welt", front: "Fronten", rand: "Weltrand", stamm: "Ein Stamm"};
 const KARTENNAME = {mono: "Nur Dörfer", staemme: "Stammesfarben"};
 /* Darstellung der Dörfer im Ausschnitt (Wunsch Dennis 20.12.2026 03:11): reine Ansichtssache, deshalb nicht im Link und nicht im Raum der Lobby. */
@@ -45,7 +45,7 @@ const PAL = () => PALETTEN.classic;
 const MAX_ZOOM = 3.2, UMSEHEN = 15;
 
 let W = null, MB = null, AG_MIN = 35, G = null, EBENEN = {}, LAND = null;
-const S = {modus: "klassik", zeit: 0, gebiet: "welt", stamm: 0, karte: "mono", dorf: "bild", werStufe: "mittel", phase: "start", fenster: [], erg: [], r: 0,
+const S = {modus: "klassik", zeit: 30, gebiet: "welt", stamm: 0, karte: "mono", dorf: "bild", werStufe: "mittel", phase: "start", fenster: [], erg: [], r: 0,
            stufe: 0, sicht: null, pin: null, andere: [], hover: -1, farben: new Map(), wer: null, antwort: null,
            timer: null, ende: 0, rest: null, einladung: null, tag: null};
 const AUS = {cv: null, g: null, px: 0, css: 0, dpr: 1};
@@ -103,7 +103,7 @@ function spielerFarbe(p) {
 }
 function effektiv() {
   if (S.modus === "tag") return {zeit: 0, gebiet: "welt", stamm: 0, karte: "mono", stufe: "mittel"};
-  return {zeit: S.modus === "lobby" && !S.zeit ? 40 : S.zeit, gebiet: S.gebiet, stamm: S.gebiet === "stamm" ? S.stamm : 0, karte: S.karte, stufe: S.werStufe};
+  return {zeit: S.zeit, gebiet: S.gebiet, stamm: S.gebiet === "stamm" ? S.stamm : 0, karte: S.karte, stufe: S.werStufe};
 }
 function einstText(e) {
   return "Zeitlimit: " + ZEITNAME[e.zeit] + " · Gebiet: " + (e.gebiet === "stamm" && W.stamm.get(e.stamm) ? W.stamm.get(e.stamm).tag : GEBIETNAME[e.gebiet]) +
@@ -251,7 +251,7 @@ function tonCtx() {
     if (!TON.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
-      TON.ctx = new AC(); TON.master = TON.ctx.createGain(); TON.master.gain.value = 0.22; TON.master.connect(TON.ctx.destination);
+      TON.ctx = new AC(); TON.master = TON.ctx.createGain(); TON.master.gain.value = 0.3; TON.master.connect(TON.ctx.destination);
     }
     if (TON.ctx.state === "suspended") TON.ctx.resume();
     return TON.ctx;
@@ -293,7 +293,17 @@ const TOENE = {
     noten.forEach((f, i) => { const lang = i === noten.length - 1; klang(c, t + i * 0.13, "sawtooth", f, f, 0.015, lang ? 0.5 : 0.12, 0.3, 2100); klang(c, t + i * 0.13, "square", f / 2, f / 2, 0.015, lang ? 0.5 : 0.12, 0.08, 900); });
   },
   falsch(c, t) { klang(c, t, "triangle", 196, 150, 0.01, 0.34, 0.5, 900); },
-  tick(c, t) { klang(c, t, "square", 1300, 1250, 0.001, 0.025, 0.12, 3000); },
+  tick(c, t, rest) {                                                // Uhrwerk in den letzten Sekunden: Tick und Tack im Wechsel, die letzten drei lauter
+    const laut = rest <= 3 ? 0.95 : 0.6, f = rest % 2 ? 2400 : 1700;
+    const r = rauschen(c, 0.03), bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = f; bp.Q.value = 6;
+    r.connect(bp); bp.connect(huelle(c, t, 0.001, 0.028, laut)); r.start(t);
+    klang(c, t, "triangle", f / 2, f / 2.2, 0.001, 0.04, laut * 0.5, 2600);
+  },
+  klack(c, t) {                                                     // Holz-Klacken beim Klick (Dennis 21.12.2026 01:27, 1a): kurzer Anschlag plus hohler Körper
+    const r = rauschen(c, 0.04), f = c.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1900; f.Q.value = 3.5;
+    r.connect(f); f.connect(huelle(c, t, 0.001, 0.035, 0.55)); r.start(t);
+    klang(c, t, "triangle", 340, 260, 0.001, 0.055, 0.35, 1600);
+  },
   knall(c, t) {                                                     // die Lunte ist abgebrannt
     const r = rauschen(c, 0.5), f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 420;
     r.connect(f); f.connect(huelle(c, t, 0.005, 0.42, 1)); r.start(t); klang(c, t, "sine", 90, 40, 0.005, 0.35, 0.7);
@@ -313,6 +323,13 @@ function tonSchalter() {
   return b;
 }
 
+/* Klicks auf Knöpfe, Spielarten und Zettel klacken leise. Kein Hover-Klang (Dennis 1a). Knöpfe mit eigenem Ton (Lautsprecher) bleiben still. */
+document.addEventListener("click", ev => {
+  const z = ev.target.closest && ev.target.closest("button, .sg-spielkarte, a.sg-marke");
+  if (!z || z.disabled || z.closest(".sg-ton")) return;
+  ton("klack");
+}, true);
+
 /* ---------- Start ---------- */
 const SEGS = [];
 /* Regeln als bebilderte Kacheln im Regelbuch (Wunsch Dennis 20.12.2026 06:05) */
@@ -324,7 +341,7 @@ const sanduhrBild = anteil => '<path d="M12 6h16M12 34h16" stroke="' + I + '" st
   (anteil > 0 ? '<path d="M' + (20 - 5.5 * anteil) + ' ' + (34 - 7 * anteil) + 'q' + 5.5 * anteil + ' -' + 3 * anteil + ' ' + 11 * anteil + ' 0V33H' + (20 - 5.5 * anteil) + 'z" fill="#d9a62e"/><path d="M' + (20 - 3.5 * (1 - anteil)) + ' ' + (11 + 6 * anteil) + 'h' + 7 * (1 - anteil) + 'l-3.5 5z" fill="#d9a62e"/><path d="M20 20v' + (13 - 7 * anteil) + '" stroke="#d9a62e" stroke-width="1.2"/>' : '');
 const BILDCHEN = {
   zeit: {0: '<path d="M9 20c0-5 4-8 7-8 5 0 8 16 13 16 3 0 6-3 6-8s-3-8-6-8c-5 0-8 16-13 16-3 0-7-3-7-8z" fill="none" stroke="' + I + '" stroke-width="2.6"/>',
-         20: sanduhr(0.25, 20), 40: sanduhr(0.5, 40), 60: sanduhr(0.75, 60), 90: sanduhr(1, 90)},
+         10: sanduhr(1 / 6, 10), 20: sanduhr(2 / 6, 20), 30: sanduhr(3 / 6, 30), 40: sanduhr(4 / 6, 40), 50: sanduhr(5 / 6, 50), 60: sanduhr(1, 60)},
   gebiet: {welt: '<circle cx="20" cy="20" r="14" fill="#c9a865" stroke="' + I + '" stroke-width="2"/><g fill="#7a5426" opacity=".75"><circle cx="15" cy="15" r="1.6"/><circle cx="23" cy="13" r="1.6"/><circle cx="26" cy="21" r="1.6"/><circle cx="18" cy="24" r="1.6"/><circle cx="13" cy="21" r="1.6"/><circle cx="21" cy="29" r="1.6"/><circle cx="28" cy="28" r="1.4"/><circle cx="20" cy="18" r="1.6"/></g>',
            front: '<path d="M8 32L30 8M30 8l-6 1 5 5zM11 29l-3-3M8 26l6 6" stroke="' + I + '" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 32L10 8M10 8l6 1-5 5zM29 29l3-3M32 26l-6 6" stroke="#a8291a" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
            rand: '<circle cx="20" cy="20" r="14" fill="#efdcae" stroke="' + I + '" stroke-width="2"/><circle cx="20" cy="20" r="14" fill="none" stroke="#a8291a" stroke-width="4.5" stroke-dasharray="5 3"/><circle cx="20" cy="20" r="7" fill="#c9a865" stroke="' + I + '" stroke-width="1.4"/>',
@@ -454,7 +471,7 @@ function heldStoppen() { HELD.lauf = false; }
 function bestwert(modus) { return (lesen("k259-staemmeguessr-best") || {})[modus] || 0; }
 function startBauen() {
   const box = $("modi");
-  Object.keys(MODI).forEach(id => {
+  Object.keys(MODI).filter(id => id !== "lobby").forEach(id => {      // die Lobby ist keine Spielart mehr, sie eröffnet man am Aushang (Dennis 21.12.2026 01:27 und 01:39)
     const b = el("button", "sg-spielkarte"), bild = el("span", "bild"), fuss = el("span", "fuss");
     b.type = "button"; b.setAttribute("role", "radio"); b.dataset.modus = id;
     bild.innerHTML = '<svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + KARTENBILD[id] + "</svg>";
@@ -514,7 +531,7 @@ function startAktualisieren() {
   sel.hidden = fest || S.gebiet !== "stamm"; sel.value = String(S.stamm || 0);
   /* Regelbuch: für welche Spielart, was hier nicht geht, und die Plaketten unter dem Spielen-Knopf */
   $("regel-fuer").textContent = "Für die Spielart " + MODI[S.modus].name;
-  $("h-zeit").textContent = S.modus === "lobby" ? "In der Lobby gilt immer ein Zeitlimit, ohne Wahl sind es 40 Sekunden." : "";
+  $("h-zeit").textContent = !S.zeit && S.modus !== "tag" ? "Eine Lobby läuft immer mit Zeitlimit, ohne Wahl mit 30 Sekunden." : "";
   $("r-karte").hidden = S.modus === "wer";
   $("h-fest").textContent = fest ? "Die Tagesrunde hat feste Regeln, damit alle dieselbe Runde spielen. Nur die Dörfer kannst du dir anders anzeigen lassen." : "";
   /* Unter jeder Einstellung steht, was sie bewirkt (Review C1) */
@@ -547,12 +564,6 @@ function startAktualisieren() {
       zeile.append(mitKurz(knopfMit("flagge", "Tagesrunde spielen", "sg-spielen", () => spielBeginnen()), "Spielen"),
                    hinweis("Runde vom " + datumDe(heute) + ". Fünf Gebiete, ohne Zeitlimit, für alle gleich."));
     }
-  } else if (S.modus === "lobby") {
-    if (L.verfuegbar()) {
-      const auf = mitKurz(knopfMit("leute", "Lobby eröffnen", "sg-spielen", () => ichRang() ? lobbyEroeffnen() : nameErfragen(() => lobbyEroeffnen())), "Eröffnen");
-      auf.disabled = fehltStamm;
-      zeile.append(auf);                                             // der Satz dazu steht in der Bestwertzeile, damit der Startbereich nicht wächst
-    } else zeile.append(hinweis("Die Lobby ist gerade nicht erreichbar."));
   } else {
     const los = mitKurz(knopfMit("flagge", name === "Wer wohnt hier?" ? "Wer wohnt hier? spielen" : name + " spielen", "sg-spielen", () => spielBeginnen()), "Spielen");
     los.disabled = fehltStamm;
@@ -563,8 +574,7 @@ function startAktualisieren() {
   $("halle-auf").classList.toggle("neu", !!lesen("k259-staemmeguessr-neu"));
   const bz = $("bestzeile");
   bz.replaceChildren();
-  if (S.modus === "lobby") bz.textContent = (ichRang() ? "Du spielst als " + ichRang().name + ". " : "") + "Bis zu " + K.LOBBY_MAX + " Spieler treten über den Link oder den Aushang bei, es zählt nur der Platz am Ende.";
-  else if (best) bz.append("Dein Bestwert in " + nameSatz + ": ", el("b", null, S.modus === "wer" ? best + " von 10" : K.zahl(best) + " Punkte"),
+  if (best) bz.append("Dein Bestwert in " + nameSatz + ": ", el("b", null, S.modus === "wer" ? best + " von 10" : K.zahl(best) + " Punkte"),
                            S.modus === "wer" ? "" : " · " + K.rangTitel(best, MODI[S.modus].runden * K.MAX_PUNKTE));
   else bz.textContent = "Noch kein Bestwert in " + nameSatz + ". " + (S.modus === "wer" ? "Zehn Fragen, eine Antwort aus vieren." : "Fünf Runden, höchstens 25.000 Punkte.");
 }
@@ -634,9 +644,7 @@ function aushangText(n) { return n ? (n === 1 ? "Eine wartet auf Mitspieler" : n
 /* Aushang auf dem Start, sobald die Lobby gewählt ist (Dennis 20.12.2026 19:19 und 19:24): links neben der Settings-Karte, wo die
    Titelspalte breit genug ist; sonst als Brett rechts statt der Karte. Jede offene Lobby ist ein Zettel, ein Klick tritt bei. */
 function aushangSiegel() {
-  const n = AUSHANG.liste.length, karte = document.querySelector('.sg-spielkarte[data-modus="lobby"] .fuss>span');
-  if (karte) { karte.textContent = n ? (n === 1 ? "1 offene Lobby" : n + " offene Lobbys") : MODUSFUSS.lobby; karte.classList.toggle("offen", n > 0); }
-  const tisch = document.querySelector(".sg-tisch"), block = document.querySelector(".sg-startblock"), an = S.modus === "lobby" && L.verfuegbar();
+  const tisch = document.querySelector(".sg-tisch"), block = document.querySelector(".sg-startblock"), an = L.verfuegbar();   // der Aushang hängt immer (2a)
   if (!tisch || !block) return;
   document.body.classList.toggle("lobbymodus", an);
   let brett = $("aushangbrett"), liste = $("aushangliste");
@@ -669,24 +677,89 @@ function aushangFuellen(box, klein) {
     bild.append(ic(BILDCHEN.zeit[e.z] || BILDCHEN.zeit[0], e.z ? e.z + " Sekunden" : "Ohne Zeitlimit"),
                 ic(BILDCHEN.gebiet[e.g] || BILDCHEN.gebiet.welt, e.g === "stamm" && W.stamm.get(e.a) ? W.stamm.get(e.a).tag : GEBIETNAME[e.g] || GEBIETNAME.welt),
                 ic(BILDCHEN.karte[e.k] || BILDCHEN.karte.mono, KARTENNAME[e.k] || KARTENNAME.mono));
-    unter.append(el("small", null, e.s + " von " + K.LOBBY_MAX), bild);
+    const m = LOBBYARTEN.includes(e.m) ? e.m : "klassik", art = el("span", "art");
+    art.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="' + I + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + BILD[m] + "</svg>";
+    art.title = MODI[m].name;
+    bild.prepend(art);
+    unter.append(el("small", null, MODI[m].name + " · " + e.s + " von " + K.LOBBY_MAX), bild);
     t.append(el("b", null, e.n || "Spieler"), unter);
     siegel.appendChild(zeichen("pfeil"));
     z.append(schild(LOBBYFARBEN[i % LOBBYFARBEN.length], e.n), t, siegel, el("span", "greif"));
     z.addEventListener("click", () => lobbyGast(e.id));
     zettel.appendChild(z);
   });
-  mehr.appendChild(knopf(n > 1 ? "Alle " + n + " ansehen" : "Liste öffnen", "kr-messing", aushangFenster));
+  const alle = knopf(n > 1 ? "Alle " + n + " ansehen" : "Liste öffnen", "kr-messing klein", aushangFenster);
+  mehr.append(alle, lobbyKnopf());
   box.replaceChildren(kopf, zettel, mehr);
   requestAnimationFrame(() => {                                    // was nicht hineinpasst, steckt hinter „Alle ansehen“
-    const zs = [...zettel.children], h = zettel.clientHeight;
+    const zs = [...zettel.children], h = zettel.clientHeight, leer = zettel.querySelector(".zettel.leer");
     zs.forEach(z => { z.hidden = false; });
+    if (leer) {                                                       // der leere Zettel wird kleiner statt zu verschwinden
+      leer.classList.remove("knapp", "winzig");
+      if (leer.offsetTop + leer.offsetHeight > h + 1) leer.classList.add("knapp");
+      if (leer.offsetTop + leer.offsetHeight > h + 1) leer.classList.add("winzig");
+      return;
+    }
     const weg = zs.filter(z => z.offsetTop + z.offsetHeight > h + 1);
     weg.forEach(z => { z.hidden = true; });
-    mehr.hidden = !(n > 6 || weg.length > 0);
+    alle.hidden = !(n > 6 || (n > 0 && weg.length > 0));
   });
 }
 addEventListener("resize", () => { clearTimeout(aushangSiegel.t); aushangSiegel.t = setTimeout(() => { if (!$("start").hidden) aushangSiegel(); }, 150); });
+/* „Lobby eröffnen“ am Aushang (Dennis 21.12.2026 01:39, 6c): Gildensiegel in Blau, gleichrangig zum roten Spielen-Knopf.
+   Die Lobby übernimmt Spielart und Settings vom Start, die Tagesrunde spielt jeder allein. */
+function lobbyAufmachen() { if (S.modus === "tag") return; ichRang() ? lobbyEroeffnen() : nameErfragen(() => lobbyEroeffnen()); }
+/* Wartesaal: Der Gastgeber ändert Spielart und Settings, solange das Spiel nicht begonnen hat (Dennis 21.12.2026 01:29, 3a; auch in der Revanche). */
+function lobbyEinstellen() {
+  if (!LV.raum || !LV.raum.daten || LV.n) return;
+  const d = el("dialog", "sg-dialog sg-lobbyeinst"), inhalt = el("div", "inhalt"), kn = el("div", "kr-knoepfe");
+  const zu = () => { d.close(); d.remove(); };
+  const reihe = (titel, art, liste, aktuell, setzen) => {
+    const sec = el("section", "sg-regel r-" + art), box = el("div", "sg-wahl");
+    liste.forEach(([wert, text]) => {
+      const b = el("button", "sg-kachel");
+      b.type = "button"; b.setAttribute("aria-pressed", String(wert === aktuell));
+      b.innerHTML = art === "art" ? '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="' + I + '" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + BILD[wert] + "</svg>"
+                                  : '<svg viewBox="0 0 40 40" aria-hidden="true">' + (art === "stufe" ? stern(BILDCHEN.stufe[wert]) : BILDCHEN[art][wert]) + "</svg>";
+      b.appendChild(el("span", null, text));
+      b.addEventListener("click", () => setzen(wert));
+      box.appendChild(b);
+    });
+    sec.append(el("h3", null, titel), box);
+    return sec;
+  };
+  const zeichnen = () => {
+    if (!LV.raum || !LV.raum.daten || LV.n || !lobbyLeiter()) { zu(); return; }
+    const dd = LV.raum.daten, c = Object.assign({}, dd.cfg), m = lobbyArt(dd);
+    const schreiben = neu => {
+      const cfg = Object.assign({}, c, neu, {m: lobbyArt({cfg: Object.assign({}, c, neu)}), s: lobbyStufe({cfg: Object.assign({}, c, neu)})});
+      LV.raum.ergaenzen("cfg", cfg).then(() => setTimeout(zeichnen, 60)).catch(() => liveFehler("Die Änderung hat nicht geklappt."));
+    };
+    const gebiete = ["welt", "front", "rand"].map(g => [g, GEBIETNAME[g]]);
+    if (c.g === "stamm") gebiete.push(["stamm", W.stamm.get(c.a) ? W.stamm.get(c.a).tag : GEBIETNAME.stamm]);
+    inhalt.replaceChildren(
+      reihe("Spielart", "art", LOBBYARTEN.map(x => [x, MODI[x].name]), m, x => schreiben({m: x})),
+      reihe("Zeitlimit", "zeit", K.ZEITEN.filter(z => z > 0).map(z => [z, ZEITNAME[z]]), c.z, x => schreiben({z: x})),
+      reihe("Gebiet", "gebiet", gebiete, c.g, x => schreiben({g: x, a: x === "stamm" ? c.a : 0})),
+      m === "wer" ? reihe("Schwierigkeit", "stufe", K.WER_STUFEN.map(x => [x, STUFENNAME[x]]), lobbyStufe(dd), x => schreiben({s: x}))
+                  : reihe("Weltkarte", "karte", K.KARTEN.map(x => [x, KARTENNAME[x]]), c.k || "mono", x => schreiben({k: x})));
+  };
+  d.append(el("h2", null, "Lobby einstellen"), el("p", "unter", "Alle in der Lobby sehen die Änderung sofort."), inhalt, kn);
+  kn.appendChild(knopfMit("haken", "Fertig", "kr-haupt", zu));
+  d.addEventListener("cancel", ev => { ev.preventDefault(); zu(); });
+  document.body.appendChild(d); d.showModal();
+  zeichnen();
+}
+function lobbyKnopf() {
+  const b = el("button", "sg-lobbyknopf"), t = el("span", "txt"), tag = S.modus === "tag";
+  b.type = "button";
+  t.append(el("b", null, "Lobby eröffnen"), el("small", null, tag ? "Die Tagesrunde spielt jeder allein" : MODI[S.modus].name + " · bis zu " + K.LOBBY_MAX + " Spieler"));
+  b.append(zeichen("leute"), t, el("span", "greif"));
+  b.disabled = tag || (S.gebiet === "stamm" && !S.stamm);
+  b.title = tag ? "Wähle eine andere Spielart, um sie mit anderen zu spielen" : "Eine Lobby mit diesen Einstellungen eröffnen und Mitspieler einladen";
+  b.addEventListener("click", lobbyAufmachen);
+  return b;
+}
 function aushangFenster() {
   const d = el("dialog", "sg-dialog sg-aushang"), liste = el("div", "sg-aushangliste"), kn = el("div", "kr-knoepfe");
   const zu = () => { d.close(); d.remove(); };
@@ -699,7 +772,10 @@ function aushangFenster() {
     AUSHANG.liste.forEach((e, i) => {
       const z = el("div", "zeile"), t = el("div", "txt"), chips = el("div", "kr-chips");
       const chip = (svg, txt) => { const c = el("span", "chip"); c.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true">' + svg + "</svg>"; c.appendChild(el("span", null, txt)); return c; };
-      chips.append(chip(BILDCHEN.zeit[e.z] || BILDCHEN.zeit[0], e.z ? e.z + " s" : "Ohne Zeitlimit"),
+      const art = el("span", "chip art"), m = LOBBYARTEN.includes(e.m) ? e.m : "klassik";
+      art.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="' + I + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + BILD[m] + "</svg>";
+      art.appendChild(el("span", null, MODI[m].name + (m === "wer" && STUFENNAME[e.st] ? ", " + STUFENNAME[e.st] : "")));
+      chips.append(art, chip(BILDCHEN.zeit[e.z] || BILDCHEN.zeit[0], e.z ? e.z + " s" : "Ohne Zeitlimit"),
                    chip(BILDCHEN.gebiet[e.g] || BILDCHEN.gebiet.welt, e.g === "stamm" && W.stamm.get(e.a) ? W.stamm.get(e.a).tag : GEBIETNAME[e.g] || GEBIETNAME.welt),
                    chip(BILDCHEN.karte[e.k] || BILDCHEN.karte.mono, KARTENNAME[e.k] || KARTENNAME.mono));
       t.append(el("b", null, e.n || "Spieler"), el("small", null, e.s + " von " + K.LOBBY_MAX + " Plätzen besetzt"), chips);
@@ -707,7 +783,9 @@ function aushangFenster() {
       liste.appendChild(z);
     });
   };
-  kn.append(knopfMit("leute", "Selbst eröffnen", "kr-messing", () => { zu(); S.modus = "lobby"; ichRang() ? lobbyEroeffnen() : nameErfragen(() => lobbyEroeffnen()); }),
+  const selbst = knopfMit("leute", "Selbst eröffnen", "kr-messing", () => { zu(); lobbyAufmachen(); });
+  selbst.disabled = S.modus === "tag";
+  kn.append(selbst,
             knopf("Schließen", "kr-gross", zu));
   d.append(el("h2", null, "Offene Lobbys"), hinweis("Öffentliche Lobbys, die gerade auf Mitspieler warten. Ein Klick, und du sitzt mit an der Tafel."), liste, kn);
   d.addEventListener("cancel", ev => { ev.preventDefault(); zu(); });
@@ -722,7 +800,8 @@ function aushangPflegen(d) {
   const zeigen = !!d && d.v === 2 && !d.runde && !d.ende && !LV.n && d.o !== false && ids.length < K.LOBBY_MAX;
   if (!zeigen) { if (AUSHANG.gepflegt !== "weg:" + id) { AUSHANG.gepflegt = "weg:" + id; L.Aushang.entfernen(id).catch(() => {}); } return; }
   const host = (d.spieler[d.host] && d.spieler[d.host].name) || meinName();
-  const e = {n: String(host).slice(0, 20), s: ids.length, z: c.z || 0, g: c.g || "welt", a: c.a || 0, k: c.k || "mono"}, schluessel = id + JSON.stringify(e);
+  const e = {n: String(host).slice(0, 20), s: ids.length, z: c.z || 0, g: c.g || "welt", a: c.a || 0, k: c.k || "mono", m: lobbyArt(d)}, schluessel = id + JSON.stringify(e);
+  if (e.m === "wer") e.st = lobbyStufe(d);
   if (schluessel === AUSHANG.gepflegt && Date.now() - AUSHANG.gepflegtUm < 20000) return;
   AUSHANG.gepflegt = schluessel; AUSHANG.gepflegtUm = Date.now();
   L.Aushang.setzen(id, e).catch(() => { AUSHANG.gepflegt = ""; });
@@ -936,7 +1015,7 @@ function zeitBild() {
 function tick() {
   S.rest = Math.max(0, Math.ceil((S.ende - Date.now()) / 1000));
   const knapp = S.rest <= 10;
-  if (S.rest > 0 && S.rest <= 5 && S.letzterTick !== S.rest) { S.letzterTick = S.rest; ton("tick"); }   // die letzten Sekunden ticken
+  if (S.rest > 0 && S.rest <= 5 && S.letzterTick !== S.rest) { S.letzterTick = S.rest; ton("tick", S.rest); }   // die letzten Sekunden ticken (lauter seit Dennis 21.12.2026 01:41)
   $("lunte-zahl").textContent = S.rest >= 60 ? Math.floor(S.rest / 60) + ":" + String(S.rest % 60).padStart(2, "0") : String(S.rest);
   $("lunte").classList.toggle("knapp", knapp); $("buehne").classList.toggle("knapp", knapp && S.rest > 0);
   if (Date.now() >= S.ende) {
@@ -959,6 +1038,12 @@ function tippAbgeben() {
 function werAntwort(p) {
   if (S.phase !== "runde") return;
   zeitStoppen();
+  if (G.live) {                                                     // in der Lobby: Antwort abgeben, aufgelöst wird für alle zugleich
+    S.antwort = p;
+    $("wahl").querySelectorAll("button").forEach(b => { b.disabled = true; b.classList.toggle("gewaehlt", +b.dataset.p === p); });
+    liveTipp(p === S.wer.ziel ? 1 : 0, p);
+    return;
+  }
   S.antwort = p;
   S.erg[S.r] = {f: S.fenster[S.r], p: p === S.wer.ziel ? 1 : 0, ziel: S.wer.ziel, wahl: p};
   if (p === S.wer.ziel) ton("fanfare", 2, 0.35); else ton("falsch", null, 0.3);
@@ -998,7 +1083,7 @@ function aufloesen() {
 function weiter() {
   if (S.phase !== "aufloesung") return;
   if (G.probe) { probeEnde(); return; }
-  if (G.live) { if (LV.n >= K.LOBBY_RUNDEN) lobbyEnde(); else lobbyNaechste(); return; }
+  if (G.live) { if (LV.n >= G.runden) lobbyEnde(); else lobbyNaechste(); return; }
   if (S.r + 1 < S.fenster.length) { S.r++; rundeBeginnen(); } else ende();
 }
 
@@ -1012,7 +1097,7 @@ function wert(label, text, cls, id) {
 /* Ein Punkt je Runde, gefärbt wie die Medaille der Runde. */
 /* Rundenschilde: leer, die laufende Runde leuchtet, gespielte färben sich wie ihre Medaille (Wunsch Dennis 20.12.2026 06:39). */
 function pips() {
-  const box = el("span", "kr-pips"), n = G.live ? K.LOBBY_RUNDEN : S.fenster.length;
+  const box = el("span", "kr-pips"), n = G.live ? G.runden : S.fenster.length;
   box.classList.toggle("viele", n > 6);
   for (let i = 0; i < n; i++) {
     const e = S.erg[i], p = el("i");
@@ -1028,7 +1113,7 @@ function kopf() {
   const karte = el("span", "kr-modkarte");
   karte.innerHTML = '<svg viewBox="0 0 120 80" aria-hidden="true">' + (KARTENBILD[G.modus] || KARTENBILD.klassik) + "</svg>";
   box.replaceChildren(karte, el("span", "name", MODI[G.modus].name));
-  box.append(wert("Runde", (S.r + 1) + " von " + (G.live ? K.LOBBY_RUNDEN : S.fenster.length)), pips(),
+  box.append(wert("Runde", (S.r + 1) + " von " + (G.live ? G.runden : S.fenster.length)), pips(),
              G.modus === "wer" ? wert("Richtig", String(summe)) : wert("Punkte", K.zahl(summe), "", "kr-summe"));
   if (G.live && LV.tabelle && LV.tabelle.length) {
     const ich = LV.tabelle.find(z => z.k === LV.ich);
@@ -1123,13 +1208,13 @@ function aktionen() {
   }
   if (S.phase === "warten") {
     const gt = lobbyGetippt();
-    w.appendChild(el("p", "kr-hinweis kr-wartet", "Dein Tipp ist abgegeben. " + gt.da + " von " + gt.alle + " haben getippt"));
+    w.appendChild(el("p", "kr-hinweis kr-wartet", (G.modus === "wer" ? "Deine Antwort ist abgegeben. " + gt.da + " von " + gt.alle + " haben geantwortet" : "Dein Tipp ist abgegeben. " + gt.da + " von " + gt.alle + " haben getippt")));
     return;
   }
   /* Auflösung: Das Ergebnis steht im Band über der Weltkarte (Review F2), hier bleibt nur der Weg weiter. */
   a.appendChild(hinweis(G.modus === "wer" ? "Hier wohnt " + W.spieler[S.erg[S.r].ziel][1] + "." : "Das Gebiet liegt in " + K.kontinent(f.x0 + f.gr / 2, f.y0 + f.gr / 2) + ". Fahre über die Dörfer, um sie dir anzusehen."));
   if (G.live) {
-    if (LV.n >= K.LOBBY_RUNDEN) w.appendChild(knopfMit("krone", "Zur Siegerehrung", "kr-haupt", lobbyEnde));
+    if (LV.n >= G.runden) w.appendChild(knopfMit("krone", "Zur Siegerehrung", "kr-haupt", lobbyEnde));
     else if (lobbyLeiter()) w.append(hinweis("Weiter mit Enter oder Leertaste."), knopfMit("pfeil", "Nächste Runde", "kr-haupt", weiter));
     else w.appendChild(el("p", "kr-hinweis kr-wartet", "Der Gastgeber startet die nächste Runde"));
   } else if (G.probe) w.append(hinweis("Das war die Proberunde."), knopfMit("haken", "Proberunde beenden", "kr-haupt", weiter));
@@ -1149,6 +1234,7 @@ function werWahl() {
   box.replaceChildren();
   S.wer.optionen.forEach((p, i) => {
     const b = namensSchild(p, "", "button");
+    b.dataset.p = p;
     b.type = "button"; b.style.animationDelay = (0.08 + i * 0.07) + "s";
     b.prepend(el("span", "taste", String(i + 1)));
     b.addEventListener("click", () => werAntwort(p));
@@ -2334,7 +2420,22 @@ function meinSitz(id, d) {
   const n = meinName().toLowerCase();
   return lobbyIds(d).find(k => String(d.spieler[k].name || "").toLowerCase() === n) || null;
 }
-function lobbyIds(d) { return Object.keys((d && d.spieler) || {}).sort(); }
+/* Lobby für jede Spielart außer der Tagesrunde (Dennis 21.12.2026 01:27, 2a und 3a): Spielart und Stufe stehen im Raum,
+   die Regeln je Spielart sind die des Einzelspiels. Alte Räume ohne Spielart gelten als Klassisch. */
+const LOBBYARTEN = ["klassik", "aufdecken", "erkunden", "staemme", "wer"];
+function lobbyArt(d) { const m = d && d.cfg && d.cfg.m; return LOBBYARTEN.includes(m) ? m : "klassik"; }
+function lobbyStufe(d) { const st = d && d.cfg && d.cfg.s; return STUFENNAME[st] ? st : "mittel"; }
+function lobbyRunden(d) { return MODI[lobbyArt(d)].runden; }
+function lobbyCfg() {                                               // aus Spielart und Settings des Starts
+  const e = effektiv(), m = LOBBYARTEN.includes(S.modus) ? S.modus : "klassik";
+  return {z: e.zeit || 30, g: e.gebiet, a: e.stamm, k: e.karte, m, s: e.stufe};
+}
+/* Reihenfolge am Tisch: der Gastgeber zuerst, dann alle in der Reihenfolge ihres Beitritts (Dennis 21.12.2026 01:40). */
+function lobbyIds(d) {
+  const ids = Object.keys((d && d.spieler) || {}).sort(), h = ids.indexOf(d && d.host);
+  if (h > 0) ids.unshift(ids.splice(h, 1)[0]);
+  return ids;
+}
 function lobbyFarbe(d, k) { const i = lobbyIds(d).indexOf(k); return LOBBYFARBEN[(i < 0 ? 0 : i) % LOBBYFARBEN.length]; }
 function lobbyLebt(k, frist) { return k === LV.ich || Date.now() - (LV.zuletzt[k] || 0) < (frist || 50000); }
 /* In der Lobby bleiben, auch auf der Startseite, in der Rangliste oder mit dem Tab im Hintergrund (Dennis 21.12.2026 01:21):
@@ -2397,7 +2498,7 @@ async function lobbyEroeffnen(cfg) {
   if (imWartesaal() && !(await lobbyWechsel("Wenn du eine neue eröffnest, gibst du deinen Platz dort auf."))) return null;
   liveSchliessen();
   const e = effektiv(), raum = new L.Raum(L.neueId()), ich = L.neueKennung(), spieler = {};
-  const c = cfg && typeof cfg.g === "string" ? {z: cfg.z, g: cfg.g, a: cfg.a, k: cfg.k} : {z: e.zeit, g: e.gebiet, a: e.stamm, k: e.karte};   // Revanche übernimmt die Regeln
+  const c = cfg && typeof cfg.g === "string" ? {z: cfg.z, g: cfg.g, a: cfg.a, k: cfg.k, m: lobbyArt({cfg}), s: lobbyStufe({cfg})} : lobbyCfg();   // Revanche übernimmt die Regeln
   spieler[ich] = {name: meinName(), seen: Date.now()};
   try {
     await raum.schreiben("", {v: 2, erstellt: Date.now(), D: W.D, cfg: c, host: ich, spieler});
@@ -2406,7 +2507,7 @@ async function lobbyEroeffnen(cfg) {
   sitzMerken(raum.id, ich); lobbyStarten(raum, ich);
   return raum.id;
 }
-async function lobbyGast(id, sofort) {
+async function lobbyGast(id, sofort, leitung) {   // leitung: kommt als Gastgeber der vorigen Lobby zur Revanche und übernimmt die Leitung (Dennis 7a)
   if (imWartesaal() && LV.raum.id === id) { zurLobby(); return; }   // der eigene Zettel am Aushang oder das Band führen zurück an den Platz
   if (imWartesaal() && !(await lobbyWechsel("Wenn du einer anderen beitrittst, gibst du deinen Platz dort auf."))) return;
   liveSchliessen();
@@ -2421,14 +2522,16 @@ async function lobbyGast(id, sofort) {
      so dauerhaft Gastgeber, auch nach „Lobby verlassen“ oder einem geschlossenen Tab (Dennis 21.12.2026 01:18 und 01:20). */
   const sitz = meinSitz(id, d);
   if (sitz) {
-    try { await raum.ergaenzen("spieler/" + sitz, {name: meinName(), seen: Date.now()}); } catch (f) { raum.schliessen(); liveFehler("Der Beitritt hat nicht geklappt."); return; }
+    try { await raum.ergaenzen("spieler/" + sitz, {name: meinName(), seen: Date.now()}); if (leitung && d.host !== sitz) await raum.ergaenzen("", {host: sitz}); }
+    catch (f) { raum.schliessen(); liveFehler("Der Beitritt hat nicht geklappt."); return; }
     sitzMerken(id, sitz); lobbyStarten(raum, sitz);
     return;
   }
   if (lobbyIds(d).length >= K.LOBBY_MAX) { raum.schliessen(); liveFehler("Diese Lobby ist voll."); return; }
   if (sofort && ichRang()) {                                        // Revanche: ohne Umweg beitreten
     const ich = L.neueKennung();
-    try { await raum.ergaenzen("spieler/" + ich, {name: meinName(), seen: Date.now()}); } catch (f) { raum.schliessen(); liveFehler("Der Beitritt hat nicht geklappt."); return; }
+    try { await raum.ergaenzen("spieler/" + ich, {name: meinName(), seen: Date.now()}); if (leitung) await raum.ergaenzen("", {host: ich}); }
+    catch (f) { raum.schliessen(); liveFehler("Der Beitritt hat nicht geklappt."); return; }
     sitzMerken(id, ich); lobbyStarten(raum, ich);
     return;
   }
@@ -2460,11 +2563,14 @@ function lobbyStarten(raum, ich) {
 function lobbyKopf(text, d) {
   const k = el("div", "kr-lobbykopf"), t = el("div"), chips = el("div", "kr-chips"), c = d.cfg || {};
   const chip = (svg, txt) => { const s = el("span", "chip"); s.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true">' + svg + "</svg>"; s.appendChild(el("span", null, txt)); return s; };
-  chips.append(chip(BILDCHEN.zeit[c.z] || BILDCHEN.zeit[0], c.z ? c.z + " Sekunden" : "Ohne Zeitlimit"),
+  const m = lobbyArt(d), art = el("span", "chip art");
+  art.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="' + I + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + BILD[m] + "</svg>";
+  art.appendChild(el("span", null, MODI[m].name));
+  chips.append(art, chip(BILDCHEN.zeit[c.z] || BILDCHEN.zeit[0], c.z ? c.z + " Sekunden" : "Ohne Zeitlimit"),
                chip(BILDCHEN.gebiet[c.g] || BILDCHEN.gebiet.welt, c.g === "stamm" && W.stamm.get(c.a) ? W.stamm.get(c.a).tag : GEBIETNAME[c.g] || GEBIETNAME.welt),
-               chip(BILDCHEN.karte[c.k] || BILDCHEN.karte.mono, KARTENNAME[c.k] || KARTENNAME.mono),
+               m === "wer" ? chip(stern(BILDCHEN.stufe[lobbyStufe(d)]), STUFENNAME[lobbyStufe(d)]) : chip(BILDCHEN.karte[c.k] || BILDCHEN.karte.mono, KARTENNAME[c.k] || KARTENNAME.mono),
                chip('<path d="M12 33V7" stroke="' + I + '" stroke-width="2.4" stroke-linecap="round"/><path d="M12 8h17l-4 5.5 4 5.5H12z" fill="#a8291a" stroke="' + I + '" stroke-width="2" stroke-linejoin="round"/>',
-                    K.LOBBY_RUNDEN + " Runden, die meisten Punkte gewinnen"));
+                    m === "wer" ? lobbyRunden(d) + " Fragen, die meisten richtigen gewinnen" : lobbyRunden(d) + " Runden, die meisten Punkte gewinnen"));
   t.append(el("b", null, text), chips);
   k.append(zeichen("leute", "gross"), t);
   return k;
@@ -2565,6 +2671,9 @@ function lobbyZeichnen(d) {
     sch.append(el("i"), el("span", null, "Öffentlich zeigen"));
     sch.addEventListener("click", () => { sch.disabled = true; raum.ergaenzen("", {o: !offen}).catch(() => { sch.disabled = false; }); });
     kopf.appendChild(sch);
+    const aendern = knopfMit("feder", "Ändern", "kr-messing klein kr-cfgknopf", lobbyEinstellen);   // Gastgeber ändert bis zum Start (Dennis 3a)
+    aendern.title = "Spielart und Settings der Lobby ändern. Alle sehen die Änderung sofort.";
+    kopf.querySelector(".kr-chips").appendChild(aendern);
   } else kopf.appendChild(el("span", "sg-oeffentlich", offen ? "Öffentlich" : "Nur per Link"));
   b.append(kopf, tafelrunde(d, LV.ich, LV.raum.id));
   /* Einladung als versiegelte Rolle mit Kopierknopf (Review I4) */
@@ -2596,7 +2705,9 @@ function lobbyStand(d) {
   const n = d.runde.n;
   if (n > LV.n) {                                                   // neue Runde
     LV.n = n;
-    G = {modus: "lobby", startwert: LV.raum.id, zeit: d.cfg.z || 40, gebiet: d.cfg.g, stamm: d.cfg.a, karte: d.cfg.k, runden: K.LOBBY_RUNDEN, D: d.D || W.D, live: true};
+    const m = lobbyArt(d), st = lobbyStufe(d);
+    G = {modus: m, startwert: LV.raum.id, zeit: d.cfg.z || 30, gebiet: d.cfg.g, stamm: d.cfg.a, karte: d.cfg.k, stufe: st, runden: lobbyRunden(d), D: d.D || W.D, live: true,
+         minPunkte: m === "wer" ? K.werGrenze(W, st) : 0};
     if (n === 1) { S.erg = []; S.fenster = []; }
     S.r = n - 1; S.fenster[S.r] = {x0: d.runde.x0, y0: d.runde.y0, gr: 10};
     LV.frist = Date.now() + G.zeit * 1000 + 6000;
@@ -2622,12 +2733,13 @@ function lobbyPruefen() {
 function lobbyWache() {
   if (!LV.raum) return;
   lobbyPruefen();
-  if (S.phase === "aufloesung" && LV.aufgeloest === LV.n && LV.n < K.LOBBY_RUNDEN && lobbyLeiter() && Date.now() > LV.aufgeloestUm + 20000) lobbyNaechste();
-  if (S.phase === "aufloesung" && !$("aktion-welt").querySelector("button") && LV.n < K.LOBBY_RUNDEN && lobbyLeiter()) aktionen();   // die Leitung ist auf mich übergegangen
+  if (S.phase === "aufloesung" && LV.aufgeloest === LV.n && LV.n < G.runden && lobbyLeiter() && Date.now() > LV.aufgeloestUm + 20000) lobbyNaechste();
+  if (S.phase === "aufloesung" && !$("aktion-welt").querySelector("button") && LV.n < G.runden && lobbyLeiter()) aktionen();   // die Leitung ist auf mich übergegangen
 }
-function liveTipp(p) {
+function liveTipp(p, wahl) {
   S.phase = "warten";
   const tipp = {x: S.pin ? Math.round(S.pin.x * 100) / 100 : -1, y: S.pin ? Math.round(S.pin.y * 100) / 100 : -1, p};
+  if (wahl != null) tipp.w = wahl;
   S.meinTipp = tipp;
   LV.raum.schreiben("tipps/" + LV.n + "/" + LV.ich, tipp).then(lobbyPruefen).catch(() => liveFehler("Die Verbindung zur Lobby ist abgerissen."));
   kopf(); aktionen(); legende(); ausZeichnen(); weltZeichnen();
@@ -2637,7 +2749,11 @@ function lobbyAufloesen(d) {
   const n = LV.n, t = (d.tipps && d.tipps[n]) || {}, f = S.fenster[S.r], meins = t[LV.ich] || S.meinTipp || {x: -1, y: -1, p: 0};
   S.pin = meins.x >= 0 ? {x: meins.x, y: meins.y} : null;
   S.andere = lobbyIds(d).filter(k => k !== LV.ich && t[k] && t[k].x >= 0).map(k => ({x: t[k].x, y: t[k].y, farbe: lobbyFarbe(d, k)}));
-  S.erg[S.r] = {f, d: S.pin ? K.abstand(S.pin.x, S.pin.y, f) : null, p: meins.p, max: K.MAX_PUNKTE, pin: S.pin};
+  if (G.modus === "wer") {
+    const wahl = typeof meins.w === "number" ? meins.w : -1;
+    S.antwort = wahl; S.erg[S.r] = {f, p: wahl === S.wer.ziel ? 1 : 0, ziel: S.wer.ziel, wahl};
+    if (wahl === S.wer.ziel) ton("fanfare", 2, 0.35); else ton("falsch", null, 0.3);
+  } else S.erg[S.r] = {f, d: S.pin ? K.abstand(S.pin.x, S.pin.y, f) : null, p: meins.p, max: G.modus === "aufdecken" ? Math.max(meins.p || 0, K.AUFDECK_STUFEN[S.stufe] || K.MAX_PUNKTE) : K.MAX_PUNKTE, pin: S.pin};
   LV.tabelle = K.rangliste(d.spieler, d.tipps, n);
   LV.aufgeloestUm = Date.now();
   aufloesen();
@@ -2653,17 +2769,18 @@ function ranglisteZeichnen(d) {
     r.dataset.k = z.k;
     if (LV.n > 1) r.style.animation = "none"; else r.style.animationDelay = (i * 0.05) + "s";
     fu.style.background = lobbyFarbe(d, z.k); fu.style.width = (z.summe / beste * 100) + "%"; bal.appendChild(fu);
-    const dist = !tp ? "kein Tipp" : tp.x < 0 ? "kein Tipp" : (() => { const a = K.abstand(tp.x, tp.y, f); return a < 1 ? "getroffen" : K.zahl(Math.round(a)) + (Math.round(a) === 1 ? " Feld" : " Felder"); })();
+    const dist = G.modus === "wer" ? (!tp || typeof tp.w !== "number" || tp.w < 0 ? "keine Antwort" : tp.p ? "richtig" : "falsch") :
+                 !tp ? "kein Tipp" : tp.x < 0 ? "kein Tipp" : (() => { const a = K.abstand(tp.x, tp.y, f); return a < 1 ? "getroffen" : K.zahl(Math.round(a)) + (Math.round(a) === 1 ? " Feld" : " Felder"); })();
     const w = vor[z.k] ? vor[z.k] - z.platz : 0, wechsel = el("span", "wechsel" + (w > 0 ? " auf" : w < 0 ? " ab" : ""), w > 0 ? "▲" + w : w < 0 ? "▼" + (-w) : "");   // Überholen sichtbar (Review I2)
     r.append(el("span", "platz p" + Math.min(z.platz, 4), String(z.platz)), wechsel, schild(lobbyFarbe(d, z.k), z.name), el("b", "wer", z.name + (z.k === LV.ich ? " (du)" : "")),
-             el("span", "dist", dist), el("span", "plus", "+" + K.zahl(z.letzte)), bal, el("b", "summe", K.zahl(z.summe)));
+             el("span", "dist", dist), el("span", "plus", G.modus === "wer" ? (z.letzte ? "+1" : "±0") : "+" + K.zahl(z.letzte)), bal, el("b", "summe", K.zahl(z.summe)));
     b.appendChild(r);
   });
   const kopfz = el("div", "kr-rangkopf"), aus = mitKurz(knopf("Ausschnitt zeigen", "kr-messing klein", () => {
     box.hidden = true;
     if (!$("aktion-aus").querySelector(".kr-zurueck")) $("aktion-aus").prepend(knopfMit("leute", "Rangliste zeigen", "kr-gross kr-zurueck", () => { box.hidden = false; $("aktion-aus").querySelector(".kr-zurueck").remove(); }));
   }), "Ausschnitt");
-  kopfz.append(band("Nach Runde " + n + " von " + K.LOBBY_RUNDEN), aus);   // Band statt flacher Kopfzeile (Review I1, X2)
+  kopfz.append(band((G.modus === "wer" ? "Nach Frage " : "Nach Runde ") + n + " von " + G.runden), aus);   // Band statt flacher Kopfzeile (Review I1, X2)
   b.style.gridTemplateRows = "repeat(" + LV.tabelle.length + ", minmax(0, min(46px, " + (100 / LV.tabelle.length).toFixed(3) + "%)))";
   b.classList.toggle("eng", LV.tabelle.length > 10);
   box.replaceChildren(kopfz, b);
@@ -2681,10 +2798,11 @@ function ranglisteZeichnen(d) {
 function lobbyNaechste() {
   if (!LV.raum || !lobbyLeiter()) return;
   const d = LV.raum.daten, n = LV.n;
-  if (n >= K.LOBBY_RUNDEN) return;
+  if (n >= lobbyRunden(d)) return;
   if (!n) lobbyIds(d).filter(k => !lobbyLebt(k, WARTEFRIST)).forEach(k => LV.raum.loeschen("spieler/" + k).catch(() => {}));
   if (!n && lobbyIds(d).filter(k => lobbyLebt(k, WARTEFRIST)).length < 2) return;
-  const f = K.rundeNr(LV.raum.id, W, {gebiet: d.cfg.g, stamm: d.cfg.a}, n);
+  const wer = lobbyArt(d) === "wer", st = lobbyStufe(d);
+  const f = K.rundeNr(LV.raum.id, W, {gebiet: d.cfg.g, stamm: d.cfg.a, minEigene: wer ? 3 : 0, minPunkte: wer ? K.werGrenze(W, st) : 0, stufe: wer ? st : ""}, n);
   if (!f) return;
   LV.raum.schreiben("runde", {n: n + 1, x0: f.x0, y0: f.y0}).catch(() => liveFehler("Die Verbindung zur Lobby ist abgerissen."));
 }
@@ -2695,14 +2813,16 @@ function lobbyEnde() {
   S.phase = "ende";
   const d = LV.raum.daten || {}, tab = K.rangliste(d.spieler, d.tipps, LV.n), ich = tab.find(z => z.k === LV.ich) || {platz: tab.length, summe: 0, name: "Du"};
   if (lobbyLeiter()) LV.raum.ergaenzen("", {ende: true}).catch(() => {});
-  const sieger = tab.filter(z => z.platz === 1).map(z => z.name);
+  const sieger = tab.filter(z => z.platz === 1).map(z => z.name), wer = G && G.modus === "wer", N = (G && G.runden) || 5;
+  const mit = x => wer ? x + (x === 1 ? " richtigen Antwort" : " richtigen Antworten") : K.zahl(x) + " Punkten";
   const b = urkunde("Siegerehrung · Lobby", {text: ich.platz + ".", unter: "Platz"}, ich.platz === 1 ? (sieger.length > 1 ? "Geteilter Sieg" : "Sieg") : ich.platz + ". Platz",
-                    ich.platz === 1 ? "Du gewinnst mit " + K.zahl(ich.summe) + " Punkten" + (tab[1] && tab[1].platz > 1 ? ", " + K.zahl(ich.summe - tab[1].summe) + " vor " + tab[1].name + "." : ".")
-                      : sieger.join(" und ") + (sieger.length > 1 ? " gewinnen" : " gewinnt") + " mit " + K.zahl(tab[0] ? tab[0].summe : 0) + " Punkten. Du hast " + K.zahl(ich.summe) + " Punkte gesammelt.");
+                    ich.platz === 1 ? "Du gewinnst mit " + mit(ich.summe) + (tab[1] && tab[1].platz > 1 ? ", " + (wer ? ich.summe - tab[1].summe : K.zahl(ich.summe - tab[1].summe)) + " vor " + tab[1].name + "." : ".")
+                      : sieger.join(" und ") + (sieger.length > 1 ? " gewinnen" : " gewinnt") + " mit " + mit(tab[0] ? tab[0].summe : 0) + "." +
+                        (wer ? " Du hast " + ich.summe + " von " + N + " richtig." : " Du hast " + K.zahl(ich.summe) + " Punkte gesammelt."));
   if (ich.platz === 1 && !RUHIG) konfetti(b.parentNode);
   ton("fanfare", ich.platz === 1 ? 3 : ich.platz <= 3 ? 2 : 1, 0.3);
   const tr = el("div", "kr-treppchen");
-  treppchenBauen(tr, tab.slice(0, 3).map(z => ({name: z.name, wert: K.zahl(z.summe), farbe: lobbyFarbe(d, z.k), platz: z.platz})));
+  treppchenBauen(tr, tab.slice(0, 3).map(z => ({name: z.name, wert: wer ? z.summe + " richtig" : K.zahl(z.summe), farbe: lobbyFarbe(d, z.k), platz: z.platz})));
   b.appendChild(tr);
   b.parentNode.classList.add("lobby");
   const liste = el("div", "kr-runden kr-endliste" + (tab.length > 10 ? " eng" : "")), beste = Math.max(1, tab[0] ? tab[0].summe : 1);
@@ -2712,7 +2832,7 @@ function lobbyEnde() {
     fu.style.background = lobbyFarbe(d, z.k); bal.appendChild(fu);
     setTimeout(() => { fu.style.width = (z.summe / beste * 100) + "%"; }, RUHIG ? 0 : 500 + i * 60);
     r.append(el("span", "platz p" + Math.min(z.platz, 4), String(z.platz)), schild(lobbyFarbe(d, z.k), z.name), el("b", "wer", z.name + (z.k === LV.ich ? " (du)" : "")),
-             el("span", "dist", z.runden.map(p => K.zahl(p)).join(" · ")), bal, el("b", "summe", K.zahl(z.summe)));
+             el("span", "dist", wer ? z.runden.map(p => p ? "✓" : "✗").join(" ") : z.runden.map(p => K.zahl(p)).join(" · ")), bal, el("b", "summe", K.zahl(z.summe)));
     liste.appendChild(r);
   });
   liste.style.gridTemplateRows = "repeat(" + tab.length + ", minmax(0, min(44px, " + (100 / Math.max(1, tab.length)).toFixed(3) + "%)))";
@@ -2722,7 +2842,7 @@ function lobbyEnde() {
   const pl = el("div", "kr-eigenplatz"), med = el("div", "medaille" + (ich.platz <= 3 ? " p" + ich.platz : "") + (ich.platz <= 10 ? " lorbeer" : ""));
   med.appendChild(el("b", null, ich.platz + "."));
   const pt = el("div", "text");
-  pt.append(el("b", null, ich.platz === 1 ? "Du hast gewonnen!" : "Dein Platz: " + ich.platz + " von " + tab.length), el("span", null, K.zahl(ich.summe) + " Punkte · beste Runde " + K.zahl(Math.max(0, ...((ich.runden || [0]))))));
+  pt.append(el("b", null, ich.platz === 1 ? "Du hast gewonnen!" : "Dein Platz: " + ich.platz + " von " + tab.length), el("span", null, wer ? ich.summe + " von " + N + " richtig" : K.zahl(ich.summe) + " Punkte · beste Runde " + K.zahl(Math.max(0, ...((ich.runden || [0]))))));
   pl.append(med, pt);
   b.appendChild(pl);
   const kn = el("div", "kr-knoepfe");
@@ -2737,8 +2857,8 @@ function lobbyEnde() {
 }
 /* Revanche: Wer zuerst klickt, eröffnet eine neue Lobby mit denselben Regeln und hinterlegt sie im alten Raum; die anderen treten bei. */
 async function revanche() {
-  const alt = LV.raum, d = (alt && alt.daten) || {};
-  if (d.revanche) { const id = d.revanche; liveSchliessen(true); lobbyGast(id, true); return; }
+  const alt = LV.raum, d = (alt && alt.daten) || {}, warGastgeber = !!LV.ich && d.host === LV.ich;
+  if (d.revanche) { const id = d.revanche; liveSchliessen(true); lobbyGast(id, true, warGastgeber); return; }
   if (!alt) { zumStart(); return; }
   const cfg = d.cfg;
   liveSchliessen(true);
@@ -2788,7 +2908,8 @@ Promise.all([loadData("villages", ladeMelden("villages")), loadData("players", l
     L.setzeDb(live && live.db);
     $("halle-auf").hidden = !L.verfuegbar();
     const alt = lesen("k259-staemmeguessr-einst") || {};
-    if (MODI[alt.modus]) S.modus = alt.modus;
+    if (!lesen("k259-staemmeguessr-zeit30")) { alt.zeit = 30; merken("k259-staemmeguessr-zeit30", true); }   // einmalig alle auf 30 Sekunden (Dennis 21.12.2026 01:39, 5b)
+    if (MODI[alt.modus] && alt.modus !== "lobby") S.modus = alt.modus;   // die Lobby ist keine Spielart mehr (2a)
     const e = K.einstellungen({modus: S.modus, startwert: "xxxx", zeit: alt.zeit, gebiet: alt.gebiet, stamm: alt.stamm, karte: alt.karte});
     S.zeit = e.zeit; S.gebiet = e.gebiet; S.karte = e.karte; if (DORFNAME[alt.dorf]) S.dorf = alt.dorf; if (STUFENNAME[alt.stufe]) S.werStufe = alt.stufe; S.stamm = W.stamm.has(e.stamm) ? e.stamm : 0;
     startBauen(); ausZiehen(); weltBedienen();

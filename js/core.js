@@ -16,7 +16,7 @@
 const MODI = ["klassik", "aufdecken", "erkunden", "staemme", "wer", "tag", "lobby"];
 const GEBIETE = ["welt", "front", "rand", "stamm"];
 const KARTEN = ["mono", "staemme"];
-const ZEITEN = [0, 20, 40, 60, 90];
+const ZEITEN = [0, 10, 20, 30, 40, 50, 60];   // Zeitstufen (Dennis 21.12.2026 01:39, 4a abgewandelt): 90 entfällt, 10, 30 und 50 kommen dazu
 const MAX_PUNKTE = 5000;
 const AUFDECK_STUFEN = [5000, 4000, 3000, 2000];   // Höchstpunktzahl je aufgedeckter Stufe
 /* „Wer wohnt hier?“ (Wunsch Dennis 20.12.2026 03:32): gesucht werden nur bekannte Spieler. Je Stufe eine Mindestpunktzahl:

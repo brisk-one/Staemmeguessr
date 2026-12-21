@@ -19,7 +19,8 @@
 let DB = "";
 function setzeDb(u) { DB = /^https?:\/\/[^\s"'<>]+$/.test(String(u || "")) ? String(u).replace(/\/+$/, "") : ""; }
 function verfuegbar() { return !!DB && typeof EventSource !== "undefined" && typeof fetch !== "undefined"; }
-function neueKennung() { return "p" + neueId().slice(0, 7); }
+/* Kennung eines Lobbyplatzes: Beitrittszeit vorn, damit die Plätze in Beitrittsreihenfolge sortieren (Dennis 21.12.2026 01:40). */
+function neueKennung() { return ("p" + Date.now().toString(36).padStart(8, "0") + neueId().slice(0, 1)).slice(0, 10); }
 function neueId() {
   const z = "abcdefghijklmnopqrstuvwxyz0123456789", a = new Uint8Array(12);
   (root.crypto || require("node:crypto").webcrypto).getRandomValues(a);
