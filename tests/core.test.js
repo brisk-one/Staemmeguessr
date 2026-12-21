@@ -112,7 +112,6 @@ test("Tagesrunde und Ergebnistext", () => {
   assert.equal(t.split("\n")[1], "🟩🟨🟧🟥🟩 14.400 von 25.000");
   assert.equal(K.rangTitel(23000, 25000), "Kartograf des Königs");
   assert.equal(K.rangTitel(2000, 25000), "Ortsfremder");
-  assert.equal(K.laufzeit(34, 35), "19:50");
 });
 
 test("Wer wohnt hier: genau eine richtige unter vier Antworten", () => {

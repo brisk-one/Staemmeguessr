@@ -186,10 +186,6 @@ function rang(summe, max) {
 function rangTitel(summe, max) { return rang(summe, max).name; }
 /* Medaille einer Runde: 3 Gold, 2 Silber, 1 Bronze, 0 keine. */
 function medaille(p, max) { const q = max > 0 ? p / max : 0; return q >= 0.9 ? 3 : q >= 0.6 ? 2 : q >= 0.3 ? 1 : 0; }
-function laufzeit(felder, minJeFeld) {
-  const min = Math.round(felder * minJeFeld), h = Math.floor(min / 60), m = min % 60;
-  return h + ":" + String(m).padStart(2, "0");
-}
 
 /* ---------- Lobby: Rangliste ----------
    Viele Spieler, dieselben Gebiete, gewertet wird die Summe der Punkte (Dennis 20.12.2026 03:53). spieler: {kennung: {name}},
@@ -324,7 +320,7 @@ function ranglisteOrdnen(obj) {
 
 const api = {RANGLISTEN, KARTENLISTE, ranglisteListe, ranglisteTeilen, ranglisteName, ranglisteOrdnen, MODI, GEBIETE, KARTEN, ZEITEN, WER_STUFEN, WER_MIN, werGrenze, MAX_PUNKTE, AUFDECK_STUFEN, LOBBY_MAX, LOBBY_RUNDEN, RAENGE, rang, medaille, rangliste, hashText, zufall, mischen, neuerStartwert,
              welt, dorf, fenster, kontinent, passt, wahlOptionen, waehleFenster, runden, rundeNr, abstand, punkte,
-             rangTitel, laufzeit, tagBerlin, tagesStartwert, teilenText, zahl, einstellungen, linkBauen,
+             rangTitel, tagBerlin, tagesStartwert, teilenText, zahl, einstellungen, linkBauen,
              linkLesen, codeErzeugen, codeLesen, ziffernVerdecken, werFrage};
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 else root.StaemmeguessrCore = api;

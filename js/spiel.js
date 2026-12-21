@@ -44,7 +44,7 @@ const PALETTEN = {
 const PAL = () => PALETTEN.classic;
 const MAX_ZOOM = 3.2, UMSEHEN = 15;
 
-let W = null, MB = null, AG_MIN = 35, G = null, EBENEN = {}, LAND = null;
+let W = null, MB = null, G = null, EBENEN = {}, LAND = null;
 const S = {modus: "klassik", zeit: 30, gebiet: "welt", stamm: 0, karte: "mono", dorf: "bild", werStufe: "mittel", phase: "start", fenster: [], erg: [], r: 0,
            stufe: 0, sicht: null, pin: null, andere: [], hover: -1, farben: new Map(), wer: null, antwort: null,
            timer: null, ende: 0, rest: null, einladung: null, tag: null};
@@ -1318,7 +1318,7 @@ function blase(n) {
   if (!PROBE.an || !G || !G.probe) return;
   PROBE.schritt = n;
   const texte = {
-    1: ["Dein Ausschnitt", "10 x 10 Felder irgendwo auf Welt 259. Fahre über die Dörfer: Spieler und Stämme verraten, wo das sein könnte.", "Weiter", "rahmen-aus"],
+    1: ["Dein Ausschnitt", "10 x 10 Spielfelder irgendwo auf Welt 259. Fahre über die Dörfer: Spieler und Stämme verraten, wo das sein könnte.", "Weiter", "rahmen-aus"],
     2: ["Die Weltkarte", "Klicke dorthin, wo du den Ausschnitt vermutest. Das Mausrad vergrößert. Dann oben auf „Tipp abgeben“.", null, "rahmen-welt"],
     3: ["Punkte", "Je näher dein Tipp am Ziel liegt, desto mehr Punkte, höchstens 5.000 je Runde. Gute Runden bringen Medaillen. Ein Spiel hat fünf Runden.", "Verstanden", "ergband"]
   }[n];
@@ -1775,10 +1775,13 @@ function ergebnisBand() {
   } else {
     const med = K.medaille(e.p, e.max), z = el("div", "zeile"), txt = el("div", "txt");
     box.classList.add("m" + med);
-    const titel = e.d == null ? "Kein Tipp" : e.d < 1 ? "Volltreffer!" : K.zahl(Math.round(e.d)) + (Math.round(e.d) === 1 ? " Feld daneben" : " Felder daneben");
-    const unter = (e.d == null ? "Die Zeit ist abgelaufen." : e.d < 1 ? "Mitten ins gesuchte Gebiet." : "Ein Adelsgeschlecht wäre " + K.laufzeit(e.d, AG_MIN) + " Stunden unterwegs.") +
-                  (e.max < K.MAX_PUNKTE ? " Möglich waren höchstens " + K.zahl(e.max) + "." : "");
-    txt.append(el("b", null, titel), el("small", null, unter));
+    const titel = e.d == null ? "Kein Tipp" : e.d < 1 ? "Volltreffer!" : K.zahl(Math.round(e.d)) + (Math.round(e.d) === 1 ? " Spielfeld daneben" : " Spielfelder daneben");
+    /* Keine Laufzeit eines Adelsgeschlechts mehr: Der Tipp markiert ein Gebiet, kein einzelnes Dorf (Dennis 21.12.2026 19:53).
+       Entfernungen heißen überall Spielfelder: Koordinatenschritte vom Tipp bis zum Rand des Gebiets, nicht die 10x10-Quadrate (Dennis 19:54) */
+    const unter = [e.d == null ? "Die Zeit ist abgelaufen." : e.d < 1 ? "Mitten ins gesuchte Gebiet." : "Gemessen bis zum Rand des gesuchten Gebiets.",
+                   e.max < K.MAX_PUNKTE ? "Möglich waren höchstens " + K.zahl(e.max) + "." : ""].filter(Boolean).join(" ");
+    txt.append(el("b", null, titel));
+    if (unter) txt.appendChild(el("small", null, unter));
     const pkt = el("b", "pkt");
     zaehlen(pkt, 0, e.p, RUHIG ? 0 : 1100, x => "+" + K.zahl(x));
     z.append(bandSiegel(med, e.d == null), txt, pkt);
@@ -2730,9 +2733,9 @@ function abstandSiegel(g, x, y, zahl, dpr, t) {
   g.fillStyle = wg; g.fill(); g.lineWidth = 1 * k; g.strokeStyle = "#4a0d06"; g.stroke();
   g.strokeStyle = "rgba(255,220,190,.35)"; g.lineWidth = 1.2 * k; ell(g, x, y, r * 0.74, r * 0.74); g.stroke();
   g.fillStyle = "#fbe9d0"; g.textAlign = "center"; g.textBaseline = "middle";
-  const text = K.zahl(zahl), gr = text.length > 4 ? 10.5 : text.length > 3 ? 12 : 13.5;
-  g.font = "700 " + Math.round(gr * k) + "px Cinzel, Georgia, serif"; g.fillText(text, x, y - 2.4 * k);
-  g.font = "700 " + Math.round(6.4 * k) + "px Georgia, serif"; g.fillText("FELDER", x, y + 7 * k);
+  /* Nur die Zahl: „Spielfelder“ passt nicht lesbar ins Siegel, die Einheit steht im Ergebnisband darüber (Dennis 21.12.2026 19:54) */
+  const text = K.zahl(zahl), gr = text.length > 4 ? 11 : text.length > 3 ? 13 : 15;
+  g.font = "700 " + Math.round(gr * k) + "px Cinzel, Georgia, serif"; g.fillText(text, x, y + 0.5 * k);
   g.restore();
 }
 /* Staubwolke, wenn die Fahne einschlägt. */
@@ -2863,14 +2866,14 @@ function weltZeichnen() {
   // Maßstab als Leiste mit Feldern im Wechsel, in einer kleinen Kartusche
   const mass = [100, 50, 20, 10].find(m => m * ppf <= n * 0.28) || 10, lang = mass * ppf, mx = n - 18 * dpr, my = n - 20 * dpr;
   g.font = "700 " + Math.round(10.5 * dpr) + "px Georgia, 'Palatino Linotype', serif";
-  const tw = g.measureText(mass + " Felder").width, breit = Math.max(lang, tw + (lang > tw + 16 * dpr ? 0 : 4 * dpr));
+  const tw = g.measureText(mass + " Spielfelder").width, breit = Math.max(lang, tw + (lang > tw + 16 * dpr ? 0 : 4 * dpr));
   g.fillStyle = "rgba(40,24,6,.22)"; g.fillRect(mx - breit - 8 * dpr, my - 20 * dpr, breit + 20 * dpr, 30 * dpr);
   g.fillStyle = "rgba(246,233,198,.95)"; g.fillRect(mx - breit - 10 * dpr, my - 22 * dpr, breit + 20 * dpr, 30 * dpr);
   g.strokeStyle = "rgba(58,37,8,.6)"; g.lineWidth = dpr; g.strokeRect(mx - breit - 10 * dpr + 0.5, my - 22 * dpr + 0.5, breit + 20 * dpr - 1, 30 * dpr - 1);
   for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? "#f6ecc8" : "#3a2508"; g.fillRect(mx - lang + lang * i / 4, my - 1 * dpr, lang / 4, 4 * dpr); }
   g.strokeStyle = "#3a2508"; g.strokeRect(mx - lang + 0.5, my - 1 * dpr + 0.5, lang - 1, 4 * dpr);
   g.fillStyle = pal.schrift; g.textBaseline = "bottom";
-  g.textAlign = "right"; g.fillText(mass + " Felder", mx, my - 4 * dpr);
+  g.textAlign = "right"; g.fillText(mass + " Spielfelder", mx, my - 4 * dpr);
   if (lang > tw + 16 * dpr) { g.textAlign = "left"; g.fillText("0", mx - lang, my - 4 * dpr); }
   g.textAlign = "left";
 }
@@ -3219,7 +3222,7 @@ function ende() {
                                     x.wahl >= 0 && !ok ? "getippt: " + W.spieler[x.wahl][1] : "", 1, m, ok ? "richtig" : "falsch", ok));
     } else {
       const d = x.d == null ? null : Math.round(x.d);
-      liste.appendChild(rundenZeile(i, kont, koord, abstandWort(x.d), d == null ? "" : d === 1 ? "1 Feld" : K.zahl(d) + " Felder",
+      liste.appendChild(rundenZeile(i, kont, koord, abstandWort(x.d), d == null ? "" : d === 1 ? "1 Spielfeld" : K.zahl(d) + " Spielfelder",
                                     x.p / (x.max || K.MAX_PUNKTE), medaille(K.medaille(x.p, x.max || K.MAX_PUNKTE)), K.zahl(x.p)));
     }
   });
@@ -4122,7 +4125,7 @@ function ranglisteZeichnen(d) {
     if (LV.n > 1) r.style.animation = "none"; else r.style.animationDelay = (i * 0.05) + "s";
     fu.style.background = lobbyFarbe(d, z.k); fu.style.width = (z.summe / beste * 100) + "%"; bal.appendChild(fu);
     const dist = G.modus === "wer" ? (!tp || typeof tp.w !== "number" || tp.w < 0 ? "keine Antwort" : tp.p ? "richtig" : "falsch") :
-                 !tp ? "kein Tipp" : tp.x < 0 ? "kein Tipp" : (() => { const a = K.abstand(tp.x, tp.y, f); return a < 1 ? "getroffen" : K.zahl(Math.round(a)) + (Math.round(a) === 1 ? " Feld" : " Felder"); })();
+                 !tp ? "kein Tipp" : tp.x < 0 ? "kein Tipp" : (() => { const a = K.abstand(tp.x, tp.y, f); return a < 1 ? "getroffen" : K.zahl(Math.round(a)) + (Math.round(a) === 1 ? " Spielfeld" : " Spielfelder"); })();
     const w = vor[z.k] ? vor[z.k] - z.platz : 0, wechsel = el("span", "wechsel" + (w > 0 ? " auf" : w < 0 ? " ab" : ""), w > 0 ? "▲" + w : w < 0 ? "▼" + (-w) : "");   // Überholen sichtbar (Review I2)
     r.append(el("span", "platz p" + Math.min(z.platz, 4), String(z.platz)), wechsel, schild(lobbyFarbe(d, z.k), z.name), el("b", "wer", z.name + (z.k === LV.ich ? " (du)" : "")),
              el("span", "dist", dist), el("span", "plus", G.modus === "wer" ? (z.letzte ? "+1" : "±0") : "+" + K.zahl(z.letzte)), bal, el("b", "summe", K.zahl(z.summe)));
@@ -4261,17 +4264,15 @@ function ladeBild() {
 requestAnimationFrame(ladeBild);
 AUS.cv = $("cv-aus"); AUS.g = AUS.cv.getContext("2d");
 WELT.cv = $("cv-welt"); WELT.g = WELT.cv.getContext("2d");
-Promise.all([loadData("villages", ladeMelden("villages")), loadData("players", ladeMelden("players")), loadData("allies", ladeMelden("allies")), loadData("units").catch(() => null),
+Promise.all([loadData("villages", ladeMelden("villages")), loadData("players", ladeMelden("players")), loadData("allies", ladeMelden("allies")),
              fetch("live.json", {cache: "no-cache"}).then(r => r.ok ? r.json() : {}).catch(() => ({}))])
-  .then(([v, p, a, u, live]) => {
+  .then(([v, p, a, live]) => {
     LADEN.fertig = true; $("rolle").style.setProperty("--p", "1"); $("lade-pz").textContent = "100 %";
     merken("k259-staemmeguessr-groesse", {villages: LADEN.bytes.villages || LADEN.soll.villages, players: LADEN.bytes.players || LADEN.soll.players, allies: LADEN.bytes.allies || LADEN.soll.allies});
     W = K.welt(v, p, a);
     let seite = Math.ceil(Math.max(W.box.x1 - W.box.x0, W.box.y1 - W.box.y0)) + 26;
     seite += seite % 2;
     MB = {x0: Math.round(W.cx - seite / 2), y0: Math.round(W.cy - seite / 2), seite};
-    const snob = u && (u.units || []).find(x => x.id === "snob");
-    if (snob && snob.min_per_field > 0) AG_MIN = snob.min_per_field;
     L.setzeDb(live && live.db);
     $("halle-auf").hidden = !L.verfuegbar();
     const alt = lesen("k259-staemmeguessr-einst") || {};
