@@ -41,7 +41,7 @@ http.createServer((req, res) => {
     if (nach && n && wert && typeof wert === "object") {
       wert = Object.fromEntries(Object.entries(wert).sort((a, b) => ((a[1] || {})[nach] || 0) - ((b[1] || {})[nach] || 0)).slice(-n));
     }
-    if (q.get("shallow") === "true" && wert && typeof wert === "object") wert = Object.fromEntries(Object.entries(wert).map(([k, v]) => [k, v && typeof v === "object" ? true : v]));
+    if (q.get("shallow") === "true" && wert && typeof wert === "object") wert = Object.fromEntries(Object.entries(wert).map(([k]) => [k, true]));   // wie die echte Datenbank: nur true je Schlüssel
     res.writeHead(200, {"Content-Type": "application/json"}); res.end(JSON.stringify(wert)); return;
   }
   let text = "";

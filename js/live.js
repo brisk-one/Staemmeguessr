@@ -122,7 +122,7 @@ const Rangliste = {
    ob er läuft oder vorbei ist und wie viele Spieler drin sind. */
 async function raumPruefen(id) {
   const k = await jsonHolen("lobbys/" + encodeURIComponent(id), "?shallow=true");
-  if (!k || k.v !== 2) return {weg: true};
+  if (!k || !k.v || !k.spieler) return {weg: true};                 // shallow liefert für jeden Schlüssel nur true, nie den Wert
   if (k.ende || k.runde) return {vorbei: !!k.ende, laeuft: !k.ende};
   const sp = k.spieler ? await jsonHolen("lobbys/" + encodeURIComponent(id) + "/spieler", "?shallow=true") : {};
   return {offen: true, spieler: Object.keys(sp || {}).length};
