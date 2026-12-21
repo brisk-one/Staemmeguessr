@@ -102,7 +102,7 @@ function spielerFarbe(p) {
   return SPIELERFARBEN[S.farben.get(p)];
 }
 function effektiv() {
-  if (S.modus === "tag") return {zeit: 0, gebiet: "welt", stamm: 0, karte: "mono", stufe: "mittel"};
+  if (S.modus === "tag") return {zeit: 30, gebiet: "welt", stamm: 0, karte: "mono", stufe: "mittel"};   // Tagesrunde immer mit 30 Sekunden (Dennis 21.12.2026 11:40)
   return {zeit: S.zeit, gebiet: S.gebiet, stamm: S.gebiet === "stamm" ? S.stamm : 0, karte: S.karte, stufe: S.werStufe};
 }
 function einstText(e) {
@@ -121,6 +121,7 @@ const ZEICHEN = {
   krone: '<path d="M4 19h16"/><path d="M4.5 16L3 7l5 4 4-7 4 7 5-4-1.5 9z"/>',
   leute: '<circle cx="8" cy="9" r="3"/><circle cx="17" cy="10" r="2.4"/><path d="M2.5 20c.5-3.4 2.6-5.2 5.5-5.2s5 1.8 5.5 5.2M14.5 15.2c.8-.4 1.6-.6 2.5-.6 2.3 0 4 1.5 4.5 4.4"/>',
   haken: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  sonne: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.9 1.9M16.8 16.8l1.9 1.9M18.7 5.3l-1.9 1.9M7.2 16.8l-1.9 1.9"/>',
   kreuz: '<path d="M6 6l12 12M18 6L6 18"/>',
   rolle: '<path d="M8 4h10a2 2 0 012 2v1H10"/><path d="M8 4a2 2 0 00-2 2v12a2 2 0 002 2h9a2 2 0 002-2V7"/><path d="M10 11h5M10 15h5"/>',
   kette: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>',
@@ -477,6 +478,7 @@ function startBauen() {
     bild.innerHTML = '<svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + KARTENBILD[id] + "</svg>";
     fuss.append(el("span", null, MODUSFUSS[id]), el("em"));
     b.append(bild, el("b", null, MODI[id].name), el("span", "text", MODI[id].text), fuss, el("span", "greif"));   // hält den Hover, wenn die Karte sich hebt
+    if (id === "tag") { b.classList.add("besonders"); b.appendChild(el("span", "tagband", "Täglich neu")); }   // eigene Spielart, abgesetzt von den anderen (Dennis 21.12.2026 11:40)
     b.addEventListener("click", () => { S.modus = id; startAktualisieren(); });
     box.appendChild(b);
   });
@@ -486,7 +488,8 @@ function startBauen() {
   sel.appendChild(new Option("Stamm wählen", "0"));
   W.top.slice(0, 40).forEach(id => { const s = W.stamm.get(id); sel.appendChild(new Option(s.tag + " (" + doerfer(s.doerfer) + ")", String(id))); });
   sel.addEventListener("change", () => { S.stamm = +sel.value; startAktualisieren(); });
-  $("f-gebiet").appendChild(sel);
+  sel.classList.add("verborgen");                                    // trägt nur noch den Wert, sichtbar ist die Auswahl im Buch-Stil
+  $("f-gebiet").append(sel, stammAuswahl(sel));
   seg("f-karte", K.KARTEN.map(k => [k, KARTENNAME[k]]), () => S.karte, v => { S.karte = v; });
   seg("f-stufe", K.WER_STUFEN.map(k => [k, STUFENNAME[k]]), () => S.werStufe, v => { S.werStufe = v; });
   seg("f-dorf", Object.keys(DORFNAME).map(k => [k, DORFNAME[k]]), () => S.dorf, v => { S.dorf = v; });
@@ -511,6 +514,59 @@ function startBauen() {
   $("regeln-zu").addEventListener("click", () => $("regeln").close());
   $("regeln-probe").addEventListener("click", probeBeginnen);
 }
+/* Stamm-Auswahl im Stil des Settings-Buchs statt der Liste des Browsers (Dennis 21.12.2026 11:40):
+   Knopf mit Stammesfarbe, Kürzel und Dörferzahl, darunter eine Pergamentliste. Bedienbar mit Maus und Tastatur. */
+const STAMMWAHL = {box: null, knopf: null, liste: null, sel: null, zeigen: () => {}};
+function stammAuswahl(sel) {
+  const box = el("div", "sg-auswahl"), kn = el("button", "sg-auswahlknopf"), liste = el("ul", "sg-auswahlliste");
+  kn.type = "button"; kn.setAttribute("aria-haspopup", "listbox"); kn.setAttribute("aria-expanded", "false");
+  liste.setAttribute("role", "listbox"); liste.setAttribute("aria-label", "Stamm"); liste.tabIndex = -1; liste.hidden = true;
+  const zeile = (id, mitPfeil) => {
+    const s = W.stamm.get(id), f = el("span", "farbe"), t = el("span", "txt");
+    f.style.background = stammFarbe(id);
+    t.append(el("b", null, s.tag), el("small", null, doerfer(s.doerfer)));
+    return mitPfeil ? [f, t, el("i", "pfeil")] : [f, t];
+  };
+  const ids = [...sel.options].map(o => +o.value).filter(Boolean);
+  ids.forEach(id => {
+    const li = el("li"); li.setAttribute("role", "option"); li.dataset.wert = id; li.tabIndex = -1;
+    li.append(...zeile(id));
+    li.addEventListener("click", () => waehlen(id));
+    liste.appendChild(li);
+  });
+  const offen = () => !liste.hidden;
+  const schliessen = (fokus) => { if (!offen()) return; liste.hidden = true; kn.setAttribute("aria-expanded", "false"); box.classList.remove("auf"); if (fokus) kn.focus(); };
+  const oeffnen = () => {
+    const r = kn.getBoundingClientRect(), unten = innerHeight - r.bottom - 12, oben = r.top - 12, h = Math.min(320, Math.max(unten, oben));
+    Object.assign(liste.style, {left: r.left + "px", width: r.width + "px", maxHeight: h + "px", top: (unten >= Math.min(220, oben) ? r.bottom + 4 : r.top - 4 - Math.min(h, liste.scrollHeight || h)) + "px"});
+    liste.hidden = false; kn.setAttribute("aria-expanded", "true"); box.classList.add("auf");
+    const akt = liste.querySelector('[aria-selected="true"]') || liste.firstChild;
+    if (akt) { akt.focus({preventScroll: true}); akt.scrollIntoView({block: "nearest"}); }
+  };
+  const waehlen = id => { sel.value = String(id); sel.dispatchEvent(new Event("change")); schliessen(true); };
+  kn.addEventListener("click", () => offen() ? schliessen(false) : oeffnen());
+  kn.addEventListener("keydown", ev => { if (["ArrowDown", "ArrowUp"].includes(ev.key)) { ev.preventDefault(); oeffnen(); } });
+  liste.addEventListener("keydown", ev => {
+    const alle = [...liste.children], i = alle.indexOf(document.activeElement);
+    if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); const n = alle[Math.max(0, Math.min(alle.length - 1, i + (ev.key === "ArrowDown" ? 1 : -1)))]; if (n) n.focus(); }
+    else if (ev.key === "Home" || ev.key === "End") { ev.preventDefault(); alle[ev.key === "Home" ? 0 : alle.length - 1].focus(); }
+    else if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); if (i >= 0) waehlen(+alle[i].dataset.wert); }
+    else if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); schliessen(true); }
+    else if (ev.key === "Tab") schliessen(false);
+  });
+  document.addEventListener("pointerdown", ev => { if (offen() && !box.contains(ev.target) && !liste.contains(ev.target)) schliessen(false); }, true);
+  window.addEventListener("resize", () => schliessen(false));
+  box.append(kn);
+  document.body.appendChild(liste);                                   // über dem Buch, damit nichts die Liste abschneidet
+  STAMMWAHL.zeigen = an => {
+    box.hidden = !an; if (!an) schliessen(false);
+    const id = +sel.value;
+    kn.replaceChildren(...(id && W.stamm.get(id) ? zeile(id, true) : [el("span", "farbe leer"), el("span", "txt platzhalter", "Stamm wählen"), el("i", "pfeil")]));
+    [...liste.children].forEach(li => li.setAttribute("aria-selected", String(+li.dataset.wert === id)));
+  };
+  Object.assign(STAMMWAHL, {box, knopf: kn, liste, sel});
+  return box;
+}
 function startAktualisieren() {
   merken("k259-staemmeguessr-einst", {modus: S.modus, zeit: S.zeit, gebiet: S.gebiet, stamm: S.stamm, karte: S.karte, dorf: S.dorf, stufe: S.werStufe});
   document.querySelectorAll(".sg-spielkarte").forEach(b => {
@@ -529,6 +585,7 @@ function startAktualisieren() {
   }));
   const sel = $("stammwahl");
   sel.hidden = fest || S.gebiet !== "stamm"; sel.value = String(S.stamm || 0);
+  STAMMWAHL.zeigen(!sel.hidden);
   /* Regelbuch: für welche Spielart, was hier nicht geht, und die Plaketten unter dem Spielen-Knopf */
   $("regel-fuer").textContent = "Für die Spielart " + MODI[S.modus].name;
   $("h-zeit").textContent = !S.zeit && S.modus !== "tag" ? "Eine Lobby läuft immer mit Zeitlimit, ohne Wahl mit 30 Sekunden." : "";
@@ -561,8 +618,8 @@ function startAktualisieren() {
       zeile.append(mitKurz(knopfMit("rolle", "Ergebnis von heute ansehen", "sg-spielen", () => tagZeigen(alt)), "Ergebnis ansehen"),
                    hinweis("Die Tagesrunde vom " + datumDe(heute) + " hast du schon gespielt. Morgen wartet eine neue."));
     } else {
-      zeile.append(mitKurz(knopfMit("flagge", "Tagesrunde spielen", "sg-spielen", () => spielBeginnen()), "Spielen"),
-                   hinweis("Runde vom " + datumDe(heute) + ". Fünf Gebiete, ohne Zeitlimit, für alle gleich."));
+      zeile.append(mitKurz(knopfMit("sonne", "Tagesrunde spielen", "sg-spielen", () => spielBeginnen()), "Spielen"),
+                   hinweis("Runde vom " + datumDe(heute) + ". Fünf Gebiete, 30 Sekunden je Runde, für alle gleich."));
     }
   } else {
     const los = mitKurz(knopfMit("flagge", name === "Wer wohnt hier?" ? "Wer wohnt hier? spielen" : name + " spielen", "sg-spielen", () => spielBeginnen()), "Spielen");
@@ -593,7 +650,7 @@ addEventListener("resize", () => { clearTimeout(knopfEinpassen.t); knopfEinpasse
 if (document.fonts) document.fonts.ready.then(knopfEinpassen);
 /* Spielernamen (bis 20 Zeichen) passen ganz in ihr Feld: In Lobby, Zwischenrangliste, Siegerehrung, Ranglisten und Spielerwappen wird
    ein zu langer Name kleiner gesetzt statt abgeschnitten, höchstens bis auf drei Fünftel der Schrift (Dennis 20.12.2026 18:44). */
-const NAMENSFELDER = ".kr-namensschild .txt small, .sg-regelkarte li b, .kr-mitspieler b, .platte b, .zettel .txt b, .sg-aushangliste .txt b, .kr-rang .wer, .kr-treppchen .wer b, .kr-vz .wer, .sg-ichkarte b, .sg-rz .wer, .sg-podest .wer b, " +
+const NAMENSFELDER = ".sg-lobbyknopf small, .kr-namensschild .txt small, .sg-regelkarte li b, .kr-mitspieler b, .platte b, .zettel .txt b, .sg-aushangliste .txt b, .kr-rang .wer, .kr-treppchen .wer b, .kr-vz .wer, .sg-ichkarte b, .sg-rz .wer, .sg-podest .wer b, " +
                      ".sg-vergleichkopf b, .sg-halle-leer .sieger b, .sg-spielerwappen b, .kr-gez b, .kr-namensschild .txt b, " +
                      /* weitere einzeilige Texte, die sonst gekürzt würden (Prüfung 20.12.2026 19:50) */
                      ".kr-endliste .kr-rang .dist, .kr-rz .ort b, .kr-rz .ort small, .kr-rz .dist b, .kr-rz .dist small, .kr-ergebnisband .txt b, .kr-ergebnisband .txt small, " +
@@ -655,7 +712,7 @@ function aushangSiegel() {
   if (!liste) { liste = el("div", "sg-brett mitte"); liste.id = "aushangliste"; tisch.before(liste); }
   if (!an) { tisch.classList.remove("aushang"); brett.hidden = liste.hidden = true; return; }
   liste.hidden = false; brett.hidden = true; tisch.classList.remove("aushang");
-  const links = innerWidth > 1180 && innerHeight >= 540 && liste.getBoundingClientRect().width >= 270;   // Platz neben der Titelspalte?
+  const links = innerWidth >= 1300 && innerHeight >= 540 && liste.getBoundingClientRect().width >= 270;   // Platz für Titel, Karte und Brett nebeneinander? Sonst trägt die Karte das Brett
   tisch.classList.toggle("aushang", !links);
   document.body.classList.toggle("lobbymodus", links);              // ohne Platz in der Mitte bleibt die Karte groß und trägt das Brett
   brett.hidden = links; liste.hidden = !links;
@@ -693,7 +750,9 @@ function aushangFuellen(box, klein) {
   });
   const alle = knopf(n > 1 ? "Alle " + n + " ansehen" : "Liste öffnen", "kr-messing klein", aushangFenster);
   mehr.append(alle, lobbyKnopf());
-  box.replaceChildren(kopf, zettel, mehr);
+  /* Anschlagbrett (Dennis 21.12.2026 11:40): Vordach, eiserne Eckbeschläge, Schild an Ketten, Korkfläche, Lobby-Knopf auf der Leiste */
+  const dach = el("span", "dach"), schmuck = ["lo", "ro", "lu", "ru"].map(x => el("i", "beschlag " + x));
+  box.replaceChildren(dach, ...schmuck, kopf, zettel, mehr);
   requestAnimationFrame(() => {                                    // was nicht hineinpasst, steckt hinter „Alle ansehen“
     const zs = [...zettel.children], h = zettel.clientHeight, leer = zettel.querySelector(".zettel.leer");
     zs.forEach(z => { z.hidden = false; });
@@ -758,7 +817,7 @@ function lobbyEinstellen() {
 function lobbyKnopf() {
   const b = el("button", "sg-lobbyknopf"), t = el("span", "txt"), tag = S.modus === "tag";
   b.type = "button";
-  t.append(el("b", null, "Lobby eröffnen"), el("small", null, tag ? "Die Tagesrunde spielt jeder allein" : MODI[S.modus].name + " · bis zu " + K.LOBBY_MAX + " Spieler"));
+  t.append(el("b", null, "Lobby eröffnen"), el("small", null, tag ? "Die Tagesrunde spielt jeder allein" : MODI[S.modus].name + " · bis " + K.LOBBY_MAX + " Spieler"));
   b.append(zeichen("leute"), t, el("span", "greif"));
   b.disabled = tag || (S.gebiet === "stamm" && !S.stamm);
   b.title = tag ? "Wähle eine andere Spielart, um sie mit anderen zu spielen" : "Eine Lobby mit diesen Einstellungen eröffnen und Mitspieler einladen";
@@ -849,8 +908,9 @@ function tagSiegel() {
   b.hidden = S.modus === "tag";
   if (gespielt) tagPlatzHolen(heute);
   if (b.hidden) return;
-  const siegel = el("span", "siegel"), t = el("span", "txt"), unter = el("small");
-  siegel.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="8" fill="#f6d36a" stroke="#4a0d06" stroke-width="1.4"/><g stroke="#f6d36a" stroke-width="2.2" stroke-linecap="round"><path d="M20 5v5M20 30v5M5 20h5M30 20h5M9.4 9.4l3.5 3.5M27.1 27.1l3.5 3.5M30.6 9.4l-3.5 3.5M12.9 27.1l-3.5 3.5"/></g></svg>';
+  /* derselbe Goldsiegel-Knopf wie „Spielen“, nur mit der Sonne und etwas kleiner (Dennis 21.12.2026 11:40) */
+  const siegel = zeichen("sonne"), t = el("span", "txt"), unter = el("small");
+  b.className = "tw sg-spielen sg-tagknopf";
   if (gespielt) {
     const summe = (alt.erg || []).reduce((x, e) => x + (e.p || 0), 0);
     unter.append(TAGPLATZ.tag === heute && TAGPLATZ.platz ? "Heute Platz " + TAGPLATZ.platz + " von " + TAGPLATZ.von : "Heute gespielt", el("span", "mehr", " · " + K.zahl(summe) + " Punkte"));
@@ -858,6 +918,7 @@ function tagSiegel() {
   t.append(el("b", null, gespielt ? "Tagesrunde geschafft" : "Tagesrunde"), unter);
   b.replaceChildren(siegel, t);
   b.classList.toggle("fertig", gespielt);
+  b.type = "button";
   b.title = gespielt ? "Zur Tageswertung" : "Tagesrunde auswählen";
 }
 /* Spielerwappen oben rechts: Name, Rang und heutiger Platz (Review B5). Der Rang richtet sich nach dem besten Spiel. */
@@ -2343,7 +2404,7 @@ function halleKnoepfe() {
   kn.replaceChildren();
   if (HALLE.art === "tag") {
     const alt = lesen("k259-staemmeguessr-tag") || {};
-    if (HALLE.datum === K.tagBerlin() && alt.tag !== HALLE.datum) kn.appendChild(knopfMit("flagge", "Tagesrunde spielen", "kr-haupt", () => { S.modus = "tag"; spielBeginnen(); }));
+    if (HALLE.datum === K.tagBerlin() && alt.tag !== HALLE.datum) kn.appendChild(knopfMit("sonne", "Tagesrunde spielen", "sg-spielen klein", () => { S.modus = "tag"; spielBeginnen(); }));   // derselbe Goldsiegel-Knopf wie auf dem Start
   } else if (!HALLE.liste.startsWith("wer")) kn.appendChild(knopfMit("flagge", MODI[HALLE.liste].name + " spielen", "kr-haupt", () => { S.modus = HALLE.liste; S.gebiet = "welt"; S.karte = HALLE.karte; S.zeit = HALLE.zeit; spielBeginnen(); }));
   else kn.appendChild(knopfMit("flagge", "Wer wohnt hier? spielen", "kr-haupt", () => { S.modus = "wer"; S.werStufe = HALLE.liste.slice(4); S.zeit = HALLE.zeit; spielBeginnen(); }));
   kn.appendChild(knopfMit("haus", "Zum Start", "kr-gross", zumStart));
