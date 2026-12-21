@@ -669,18 +669,32 @@ function namenEinpassen() {
     if (!e.title) e.title = e.textContent;                          // falls es auch so nicht reicht, steht der ganze Name im Hinweis
   });
 }
-/* Schilder der Tafelrunde: so viele Spalten, dass alle in die verfügbare Höhe passen, zuletzt enger gesetzt. */
+/* Schilder der Tafelrunde: so viele Spalten, dass alle in die verfügbare Höhe passen, zuletzt enger gesetzt.
+   Die Tafel selbst nimmt die Höhe, die das Fenster übrig lässt (CSS gibt die Wunschgröße vor, hier wird sie nur begrenzt). */
 function tafelEinpassen() {
   document.querySelectorAll(".kr-tafelrunde").forEach(r => {
-    const l = r.querySelector(".kr-tafelliste");
+    const l = r.querySelector(".kr-tafelliste"), bild = r.querySelector(".kr-tafelbild svg");
     if (!l || !r.offsetParent) return;
-    l.classList.remove("dicht");
-    const passt = () => l.getBoundingClientRect().height <= r.clientHeight + 1;
-    /* Breite Schilder zuerst, dann enger gesetzt, erst danach mehr Spalten: lange Namen brauchen die Breite (Prüfung 21.12.2026 02:20) */
-    for (const [m, dicht] of [[270, false], [235, false], [270, true], [235, true], [200, false], [200, true], [170, true]]) {
-      l.classList.toggle("dicht", dicht); l.style.gridTemplateColumns = "repeat(auto-fill,minmax(" + m + "px,1fr))";
-      if (passt()) return;
+    /* Nur neu einpassen, wenn sich Fenster, Platz oder Spielerzahl geändert haben: Jede Klassenänderung weckt den Beobachter,
+       der dieses Einpassen aufruft; ohne diese Sperre lief es Bild für Bild weiter (gemessen 21.12.2026: 60 Änderungen je Sekunde). */
+    const schluessel = () => [innerWidth, innerHeight, r.clientWidth, r.clientHeight, l.children.length].join(",");
+    if (l.dataset.passt && l.dataset.passt === schluessel()) return;
+    if (bild) {
+      bild.style.width = "";
+      const h = r.clientHeight;
+      if (bild.getBoundingClientRect().height > h + 1 && innerWidth >= 900) bild.style.width = Math.max(200, Math.floor(h)) + "px";
     }
+    l.classList.remove("dicht", "gross");
+    const passt = () => l.getBoundingClientRect().height <= r.clientHeight + 1;
+    /* Große Messingschilder, wo das Fenster Platz hat; dann breite Schilder, enger gesetzt, erst danach mehr Spalten:
+       lange Namen brauchen die Breite (Prüfung 21.12.2026 02:20) */
+    for (const [m, art] of [[340, "gross"], [270, "gross"], [270, ""], [235, ""], [270, "dicht"], [235, "dicht"], [200, ""], [200, "dicht"], [170, "dicht"]]) {
+      l.classList.remove("dicht", "gross"); if (art) l.classList.add(art);
+      l.style.gridTemplateColumns = "repeat(auto-fill,minmax(" + m + "px,1fr))";
+      if (art === "gross" && (innerWidth < 1400 || innerHeight < 800)) continue;
+      if (passt()) break;
+    }
+    l.dataset.passt = schluessel();
   });
 }
 let namenPlan = 0;
@@ -2451,7 +2465,7 @@ function spielerFenster() {
 }
 /* Name vor dem Eröffnen einer Lobby als eigenes Fenster, damit der Startbereich nicht wächst (Fund 20.12.2026 17:55). */
 function nameErfragen(weiter) {
-  const d = el("dialog", "sg-dialog sg-spielerfenster");
+  const d = el("dialog", "sg-dialog sg-spielerfenster sg-namefrage");
   const zu = () => { d.close(); d.remove(); };
   const ok = () => { zu(); startAktualisieren(); weiter(); };
   const teil = (titel, ...inhalt) => { const s = el("section", "sg-sfteil"); s.append(el("h3", "sg-orn", titel), ...inhalt); d.appendChild(s); };
@@ -2557,8 +2571,15 @@ function liveSchliessen(bleiben) {
 function liveFehler(text) {
   liveSchliessen(true);
   zeitStoppen();
-  const p = el("section", "panel kr-lobby"), b = el("div", "body");
-  b.append(hinweis(text), knopfMit("haus", "Zum Start", "kr-haupt", zumStart));
+  const p = el("section", "panel kr-lobby kr-lobbyfehler"), b = el("div", "body"), bild = el("span", "bruch");
+  /* gebrochenes Lacksiegel an zerrissener Schnur */
+  bild.innerHTML = '<svg viewBox="0 0 120 84" aria-hidden="true"><path d="M8 40c14-2 22 3 30 9" fill="none" stroke="#c9a24a" stroke-width="3" stroke-linecap="round"/><path d="M112 36c-13 1-21 6-28 13" fill="none" stroke="#c9a24a" stroke-width="3" stroke-linecap="round"/>' +
+    '<path d="M8 40c14-2 22 3 30 9M112 36c-13 1-21 6-28 13" fill="none" stroke="#7a5a1a" stroke-width="1" stroke-dasharray="2 3"/>' +
+    '<g transform="rotate(-9 42 44)"><path d="M58 16c-5-3-12-3-17 0-6 0-11 4-13 9-5 3-7 9-6 15-3 5-2 12 2 16 1 6 6 10 12 11 5 4 12 4 17 1l-4-9 6-8-5-9 7-8-4-9z" fill="#a8291a" stroke="#5e1208" stroke-width="1.6" stroke-linejoin="round"/>' +
+    '<path d="M50 26a17 17 0 0 0-2 34" fill="none" stroke="#5e1208" stroke-opacity=".55" stroke-width="2"/><path d="M36 30c3-5 8-7 13-7" stroke="#ff9e86" stroke-opacity=".5" stroke-width="2" fill="none" stroke-linecap="round"/></g>' +
+    '<g transform="rotate(11 78 44)"><path d="M66 16c5-2 11-2 15 1 6 1 11 5 12 10 5 3 7 9 5 15 3 5 1 12-3 15-1 6-6 10-12 10-5 4-11 4-16 1l3-9-6-8 5-9-7-8 4-9z" fill="#a8291a" stroke="#5e1208" stroke-width="1.6" stroke-linejoin="round"/>' +
+    '<path d="M74 26a17 17 0 0 1 1 34" fill="none" stroke="#5e1208" stroke-opacity=".55" stroke-width="2"/></g></svg>';
+  b.append(bild, hinweis(text), knopfMit("haus", "Zum Start", "kr-haupt", zumStart));
   p.append(band("Lobby"), b);
   $("lobby").replaceChildren(p);
   zeige("lobby");
@@ -2650,54 +2671,91 @@ function lobbyKopf(text, d) {
    Links eine runde Tafel mit 20 Stühlen auf einem Teppich: Wer beitritt, setzt sein Wappen in seiner Farbe auf einen Stuhl, der
    Gastgeber trägt die Krone, der eigene Platz leuchtet golden. Rechts die Namen als Holzschilder. Neue Gäste springen auf ihren Platz. */
 const TAFEL = {raum: null, gesehen: new Set()};
+/* Tafelrunde neu gezeichnet (Design-Überarbeitung 21.12.2026): Tafel aus Dielen mit dunklem Rand und Messingnieten, warmes Kerzenlicht,
+   Stühle mit Samtkissen und geschwungener Lehne, das Wappen sitzt auf der Lehne. Leere Stühle stehen leicht abgerückt und schräg da,
+   als warteten sie auf einen Gast; wer neu dazukommt, rückt seinen Stuhl heran und setzt sein Wappen auf die Lehne. */
 function tafelBild(d, ich, neu) {
-  const ids = lobbyIds(d), N = K.LOBBY_MAX, R = 149, esc = x => String(x).replace(/[&<>"]/g, z => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[z]));
+  const ids = lobbyIds(d), N = K.LOBBY_MAX, R = 150, esc = x => String(x).replace(/[&<>"]/g, z => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[z]));
+  const f1 = x => x.toFixed(1);
   let s = '<svg viewBox="0 0 400 400" class="tafelbild" role="img" aria-label="Runde Tafel, ' + ids.length + " von " + N + ' Plätzen besetzt"><defs>' +
-    '<radialGradient id="tr-teppich"><stop offset="0" stop-color="#9a3320"/><stop offset=".72" stop-color="#7a2114"/><stop offset="1" stop-color="#55150b"/></radialGradient>' +
-    '<radialGradient id="tr-holz" cx=".42" cy=".38"><stop offset="0" stop-color="#c58b4a"/><stop offset=".6" stop-color="#9a6330"/><stop offset="1" stop-color="#6b4018"/></radialGradient>' +
-    '<radialGradient id="tr-licht"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".75"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>' +
-    '<radialGradient id="tr-gold"><stop offset="0" stop-color="#fff3bd"/><stop offset=".55" stop-color="#f0c64e" stop-opacity=".9"/><stop offset="1" stop-color="#f0c64e" stop-opacity="0"/></radialGradient></defs>';
-  /* Teppich mit Goldborte und Ziermuster */
-  s += '<circle cx="200" cy="200" r="197" fill="url(#tr-teppich)" stroke="#3a0e06" stroke-width="2"/>' +
-       '<circle cx="200" cy="200" r="188" fill="none" stroke="#e0b64a" stroke-width="2.2"/><circle cx="200" cy="200" r="182" fill="none" stroke="#e0b64a" stroke-width="1" stroke-dasharray="2 6" stroke-linecap="round"/>' +
-       [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const a = (i + 0.5) * Math.PI / 4, x = 200 + 185 * Math.cos(a), y = 200 + 185 * Math.sin(a);
-         return '<path transform="translate(' + x.toFixed(1) + " " + y.toFixed(1) + ") rotate(" + (a * 180 / Math.PI).toFixed(1) + ')" d="M0-5l3.2 5L0 5l-3.2-5z" fill="#f0c64e" stroke="#5a3a08" stroke-width=".8"/>'; }).join("") +
-       '<circle cx="200" cy="200" r="126" fill="none" stroke="#e0b64a" stroke-opacity=".5" stroke-width="1.2" stroke-dasharray="10 5"/>';
-  /* Stühle; an jedem besetzten sitzt ein Wappen */
+    '<radialGradient id="tr-teppich"><stop offset="0" stop-color="#8e2c1a"/><stop offset=".62" stop-color="#76200f"/><stop offset=".9" stop-color="#5a160a"/><stop offset="1" stop-color="#3e0e05"/></radialGradient>' +
+    '<linearGradient id="tr-diele" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".16"/><stop offset=".12" stop-color="#fff" stop-opacity=".06"/><stop offset=".85" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>' +
+    '<radialGradient id="tr-schatten" cx=".5" cy=".5" r=".5"><stop offset=".55" stop-color="#2a1203" stop-opacity="0"/><stop offset="1" stop-color="#2a1203" stop-opacity=".62"/></radialGradient>' +
+    '<radialGradient id="tr-warm" cx=".5" cy=".52" r=".5"><stop offset="0" stop-color="#ffd27a" stop-opacity=".42"/><stop offset=".55" stop-color="#ffb347" stop-opacity=".16"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>' +
+    '<linearGradient id="tr-rand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e3e16"/><stop offset=".5" stop-color="#4a250a"/><stop offset="1" stop-color="#2e1604"/></linearGradient>' +
+    '<linearGradient id="tr-sitz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c08a4c"/><stop offset="1" stop-color="#7a4a1c"/></linearGradient>' +
+    '<radialGradient id="tr-polster" cx=".38" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></radialGradient>' +
+    '<radialGradient id="tr-raum" cx=".5" cy=".5" r=".5"><stop offset=".5" stop-color="#ffcf6a" stop-opacity=".1"/><stop offset="1" stop-color="#ffcf6a" stop-opacity="0"/></radialGradient>' +
+    '<linearGradient id="tr-kerze" x1="0" x2="1"><stop offset="0" stop-color="#e6d6ae"/><stop offset=".45" stop-color="#fff8e6"/><stop offset="1" stop-color="#d8c393"/></linearGradient>' +
+    '<radialGradient id="tr-licht"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".8"/><stop offset=".45" stop-color="#ffcf6a" stop-opacity=".32"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>' +
+    '<radialGradient id="tr-gold"><stop offset="0" stop-color="#fff3bd"/><stop offset=".55" stop-color="#f0c64e" stop-opacity=".9"/><stop offset="1" stop-color="#f0c64e" stop-opacity="0"/></radialGradient>' +
+    '<clipPath id="tr-platte"><circle cx="200" cy="200" r="106"/></clipPath></defs>';
+  /* Teppich mit doppelter Goldborte, Rautenfries und Rosette unter der Tafel */
+  s += '<circle cx="200" cy="200" r="197" fill="url(#tr-teppich)" stroke="#2e0a04" stroke-width="2"/>' +
+       '<circle cx="200" cy="200" r="189" fill="none" stroke="#e0b64a" stroke-width="2.4"/><circle cx="200" cy="200" r="184.5" fill="none" stroke="#e0b64a" stroke-opacity=".55" stroke-width=".9"/>' +
+       '<circle cx="200" cy="200" r="179" fill="none" stroke="#e0b64a" stroke-opacity=".8" stroke-width="1.1" stroke-dasharray="1.5 5.5" stroke-linecap="round"/>' +
+       Array.from({length: 40}, (_, i) => { const a = (i + 0.5) * Math.PI / 20, x = 200 + 186.8 * Math.cos(a), y = 200 + 186.8 * Math.sin(a);
+         return '<path transform="translate(' + f1(x) + " " + f1(y) + ") rotate(" + f1(a * 180 / Math.PI) + ')" d="M0-2.6l1.6 2.6L0 2.6l-1.6-2.6z" fill="#f0c64e" opacity=".85"/>'; }).join("") +
+       [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const a = (i + 0.5) * Math.PI / 4, x = 200 + 186.8 * Math.cos(a), y = 200 + 186.8 * Math.sin(a);
+         return '<path transform="translate(' + f1(x) + " " + f1(y) + ") rotate(" + f1(a * 180 / Math.PI) + ')" d="M0-6l3.8 6L0 6l-3.8-6z" fill="#f6d06a" stroke="#5a3a08" stroke-width=".8"/>'; }).join("") +
+       '<circle cx="200" cy="200" r="128" fill="none" stroke="#e0b64a" stroke-opacity=".42" stroke-width="1.2" stroke-dasharray="10 5"/><circle cx="200" cy="200" r="196" fill="url(#tr-raum)"/>';
+  /* Stühle; an jedem besetzten sitzt ein Wappen auf der Lehne */
   let stuehle = "", wappen = "";
   for (let i = 0; i < N; i++) {
-    const a = -Math.PI / 2 + i * 2 * Math.PI / N, x = 200 + R * Math.cos(a), y = 200 + R * Math.sin(a), k = ids[i];
-    stuehle += '<g transform="translate(' + x.toFixed(1) + " " + y.toFixed(1) + ") rotate(" + (a * 180 / Math.PI + 90).toFixed(1) + ')" class="stuhl' + (k ? "" : " leer") + '">' +
-      '<path d="M-14-15Q0-25 14-15L12-8Q0-15-12-8z" fill="#6b3f17" stroke="#2e1806" stroke-width="1.4" stroke-linejoin="round"/>' +
-      '<rect x="-12" y="-9" width="24" height="19" rx="5" fill="#8f5a28" stroke="#2e1806" stroke-width="1.4"/>' +
-      '<rect x="-8.5" y="-6" width="17" height="13" rx="4" fill="' + (k ? "#a8291a" : "#b98a4e") + '" opacity="' + (k ? ".85" : ".55") + '"/></g>';
+    const a = -Math.PI / 2 + i * 2 * Math.PI / N, x = 200 + R * Math.cos(a), y = 200 + R * Math.sin(a), k = ids[i], nr = k ? neu.indexOf(k) : -1;
+    const schraeg = [-7, 5, -4, 8, -6, 3, 6, -8, 4, -5][i % 10];             // leere Stühle stehen abgerückt und etwas schräg
+    stuehle += '<g transform="translate(' + f1(x) + " " + f1(y) + ") rotate(" + f1(a * 180 / Math.PI + 90) + ')"><g class="stuhl' + (k ? "" : " leer") + (nr >= 0 ? " neu" : "") + '"' +
+      (k ? (nr >= 0 ? ' style="animation-delay:' + (nr * 0.07).toFixed(2) + 's"' : "") : ' transform="translate(0 -6) rotate(' + schraeg + ')"') + ">" +
+      '<ellipse cy="3" rx="17" ry="15" fill="#1e0702" opacity=".38"/>' +
+      '<rect x="-12.5" y="-8.5" width="25" height="20" rx="5" fill="url(#tr-sitz)" stroke="#2a1404" stroke-width="1.3"/>' +
+      '<rect x="-9.5" y="-5.5" width="19" height="14.5" rx="4.5" fill="' + (k ? lobbyFarbe(d, k) : "#c9a25a") + '"/><rect x="-9.5" y="-5.5" width="19" height="14.5" rx="4.5" fill="url(#tr-polster)" stroke="#2a1404" stroke-opacity=".7" stroke-width=".8"/>' +
+      '<path d="M-6-2.5l12 0M-6 2l12 0M-6 6.5l12 0" stroke="#000" stroke-opacity=".13" stroke-width=".8"/>' +
+      '<path d="M-17-12.5Q0-26 17-12.5L14.5-7Q0-17.5-14.5-7z" fill="#5e3412" stroke="#24110a" stroke-width="1.3" stroke-linejoin="round"/>' +
+      '<path d="M-13-12Q0-21.5 13-12" fill="none" stroke="#c99a5a" stroke-opacity=".55" stroke-width="1"/>' +
+      '<circle cx="-15.6" cy="-10" r="2.7" fill="#e6bf5c" stroke="#4a2f08" stroke-width=".9"/><circle cx="15.6" cy="-10" r="2.7" fill="#e6bf5c" stroke="#4a2f08" stroke-width=".9"/></g></g>';
     if (!k) continue;
     const farbe = lobbyFarbe(d, k), c = rgb(farbe), hell = (c[0] * 299 + c[1] * 587 + c[2] * 114) / 1000 > 150, name = d.spieler[k].name || "Spieler";
-    const wx = 200 + (R - 4) * Math.cos(a), wy = 200 + (R - 4) * Math.sin(a), nr = neu.indexOf(k);
-    wappen += '<g transform="translate(' + wx.toFixed(1) + " " + wy.toFixed(1) + ')"><g class="sitz' + (nr >= 0 ? " neu" : "") + (k === ich ? " ich" : "") + '"' +
-      (nr >= 0 ? ' style="animation-delay:' + (nr * 0.07).toFixed(2) + 's"' : "") + "><title>" + esc(name) + (k === d.host ? " (Gastgeber)" : "") + "</title>" +
-      (k === ich ? '<circle r="21" fill="url(#tr-gold)"/>' : "") +
-      '<g transform="scale(1.32)"><path d="M0-11.5l9 3v8.2c0 5.6-3.8 9.6-9 11.8-5.2-2.2-9-6.2-9-11.8v-8.2z" fill="' + farbe + '" stroke="#24160a" stroke-width="1.3"/>' +
-      '<path d="M0-11.5l9 3v8.2c0 5.6-3.8 9.6-9 11.8z" fill="rgba(0,0,0,.14)"/><path d="M-6.5-6.6l6.5-2.2" stroke="rgba(255,255,255,.45)" stroke-width="1.2" stroke-linecap="round"/>' +
+    const wx = 200 + (R + 9) * Math.cos(a), wy = 200 + (R + 9) * Math.sin(a);
+    wappen += '<g transform="translate(' + f1(wx) + " " + f1(wy) + ')"><g class="sitz' + (nr >= 0 ? " neu" : "") + (k === ich ? " ich" : "") + '"' +
+      (nr >= 0 ? ' style="--dx:' + f1(Math.cos(a) * 34) + ";--dy:" + f1(Math.sin(a) * 34) + ";animation-delay:" + (nr * 0.07 + 0.12).toFixed(2) + 's"' : "") + "><title>" + esc(name) + (k === d.host ? " (Gastgeber)" : "") + "</title>" +
+      (k === ich ? '<circle r="22" fill="url(#tr-gold)" class="glanz"/>' : "") +
+      '<g transform="scale(1.3)"><path d="M0-11.5l9 3v8.2c0 5.6-3.8 9.6-9 11.8-5.2-2.2-9-6.2-9-11.8v-8.2z" fill="' + farbe + '" stroke="#24160a" stroke-width="1.3"/>' +
+      '<path d="M0-11.5l9 3v8.2c0 5.6-3.8 9.6-9 11.8z" fill="rgba(0,0,0,.14)"/><path d="M-6.5-6.6l6.5-2.2" stroke="rgba(255,255,255,.5)" stroke-width="1.2" stroke-linecap="round"/>' +
+      '<path d="M0-10.3l7.8 2.6v7.3c0 4.9-3.3 8.4-7.8 10.3-4.5-1.9-7.8-5.4-7.8-10.3v-7.3z" fill="none" stroke="#f0d68a" stroke-opacity=".55" stroke-width=".6"/>' +
       '<text y="4.6" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="10.5" fill="' + (hell ? "#2b1d06" : "#fffbe8") + '">' + esc((String(name).trim()[0] || "?").toUpperCase()) + "</text></g>" +
-      (k === d.host ? '<path transform="translate(0 -24)" d="M-9 4h18l1.5-9-5 4L0-9l-5.5 8-5-4z" fill="#f0c64e" stroke="#5a3a08" stroke-width="1.3" stroke-linejoin="round"/>' : "") + "</g></g>";
+      (k === d.host ? '<g class="krone" transform="translate(0 -24)"><path d="M-9.5 4h19l1.6-9.5-5.3 4.2L0-9.5l-5.8 8.2-5.3-4.2z" fill="#f0c64e" stroke="#5a3a08" stroke-width="1.3" stroke-linejoin="round"/>' +
+                       '<path d="M-9.5 4h19" stroke="#b8861c" stroke-width="2"/><circle cy="-9.5" r="1.6" fill="#fff3bd" stroke="#5a3a08" stroke-width=".7"/><circle cx="-1" cy="1.2" r="1.3" fill="#a8291a"/></g>' : "") + "</g></g>";
   }
   s += stuehle;
-  /* Tafel aus Holz mit Maserung, darauf eine Karte mit Fahne und drei Kerzen */
-  s += '<ellipse cx="204" cy="210" rx="120" ry="118" fill="rgba(20,6,0,.4)"/>' +
-       '<circle cx="200" cy="200" r="116" fill="url(#tr-holz)" stroke="#3e230a" stroke-width="3"/><circle cx="200" cy="200" r="106" fill="none" stroke="#f2cf86" stroke-opacity=".38" stroke-width="1.6"/>' +
-       '<path d="M112 168a96 96 0 0 1 120-62" fill="none" stroke="#fff2cf" stroke-opacity=".22" stroke-width="7" stroke-linecap="round"/>' +
-       '<g fill="none" stroke="#5a3412" stroke-opacity=".28" stroke-width="1.3"><path d="M120 170q40-14 80-6t82 2"/><path d="M110 214q46-12 92-4t88-4"/><path d="M134 250q34-10 66-3t62-2"/><path d="M146 136q28-8 56-2t52-2"/></g>' +
-       '<g transform="rotate(-8 200 200)"><rect x="160" y="172" width="80" height="58" rx="3" fill="#f0deae" stroke="#8a6a2e" stroke-width="1.6"/>' +
-       '<path d="M160 190q20-6 40 2t40-4M160 212q22-8 42 0t38-2" stroke="#c7a466" stroke-width="1" fill="none"/>' +
-       '<g fill-opacity=".85"><circle cx="176" cy="186" r="5" fill="#c62828"/><circle cx="187" cy="194" r="4" fill="#c62828"/><circle cx="214" cy="183" r="5" fill="#1e4fa8"/><circle cx="224" cy="197" r="4.5" fill="#1e4fa8"/>' +
-       '<circle cx="180" cy="214" r="4.5" fill="#e6a100"/><circle cx="208" cy="218" r="5" fill="#2e7d32"/><circle cx="226" cy="214" r="3.5" fill="#6a1b9a"/></g>' +
-       '<path d="M201 204V184" stroke="#2b1d06" stroke-width="1.8" stroke-linecap="round"/><path d="M201 184h13l-3.5 4 3.5 4h-13z" fill="#a8291a" stroke="#2b1d06" stroke-width="1.1" stroke-linejoin="round"/>' +
-       '<circle cx="201" cy="205" r="3" fill="#fff" stroke="#a8291a" stroke-width="1.6"/></g>';
-  [[200, 120], [134, 246], [266, 246]].forEach(([x, y], i) => {
-    s += '<g class="kerze" transform="translate(' + x + " " + y + ')"><circle cy="-15" r="22" fill="url(#tr-licht)" class="schein"/>' +
-         '<ellipse cy="9" rx="9" ry="3.5" fill="#c9a24a" stroke="#5a3a08" stroke-width="1"/><rect x="-4" y="-7" width="8" height="16" rx="2" fill="#f6ecd2" stroke="#8a6a2e" stroke-width="1"/>' +
-         '<path d="M0-7v-2" stroke="#2b1d06" stroke-width="1.2"/><path class="flamme" style="animation-delay:' + (i * 0.37) + 's" d="M0-21c3.4 4 4.2 7 0 11.5-4.2-4.5-3.4-7.5 0-11.5z" fill="#ffc94a" stroke="#e8771a" stroke-width=".9"/></g>';
+  /* Tafel aus Dielen: dunkler Rand mit Messingnieten, Maserung, Schatten zum Rand hin und warmes Licht in der Mitte */
+  const dielen = [];
+  for (let j = 0; j < 8; j++) {
+    const x0 = 94 + j * 27, ton = ["#b47a3e", "#a86f36", "#bb8546", "#a26a32", "#b07640", "#a97238", "#b98244", "#a46c34"][j];
+    dielen.push('<rect x="' + x0 + '" y="90" width="27" height="220" fill="' + ton + '"/><rect x="' + x0 + '" y="90" width="27" height="220" fill="url(#tr-diele)"/>' +
+      '<path d="M' + (x0 + 8 + (j % 3) * 4) + " 92c3 40-4 70 1 110s-3 70 2 106M" + (x0 + 17 - (j % 2) * 5) + ' 92c-2 36 5 66 0 104s4 72-1 112" fill="none" stroke="#5a3010" stroke-opacity=".2" stroke-width=".9"/>' +
+      (j % 3 === 1 ? '<ellipse cx="' + (x0 + 13) + '" cy="' + (130 + j * 19) + '" rx="3.2" ry="5.5" fill="none" stroke="#5a3010" stroke-opacity=".28" stroke-width=".9"/>' : "") +
+      '<path d="M' + x0 + ' 90v220" stroke="#3e1f08" stroke-opacity=".55" stroke-width="1"/>');
+  }
+  s += '<ellipse cx="205" cy="212" rx="124" ry="121" fill="rgba(20,6,0,.45)"/>' +
+       '<circle cx="200" cy="200" r="117" fill="url(#tr-rand)" stroke="#24110a" stroke-width="2"/>' +
+       '<circle cx="200" cy="200" r="113.5" fill="none" stroke="#a8743a" stroke-opacity=".55" stroke-width="1"/>' +
+       Array.from({length: 16}, (_, i) => { const a = i * Math.PI / 8 + Math.PI / 16; return '<circle cx="' + f1(200 + 111.5 * Math.cos(a)) + '" cy="' + f1(200 + 111.5 * Math.sin(a)) + '" r="1.9" fill="#f0cf72" stroke="#4a2f08" stroke-width=".6"/>'; }).join("") +
+       '<g clip-path="url(#tr-platte)">' + dielen.join("") + '<circle cx="200" cy="200" r="106" fill="url(#tr-schatten)"/><circle cx="200" cy="200" r="106" fill="url(#tr-warm)"/></g>' +
+       '<circle cx="200" cy="200" r="106" fill="none" stroke="#2a1404" stroke-width="1.6"/>' +
+       '<path d="M116 170a88 88 0 0 1 108-70" fill="none" stroke="#fff2cf" stroke-opacity=".08" stroke-width="5" stroke-linecap="round"/>';
+  /* Auf der Tafel: Karte mit Fahne, ein Becher und drei Kerzen */
+  s += '<g transform="rotate(-8 200 200)"><rect x="161" y="175" width="80" height="58" rx="3" fill="rgba(30,10,0,.35)"/><rect x="158" y="171" width="80" height="58" rx="3" fill="#f0deae" stroke="#8a6a2e" stroke-width="1.6"/>' +
+       '<path d="M158 189q20-6 40 2t40-4M158 211q22-8 42 0t38-2" stroke="#c7a466" stroke-width="1" fill="none"/>' +
+       '<g fill-opacity=".85"><circle cx="174" cy="185" r="5" fill="#c62828"/><circle cx="185" cy="193" r="4" fill="#c62828"/><circle cx="212" cy="182" r="5" fill="#1e4fa8"/><circle cx="222" cy="196" r="4.5" fill="#1e4fa8"/>' +
+       '<circle cx="178" cy="213" r="4.5" fill="#e6a100"/><circle cx="206" cy="217" r="5" fill="#2e7d32"/><circle cx="224" cy="213" r="3.5" fill="#6a1b9a"/></g>' +
+       '<path d="M199 203V183" stroke="#2b1d06" stroke-width="1.8" stroke-linecap="round"/><path d="M199 183h13l-3.5 4 3.5 4h-13z" fill="#a8291a" stroke="#2b1d06" stroke-width="1.1" stroke-linejoin="round"/>' +
+       '<circle cx="199" cy="204" r="3" fill="#fff" stroke="#a8291a" stroke-width="1.6"/></g>' +
+       '<g transform="translate(252 178)"><ellipse cx="2" cy="3" rx="9" ry="8" fill="rgba(30,10,0,.35)"/><circle r="8" fill="#d9b55a" stroke="#5a3a08" stroke-width="1.2"/><circle r="6" fill="none" stroke="#8a6414" stroke-width=".8"/><circle r="5.2" fill="#7e1a10"/><ellipse cx="-1.4" cy="-1.6" rx="2.2" ry="1.2" fill="#c84a36" opacity=".6"/><path d="M-4-3.5a5.6 5.6 0 0 1 5-2" stroke="#fff3c4" stroke-opacity=".7" stroke-width="1" fill="none"/></g>';
+  [[200, 122], [136, 244], [264, 244]].forEach(([x, y], i) => {
+    s += '<g class="kerze" transform="translate(' + x + " " + y + ')">' +
+         '<ellipse cx="3" cy="11" rx="11" ry="4" fill="rgba(30,10,0,.4)"/><ellipse cy="9" rx="10" ry="4" fill="#d9b55a" stroke="#5a3a08" stroke-width="1"/><ellipse cy="8" rx="6.5" ry="2.2" fill="#f2d98a" opacity=".7"/>' +
+         '<rect x="-4.2" y="-8" width="8.4" height="17" rx="2" fill="url(#tr-kerze)" stroke="#8a6a2e" stroke-width=".9"/><path d="M-4.2-6c1.5 0 1.5 4 2.6 4s.8-3 2.2-3 1 2.4 2 2.4 1.2-3.4 1.6-3.4" fill="none" stroke="#e9dcb8" stroke-width="1.2" stroke-linecap="round"/>' +
+         '<path d="M0-8v-2.2" stroke="#2b1d06" stroke-width="1.2"/></g>';
   });
   return s + wappen + "</svg>";
 }
@@ -2707,6 +2765,14 @@ function tafelrunde(d, ich, raumId) {
   const neu = RUHIG ? [] : ids.filter(k => !TAFEL.gesehen.has(k));
   ids.forEach(k => TAFEL.gesehen.add(k));
   bild.innerHTML = tafelBild(d, ich, neu);
+  /* Flammen und Kerzenschein liegen als eigene Ebenen über der Zeichnung: Sie flackern, ohne dass die ganze Tafel neu gezeichnet wird */
+  [[200, 122], [136, 244], [264, 244]].forEach(([x, y], i) => {
+    const schein = el("span", "tr-schein"), flamme = el("span", "tr-flamme");
+    schein.style.cssText = "left:" + (x - 36) / 4 + "%;top:" + (y - 52) / 4 + "%;animation-delay:" + (i * 0.5) + "s";
+    flamme.style.cssText = "left:" + (x - 5) / 4 + "%;top:" + (y - 24) / 4 + "%;animation-delay:" + (i * 0.37) + "s";
+    flamme.innerHTML = '<svg viewBox="0 0 10 14" aria-hidden="true"><path d="M5 .5c3.8 4.4 4.6 7.8 0 12.6C.4 8.3 1.2 4.9 5 .5z" fill="#ffc94a" stroke="#e8771a" stroke-width=".9"/><path d="M5 5c1.6 2 2 3.6 0 5.8-2-2.2-1.6-3.8 0-5.8z" fill="#fff6d0"/></svg>';
+    bild.append(schein, flamme);
+  });
   const ol = el("ol", "kr-tafelliste" + (ids.length > 8 ? " viele" : "") + (ids.length > 14 ? " voll" : ""));
   ids.forEach(k => {
     const weg = LV.raum && LV.raum.id === raumId && k !== ich && !lobbyLebt(k, 100000);  // gerade nicht im Tab (Hintergrund-Tabs melden sich nur etwa einmal pro Minute)
@@ -2752,7 +2818,12 @@ function lobbyZeichnen(d) {
   const z = el("div", "kr-einladung"), siegel = el("span", "siegel"), text = el("div", "text");
   siegel.appendChild(zeichen("kette"));
   text.append(el("small", null, "Einladung · über diesen Link treten deine Mitspieler bei"), el("code", null, link));
-  z.append(siegel, text, knopfMit("kette", "Link kopieren", "kr-messing", () => kopieren(link, meld)), meld);
+  /* Beim Kopieren drückt sich das Siegel ein und ein roter Stempel „Kopiert“ landet auf der Rolle */
+  const stempel = el("span", "stempel", "Kopiert");
+  text.appendChild(stempel);
+  z.append(siegel, text, knopfMit("kette", "Link kopieren", "kr-messing", () => kopieren(link, meld).then(ok => {
+    z.classList.remove("kopiert"); void z.offsetWidth; z.classList.toggle("kopiert", ok);
+  })), meld);
   b.appendChild(z);
   const unten = el("div", "zeile");
   if (lobbyLeiter()) {
@@ -2839,6 +2910,7 @@ function ranglisteZeichnen(d) {
   LV.tabelle.forEach((z, i) => {
     const r = el("div", "kr-rang" + (z.k === LV.ich ? " ich" : "")), bal = el("span", "balken"), fu = el("i"), tp = t[z.k];
     r.dataset.k = z.k;
+    if (vor[z.k] && vor[z.k] > z.platz) r.classList.add("steigt");    // Aufsteiger leuchten kurz auf, nachdem sie an ihren Platz geglitten sind
     if (LV.n > 1) r.style.animation = "none"; else r.style.animationDelay = (i * 0.05) + "s";
     fu.style.background = lobbyFarbe(d, z.k); fu.style.width = (z.summe / beste * 100) + "%"; bal.appendChild(fu);
     const dist = G.modus === "wer" ? (!tp || typeof tp.w !== "number" || tp.w < 0 ? "keine Antwort" : tp.p ? "richtig" : "falsch") :
