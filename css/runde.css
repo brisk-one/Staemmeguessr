@@ -1,1 +1,251 @@
-/* Stämmeguessr, Gestaltung Bereich „runde“ (Design-Überarbeitung 21.12.2026). Wird nach spiel.css geladen und überschreibt dort, wo nötig. */
+/* ==========================================================================
+   Runde: Spielansicht #spiel in allen Spielarten (Design-Überarbeitung 21.12.2026)
+   Ausschnitt als gemaltes Kartenblatt, Weltkarte als alte Landkarte, Lunte, Ergebnisband,
+   Kopfleiste und Antwortkarten. Überschreibt spiel.css, dort wird nichts geändert.
+   ========================================================================== */
+
+/* ---------- Ausschnitt: Rauch aus den Schornsteinen ---------- */
+.kr-rauch{position:absolute; inset:0; z-index:1; overflow:hidden; pointer-events:none; transition:opacity .2s}
+.kr-rauch.weg{opacity:0}
+.kr-rauch i{position:absolute; width:0; height:0}
+.kr-rauch b{position:absolute; left:-6px; top:-6px; width:12px; height:12px; border-radius:50%; opacity:0;
+  background:radial-gradient(circle at 42% 40%,rgba(248,246,238,.9),rgba(226,222,210,.55) 52%,rgba(226,222,210,0) 72%);
+  animation:kr-rauch 4.2s linear infinite}
+@keyframes kr-rauch{
+  0%{transform:translate(0,0) scale(calc(.35 * var(--s,1))); opacity:0}
+  14%{opacity:.8}
+  60%{opacity:.45}
+  100%{transform:translate(calc(16px * var(--s,1)),calc(-38px * var(--s,1))) scale(calc(2.3 * var(--s,1))); opacity:0}}
+@media (prefers-reduced-motion:reduce){ .kr-rauch{display:none} }
+
+/* ---------- Weltkarte: Kompass und Zoom frei von den Rahmenecken ---------- */
+.kr-kompass{left:16px; bottom:16px}
+.kr-zoom{right:16px; top:16px}
+
+/* ---------- Lunte: Pulverfass, gedrehte Schnur, Asche, Glut, Funken, Glutsiegel mit den Sekunden ----------
+   Bewegt wird nur per transform (Asche, Brand, Siegel), die Funken laufen auf eigenen Ebenen. */
+.kr-lunte{height:30px; margin:0 auto 4px; padding-right:4px; box-sizing:border-box}
+.kr-lunte svg.fass{width:32px; height:30px; margin-right:-4px; z-index:3; transform-origin:50% 92%; filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}
+.kr-lunte .seil{position:relative; flex:1; height:8px; border-radius:4px; background:none}
+.kr-lunte .bahn{position:absolute; inset:0; overflow:hidden; border-radius:4px; box-shadow:0 2px 3px rgba(0,0,0,.5), 0 0 0 1px rgba(30,17,5,.55)}
+.kr-lunte .schnur{position:absolute; inset:0; display:block;
+  background:linear-gradient(rgba(255,244,210,.42),rgba(255,244,210,0) 42%,rgba(0,0,0,.34)), repeating-linear-gradient(118deg,#e6c98a 0 3px,#bb8c46 3px 6px,#7a5424 6px 7px)}
+.kr-lunte .asche{position:absolute; inset:0; display:block; transform:translateX(100%); will-change:transform;
+  background:radial-gradient(circle at 30% 40%,rgba(196,186,170,.75) 0 .8px,transparent 1.4px) 0 0/9px 8px, radial-gradient(circle at 70% 70%,rgba(150,140,128,.6) 0 .8px,transparent 1.4px) 3px 0/13px 8px,
+    linear-gradient(rgba(255,255,255,.12),rgba(255,255,255,0) 45%,rgba(0,0,0,.45)), repeating-linear-gradient(118deg,#30241c 0 3px,#1c140e 3px 6px)}
+.kr-lunte .asche::before{content:""; position:absolute; left:0; top:0; bottom:0; width:16px; background:linear-gradient(90deg,#ffb347,#c2410c 40%,rgba(60,20,6,0))}
+.kr-lunte .brand{position:absolute; left:0; top:50%; width:0; height:0; z-index:2; pointer-events:none; will-change:transform}
+.kr-lunte .brand i{position:absolute; display:block; border-radius:50%}
+.kr-lunte .brand .schein{left:-24px; top:-24px; width:48px; height:48px; background:radial-gradient(circle,rgba(255,196,90,.6),rgba(255,120,30,.2) 45%,rgba(255,120,30,0) 70%); animation:kr-flackern .17s ease-in-out infinite alternate}
+.kr-lunte .brand .glut{left:-7px; top:-7px; width:14px; height:14px; background:radial-gradient(circle at 45% 40%,#fffbe0 0 18%,#ffd24a 38%,#ff7a1a 62%,rgba(255,90,20,0) 74%); animation:kr-flackern .11s linear infinite alternate}
+.kr-lunte .brand .rauchfahne{left:-5px; top:-5px; width:10px; height:10px; background:radial-gradient(circle,rgba(220,214,200,.55),rgba(220,214,200,0) 70%); animation:kr-lunterauch 1.4s linear infinite}
+.kr-lunte .brand .f{left:-1.5px; top:-1.5px; width:3px; height:3px; background:#fff1b8; box-shadow:0 0 4px 1px rgba(255,170,60,.95); opacity:0; animation:kr-funkenflug .72s linear infinite}
+.kr-lunte .brand .f1{--dx:-9px; --dy:-17px; animation-delay:-.05s}
+.kr-lunte .brand .f2{--dx:8px; --dy:-15px; animation-delay:-.32s; animation-duration:.64s}
+.kr-lunte .brand .f3{--dx:16px; --dy:-6px; animation-delay:-.5s; animation-duration:.8s}
+.kr-lunte .brand .f4{--dx:-2px; --dy:-22px; animation-delay:-.2s; animation-duration:.9s}
+.kr-lunte .brand .f5{--dx:12px; --dy:9px; animation-delay:-.6s; animation-duration:.58s}
+.kr-lunte .brand .f6{--dx:-13px; --dy:-8px; animation-delay:-.42s; animation-duration:.66s}
+.kr-lunte .brand .f7{--dx:5px; --dy:-26px; animation-delay:-.12s; animation-duration:.86s; display:none}
+.kr-lunte .brand .f8{--dx:20px; --dy:-14px; animation-delay:-.7s; animation-duration:.7s; display:none}
+@keyframes kr-flackern{from{transform:scale(.86); opacity:.82} to{transform:scale(1.16); opacity:1}}
+@keyframes kr-funkenflug{0%{transform:translate(0,0) scale(1.3); opacity:1} 70%{opacity:.9} 100%{transform:translate(var(--dx),var(--dy)) scale(.2); opacity:0}}
+@keyframes kr-lunterauch{0%{transform:translate(0,0) scale(.6); opacity:0} 20%{opacity:.7} 100%{transform:translate(10px,-24px) scale(2.4); opacity:0}}
+/* Glutsiegel mit den Sekunden: läuft links vor dem Brand her */
+.kr-lunte .kr-glut{left:0; top:50%; transform:translate(0,-50%); will-change:transform; min-width:36px; height:28px; padding:0 9px; border-radius:14px; font:700 17px/1 var(--titel);
+  color:#ffe6a0; background:radial-gradient(circle at 50% 35%,#7a3a10,#2a1204 75%); border:1px solid #f0a030;
+  box-shadow:0 0 12px 3px rgba(255,140,30,.5), inset 0 0 8px rgba(255,170,60,.45), inset 0 1px 0 rgba(255,220,160,.35); text-shadow:0 0 8px rgba(255,190,80,.95)}
+.kr-lunte.knapp .kr-glut{animation:kr-glutpochen .5s ease-in-out infinite alternate}
+@keyframes kr-glutpochen{from{scale:1} to{scale:1.12}}
+/* Die letzten zehn Sekunden: mehr Funken, rote Glut; die letzten drei: das Fass zittert, alles glüht */
+.kr-lunte .brand .f5,.kr-lunte .brand .f6{display:none}
+.kr-lunte.knapp .brand .f5,.kr-lunte.knapp .brand .f6,.kr-lunte.knapp .brand .f7,.kr-lunte.knapp .brand .f8{display:block}
+.kr-lunte.knapp .brand .f{animation-duration:.5s; background:#ffd6a0}
+.kr-lunte.knapp .brand .schein{left:-30px; top:-30px; width:60px; height:60px; background:radial-gradient(circle,rgba(255,150,60,.7),rgba(255,70,20,.25) 45%,rgba(255,70,20,0) 70%)}
+.kr-lunte.letzte svg.fass{animation:kr-fasszittern .16s linear infinite}
+.kr-lunte.letzte .brand .schein{left:-38px; top:-38px; width:76px; height:76px; animation-duration:.09s}
+.kr-lunte.letzte .kr-glut{color:#fff; background:radial-gradient(circle,#d8452e,#5a0e08); border-color:#ffd08a; box-shadow:0 0 20px 7px rgba(255,80,40,.65), inset 0 0 8px rgba(255,200,120,.5); animation-duration:.25s}
+@keyframes kr-fasszittern{0%,100%{transform:rotate(0)} 25%{transform:rotate(-5deg) translateY(-1px)} 75%{transform:rotate(5deg)}}
+@media (prefers-reduced-motion:reduce){ .kr-lunte .brand .f,.kr-lunte .brand .rauchfahne{display:none !important} .kr-lunte .brand i,.kr-lunte svg.fass,.kr-lunte .kr-glut{animation:none !important} }
+
+/* ---------- Ergebnisband: Pergamentstreifen mit eingerollten Enden, Medaille am Band oder Wachssiegel ---------- */
+.kr-ergebnisband{left:12px; right:58px; top:16px; padding:11px 16px 13px 12px; border:1px solid #8a6a2e; border-radius:2px; transform:rotate(-.4deg);
+  background:radial-gradient(120% 140% at 15% 0%,rgba(255,255,255,.55),rgba(255,255,255,0) 60%), radial-gradient(90% 120% at 100% 100%,rgba(150,105,40,.18),rgba(150,105,40,0) 70%),
+    repeating-linear-gradient(97deg,rgba(120,84,30,.035) 0 2px,rgba(120,84,30,0) 2px 7px), #f6e9c6;
+  box-shadow:0 14px 26px rgba(0,0,0,.45), inset 0 0 0 3px rgba(255,255,255,.32), inset 0 0 0 4px rgba(138,106,46,.32), inset 0 0 24px rgba(150,105,40,.22)}
+.kr-ergebnisband::before,.kr-ergebnisband::after{content:""; position:absolute; top:-5px; bottom:-5px; width:13px; border:1px solid #6b4a14; border-radius:7px; pointer-events:none;
+  background:linear-gradient(90deg,#b8924a,#f8ecc8 42%,#dcc38a 70%,#9c7834); box-shadow:0 4px 8px rgba(0,0,0,.35)}
+.kr-ergebnisband::before{left:-7px} .kr-ergebnisband::after{right:-7px}
+.kr-ergebnisband.an{animation:kr-band-auf .62s cubic-bezier(.2,.9,.3,1.18) both}
+@keyframes kr-band-auf{0%{opacity:0; transform:translateY(-18px) rotate(-3deg) scale(.9)} 100%{opacity:1; transform:rotate(-.4deg)}}
+.kr-ergebnisband .zeile{gap:14px}
+.kr-ergebnisband.m3 .txt b{color:#7a4f00}
+.kr-ergebnisband .pkt{font-size:31px; color:#a8291a; text-shadow:0 1px 0 #fff}
+.kr-ergebnisband.m3 .pkt{color:#b07a06; text-shadow:0 1px 0 #fff8d8, 0 0 14px rgba(240,192,42,.55)}
+.kr-bandsiegel{position:relative; flex:none; display:block; width:52px; height:58px; margin:-6px 0 -6px -2px}
+.kr-bandsiegel svg{position:relative; z-index:1; display:block; width:100%; height:100%; filter:drop-shadow(0 3px 3px rgba(40,20,4,.38))}
+.kr-bandsiegel.wachs{width:48px; height:48px; margin:-2px 2px -2px 0; transform:rotate(-12deg)}
+.kr-bandsiegel .strahlen{position:absolute; left:50%; top:62%; z-index:0; width:124px; height:124px; margin:-62px 0 0 -62px; border-radius:50%; pointer-events:none; display:none;
+  background:repeating-conic-gradient(rgba(255,226,130,0) 0deg 9deg,rgba(255,220,110,.62) 9deg 16deg,rgba(255,226,130,0) 16deg 22.5deg);
+  -webkit-mask:radial-gradient(circle,#000 22%,rgba(0,0,0,0) 68%); mask:radial-gradient(circle,#000 22%,rgba(0,0,0,0) 68%)}
+.kr-ergebnisband.m3 .kr-bandsiegel .strahlen,.kr-ergebnisband.m2 .kr-bandsiegel .strahlen{display:block}
+.kr-ergebnisband.m2 .kr-bandsiegel .strahlen{opacity:.5; width:96px; height:96px; margin:-48px 0 0 -48px}
+.kr-ergebnisband.an .kr-bandsiegel .strahlen{animation:kr-strahlen 16s linear infinite, kr-strahlen-ein .9s 1s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes kr-strahlen{to{transform:rotate(360deg)}}
+@keyframes kr-strahlen-ein{from{scale:0} to{scale:1}}
+.kr-ergebnisband.an .kr-bandsiegel.med svg{animation:kr-medaille-sprung .7s .95s cubic-bezier(.3,1.6,.5,1) both}
+.kr-ergebnisband.an .kr-bandsiegel.wachs svg{animation:kr-siegeldruck .5s .8s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes kr-siegeldruck{0%{opacity:0; transform:scale(1.9) rotate(22deg)} 60%{opacity:1; transform:scale(.92)} 100%{opacity:1; transform:none}}
+/* Punktbalken: füllt sich per transform, Marken in Bronze, Silber und Gold */
+.punktbalken{height:12px; margin-top:10px; border-color:#8a6a2e; background:linear-gradient(#d3bd8d,#ebdcb6)}
+.punktbalken i{width:100%; transform:scaleX(0); transform-origin:0 50%; transition:transform 1.1s cubic-bezier(.2,.8,.2,1); will-change:transform}
+.punktbalken s{width:3px; margin-left:-1.5px; background:rgba(58,37,8,.35)}
+.punktbalken s.m1{background:linear-gradient(#e7ad74,#8a4f1e)} .punktbalken s.m2{background:linear-gradient(#ffffff,#8a9099)} .punktbalken s.m3{background:linear-gradient(#fbe27a,#a87a0a)}
+/* Münzen auf dem Weg zum Punktezähler */
+.kr-flugmuenze{position:fixed; left:0; top:0; z-index:80; width:18px; height:18px; margin:-9px 0 0 -9px; border-radius:50%; pointer-events:none; will-change:transform,opacity; opacity:0;
+  background:radial-gradient(circle at 35% 30%,#fff7cc,#f0c02a 42%,#c48e12 72%,#7a5208); box-shadow:inset 0 0 0 1.5px rgba(107,74,8,.85), inset 0 0 0 3.2px rgba(255,240,180,.5), 0 2px 4px rgba(0,0,0,.45)}
+@media (prefers-reduced-motion:reduce){ .kr-flugmuenze{display:none} .kr-bandsiegel .strahlen,.kr-bandsiegel svg{animation:none !important} }
+
+/* ---------- „Wer wohnt hier?“: vier Spielkarten auf grünem Spieltisch ---------- */
+.kr-wahl{grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); gap:clamp(10px,calc(var(--kr-seite,420px) * .035),18px); padding:clamp(12px,calc(var(--kr-seite,420px) * .04),20px);
+  background:radial-gradient(130% 100% at 50% 22%,rgba(255,255,255,.1),rgba(255,255,255,0) 55%), repeating-linear-gradient(45deg,rgba(0,0,0,.035) 0 2px,rgba(0,0,0,0) 2px 4px), radial-gradient(120% 120% at 50% 40%,#2f6a43,#1f4d31 60%,#143522);
+  box-shadow:inset 0 0 0 3px rgba(20,40,24,.6), inset 0 0 0 5px rgba(216,180,90,.45), inset 0 0 46px rgba(0,0,0,.5); transition:opacity .38s ease}
+.kr-wahl.weg{opacity:0}
+.kr-antwortkarte{position:relative; display:block; min-width:0; min-height:0; margin:0; padding:0; border:0; background:none; font:inherit; color:#2b1d06; cursor:pointer; perspective:1000px;
+  animation:kr-austeilen .6s cubic-bezier(.2,.9,.3,1.12) both; animation-delay:calc(.06s + var(--i,0) * .1s)}
+.kr-antwortkarte:nth-child(1){--dx:60%; --dy:80%; --dr:-16deg} .kr-antwortkarte:nth-child(2){--dx:-60%; --dy:80%; --dr:14deg}
+.kr-antwortkarte:nth-child(3){--dx:60%; --dy:-30%; --dr:-10deg} .kr-antwortkarte:nth-child(4){--dx:-60%; --dy:-30%; --dr:10deg}
+@keyframes kr-austeilen{0%{opacity:0; transform:translate(var(--dx),calc(var(--dy) + 40px)) rotate(var(--dr)) scale(.7)} 60%{opacity:1} 100%{opacity:1; transform:none}}
+.kr-antwortkarte .karte{position:absolute; inset:0; display:block; transform-style:preserve-3d; transition:transform .8s cubic-bezier(.3,1.3,.5,1), translate .2s var(--sanft,ease), rotate .2s var(--sanft,ease)}
+.kr-antwortkarte .vorne,.kr-antwortkarte .hinten{position:absolute; inset:0; display:grid; justify-items:center; align-content:center; gap:clamp(3px,calc(var(--kr-seite,420px) * .014),8px);
+  padding:clamp(18px,calc(var(--kr-seite,420px) * .05),26px) 12px 12px; box-sizing:border-box; border-radius:10px; -webkit-backface-visibility:hidden; backface-visibility:hidden; text-align:center}
+.kr-antwortkarte .vorne{border:1px solid #5a3d12;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cg transform='rotate(90 11 11)'%3E%3Cpath d='M2 12C2 6 6 2 12 2M5 12c0-4 3-7 7-7' fill='none' stroke='%23b08028' stroke-width='1.2'/%3E%3Ccircle cx='12' cy='2.6' r='1.3' fill='%23b08028'/%3E%3Ccircle cx='2.6' cy='12' r='1.3' fill='%23b08028'/%3E%3C/g%3E%3C/svg%3E") right 7px top 7px/18px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cg transform='rotate(270 11 11)'%3E%3Cpath d='M2 12C2 6 6 2 12 2M5 12c0-4 3-7 7-7' fill='none' stroke='%23b08028' stroke-width='1.2'/%3E%3Ccircle cx='12' cy='2.6' r='1.3' fill='%23b08028'/%3E%3Ccircle cx='2.6' cy='12' r='1.3' fill='%23b08028'/%3E%3C/g%3E%3C/svg%3E") left 7px bottom 7px/18px no-repeat,
+    radial-gradient(110% 80% at 50% 30%,rgba(255,255,255,.7),rgba(255,255,255,0) 65%), linear-gradient(#fcf5e0,#efdfb4);
+  box-shadow:inset 0 0 0 4px #fbf2d8, inset 0 0 0 5px rgba(176,128,40,.7), inset 0 0 0 7px rgba(251,242,216,.9), inset 0 0 0 8px rgba(176,128,40,.32), 0 7px 14px rgba(0,0,0,.45), 0 1px 0 rgba(0,0,0,.4)}
+.kr-antwortkarte .eck{position:absolute; left:12px; top:11px; pointer-events:none; display:grid; justify-items:center; gap:2px; font:700 17px/1 var(--titel); color:#7a1a0c}
+.kr-antwortkarte .eck .kr-schild{width:12px; height:13px}
+.kr-antwortkarte .eck.unten{left:auto; top:auto; right:12px; bottom:11px; transform:rotate(180deg)}
+.kr-antwortkarte .eck .kr-schild text{display:none}
+.kr-antwortkarte .vorne>.kr-schild.gross{width:clamp(38px,calc(var(--kr-seite,420px) * .12),58px); height:clamp(41px,calc(var(--kr-seite,420px) * .13),63px); filter:drop-shadow(0 3px 3px rgba(0,0,0,.3))}
+.kr-antwortkarte .txt{display:grid; grid-template-columns:minmax(0,1fr); justify-items:center; gap:2px; width:100%; min-width:0}
+.kr-antwortkarte .txt b{display:block; max-width:100%; font:700 clamp(15px,calc(var(--kr-seite,420px) * .046),23px)/1.12 var(--serif); white-space:nowrap; overflow:visible}
+.kr-antwortkarte .txt small{display:block; max-width:100%; font:12.5px/1.3 var(--serif); color:#5c4415; white-space:nowrap; overflow:visible}
+.kr-antwortkarte .txt small+small{font-style:italic}
+.kr-antwortkarte:hover:not(:disabled) .karte{translate:0 -5px; rotate:-1deg}
+.kr-antwortkarte:hover:not(:disabled) .vorne{box-shadow:inset 0 0 0 4px #fbf2d8, inset 0 0 0 5px rgba(176,128,40,.85), inset 0 0 0 7px rgba(251,242,216,.9), inset 0 0 0 8px rgba(176,128,40,.4), 0 0 0 2px #f0c02a, 0 12px 20px rgba(0,0,0,.5)}
+.kr-antwortkarte:disabled{cursor:default}
+/* Rückseite: Gold mit Lorbeer, zeigt sich nur bei der richtigen Karte */
+.kr-antwortkarte .hinten{display:none; transform:rotateY(180deg); border:1px solid #6b4a08;
+  background:radial-gradient(110% 80% at 40% 25%,rgba(255,255,255,.55),rgba(255,255,255,0) 60%), repeating-linear-gradient(135deg,rgba(255,255,255,.08) 0 3px,rgba(255,255,255,0) 3px 7px), linear-gradient(#f7e08a,#e0b021 55%,#b8860f);
+  box-shadow:inset 0 0 0 4px rgba(255,240,180,.6), inset 0 0 0 5px rgba(107,74,8,.6), 0 0 22px 4px rgba(240,192,42,.6), 0 7px 14px rgba(0,0,0,.45)}
+.kr-antwortkarte .kranz{position:relative; display:grid; place-items:center; width:clamp(60px,calc(var(--kr-seite,420px) * .19),92px); aspect-ratio:80/70}
+.kr-antwortkarte .kranz svg{position:absolute; inset:0; width:100%; height:100%}
+.kr-antwortkarte .kranz .kr-schild.gross{position:relative; width:46%; height:auto; aspect-ratio:24/26; margin-top:-8%}
+.kr-antwortkarte .hinten .txt small.hier{font:700 11.5px/1 var(--titel); letter-spacing:.14em; text-transform:uppercase; color:#6b3a06; font-style:normal}
+.kr-antwortkarte .hinten .txt b{color:#2b1d06}
+.kr-antwortkarte.richtig .hinten{display:grid}
+.kr-antwortkarte.richtig .karte{transform:rotateY(180deg)}
+.kr-antwortkarte.richtig{z-index:1; animation:none}
+.kr-antwortkarte.richtig .karte{animation:kr-karteheben .8s cubic-bezier(.3,1.3,.5,1) both}
+@keyframes kr-karteheben{0%{scale:1} 45%{scale:1.08} 100%{scale:1.03}}
+.kr-antwortkarte.falsch,.kr-antwortkarte.aus{animation:none}
+.kr-antwortkarte.falsch .karte{animation:kr-falschwackeln .45s both}
+@keyframes kr-falschwackeln{0%,100%{translate:0} 20%{translate:-7px} 40%{translate:7px} 60%{translate:-4px} 80%{translate:4px}}
+.kr-antwortkarte.falsch .vorne::after{content:"Falsch"; position:absolute; left:50%; top:36%; padding:4px 10px; transform:translate(-50%,-50%) rotate(-12deg); border:3px double #a8291a; border-radius:6px;
+  font:800 clamp(13px,calc(var(--kr-seite,420px) * .036),17px)/1 var(--titel); letter-spacing:.1em; text-transform:uppercase; color:#a8291a; background:rgba(251,242,216,.82); animation:kr-stempel .4s .15s cubic-bezier(.3,1.6,.5,1) both}
+.kr-antwortkarte.aus .karte{opacity:.42; scale:.95; transition:opacity .35s, scale .35s}
+.kr-antwortkarte.gewaehlt .karte{translate:0 -4px}
+.kr-antwortkarte.gewaehlt .vorne{box-shadow:inset 0 0 0 4px #fbf2d8, inset 0 0 0 5px rgba(176,128,40,.85), inset 0 0 0 7px rgba(251,242,216,.9), inset 0 0 0 8px rgba(176,128,40,.4), 0 0 0 3px #f0c02a, 0 12px 20px rgba(0,0,0,.5)}
+.kr-ergebnisband.spaet.an{animation-delay:1.75s}
+@media (prefers-reduced-motion:reduce){ .kr-antwortkarte,.kr-antwortkarte .karte,.kr-antwortkarte .vorne::after{animation:none !important; transition:none !important} }
+
+/* ---------- Kopfleiste im Spiel: Rundenschilde aus Metall, Punktezähler mit Glanz ---------- */
+.kr-defs{position:absolute; width:0; height:0; overflow:hidden}
+.kr-pips svg{filter:drop-shadow(0 2px 1px rgba(0,0,0,.45))}
+.kr-pips path:first-child{fill:url(#kr-pip-leer); stroke:#140a02; stroke-width:1.1}
+.kr-pips .rand{fill:none; stroke:rgba(246,227,176,.22); stroke-width:.7; stroke-dasharray:1.4 1.1}
+.kr-pips text{font:700 9.5px/1 var(--titel); fill:rgba(246,227,176,.5)}
+.kr-pips i.jetzt path:first-child{fill:url(#kr-pip-jetzt); stroke:#c9a227; stroke-width:1.5}
+.kr-pips i.jetzt .rand{stroke:rgba(176,128,40,.7)}
+.kr-pips i.jetzt svg{filter:drop-shadow(0 0 5px rgba(240,192,42,.75)) drop-shadow(0 2px 1px rgba(0,0,0,.4))}
+.kr-pips i.m3 path:first-child{fill:url(#kr-pip-gold); stroke:#5a3d04} .kr-pips i.m2 path:first-child{fill:url(#kr-pip-silber); stroke:#3f454c}
+.kr-pips i.m1 path:first-child{fill:url(#kr-pip-bronze); stroke:#4a2608} .kr-pips i.m0 path:first-child{fill:url(#kr-pip-rot); stroke:#2a0603}
+.kr-pips i.m3 .rand,.kr-pips i.m2 .rand,.kr-pips i.m1 .rand{stroke:rgba(255,255,255,.55)} .kr-pips i.m0 .rand{stroke:rgba(255,200,180,.35)}
+.kr-pips i.m3 .glanz,.kr-pips i.m2 .glanz,.kr-pips i.m1 .glanz,.kr-pips i.m0 .glanz{fill:rgba(255,255,255,.22)}
+.kr-pips i.m3 svg{filter:drop-shadow(0 0 4px rgba(240,192,42,.55)) drop-shadow(0 2px 1px rgba(0,0,0,.45))}
+#kr-summe b{transition:filter .3s}
+#kr-summe.pling b{animation:kr-zahlglanz 1s ease-out}
+@keyframes kr-zahlglanz{0%{filter:none} 25%{filter:brightness(1.35) drop-shadow(0 0 8px rgba(255,214,90,.9))} 100%{filter:none}}
+@media (prefers-reduced-motion:reduce){ #kr-summe.pling b{animation:none} }
+
+/* ---------- Schmale, hohe Fenster: Legende unter dem Ausschnitt, die Karten werden größer ---------- */
+#buehne.unten>.kr-tafel{grid-template-rows:58px auto auto; align-self:stretch}
+#buehne.unten #tafel-aus{--leg:0px}
+#buehne.unten .kr-tafel>.kr-legende{grid-row:3; grid-column:1 / -1; height:var(--kr-legunten,92px); padding:10px 2px 0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:max-content; column-gap:20px; align-content:start}
+#buehne.unten #stammlegende.kr-legende{grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); column-gap:10px}
+#buehne.unten .kr-legende .kr-leg{padding:4px 2px 4px 0}
+#buehne.unten #tafel-aus .kr-legende .kr-leg{grid-template-columns:18px minmax(0,1fr) auto auto; column-gap:7px; padding:3px 2px 3px 0}
+#buehne.unten #tafel-aus .kr-legende .kr-leg>em::before{display:none}
+#buehne.unten #tafel-aus .kr-legende .kr-leg>.kr-wappen{grid-row:1; width:14px; height:17px}
+#buehne.unten #tafel-aus .kr-legende .kr-leg>b{grid-column:2; grid-row:1; font-size:13.5px}
+#buehne.unten #tafel-aus .kr-legende .kr-leg>span{grid-column:3; grid-row:1; font-size:12px}
+#buehne.unten #tafel-aus .kr-legende .kr-leg>em{grid-column:4; grid-row:1; font-size:12px}
+#buehne.unten #tafel-aus .kr-legende .kr-leg.kr-mehr{padding-top:4px}
+
+/* ---------- Hover-Zettel: Wappen in der Farbe des Besitzers vor dem Dorfnamen ---------- */
+.kr-tip>b{display:flex; align-items:center; gap:7px}
+.kr-tip>b .kr-wappen{width:13px; height:16px}
+
+/* ---------- Sprechblasen der Proberunde: mit Zipfel zum Ziel ---------- */
+.sg-blase::before{content:""; position:absolute; width:16px; height:16px; background:#f6e9c6; border:1px solid #8a6a2e; transform:rotate(45deg); box-shadow:-2px 2px 4px rgba(0,0,0,.18)}
+.sg-blase.links::before{left:-9px; top:calc(var(--zipfel,40px) - 8px); border-width:0 0 1px 1px}
+.sg-blase.rechts::before{right:-9px; top:calc(var(--zipfel,40px) - 8px); border-width:1px 1px 0 0; box-shadow:2px -2px 4px rgba(0,0,0,.12)}
+.sg-blase.unten::before{top:-9px; left:calc(var(--zipfel,40px) - 8px); border-width:1px 0 0 1px; box-shadow:none}
+
+.kr-pips i,.kr-pips i.jetzt,.kr-pips i.m0,.kr-pips i.m1,.kr-pips i.m2,.kr-pips i.m3{background:none; border:0; border-radius:0; box-shadow:none}
+
+/* Kleine Karten (etwa in der Lobby bei 1024 Pixel Breite): Siegel, Abstände und Punktzahl schlanker, damit der Text Platz hat */
+@container (max-width:460px){
+  .kr-ergebnisband{padding:8px 12px 10px 10px}
+  .kr-ergebnisband::before,.kr-ergebnisband::after{width:9px; top:-4px; bottom:-4px}
+  .kr-ergebnisband::before{left:-5px} .kr-ergebnisband::after{right:-5px}
+  .kr-ergebnisband .zeile{gap:8px}
+  .kr-bandsiegel{width:36px; height:40px; margin:-4px 0 -4px -2px}
+  .kr-bandsiegel.wachs{width:34px; height:34px; margin:0}
+  .kr-ergebnisband .pkt{font-size:22px}
+  .kr-ergebnisband.wer .stempel{font-size:12px; padding:4px 6px; gap:4px}
+  .kr-ergebnisband.wer .stempel .kr-zeichen{width:13px; height:13px}
+}
+/* Der Tipp-Knopf wird bereit: ein kleiner Hüpfer statt eines Größensprungs, die Beschriftung bleibt dabei ruhig */
+.kr-aktion button.tw.kr-haupt:not(:disabled){animation:kr-bereit-hupf .42s cubic-bezier(.3,1.6,.5,1)}
+@keyframes kr-bereit-hupf{0%{transform:translateY(4px)} 55%{transform:translateY(-3px)} 100%{transform:none}}
+/* Antwortkarten: der Text bleibt zwischen den Eckzeichen, auch auf kleinen Karten */
+.kr-antwortkarte .vorne .txt{padding:0 clamp(20px,calc(var(--kr-seite,420px) * .06),30px); box-sizing:border-box}
+/* Kopfleiste bei „Wer wohnt hier?“ mit zehn Schilden: in mittleren Fenstern etwas enger, damit sie einzeilig bleibt */
+@media (max-width:1180px){
+  .kr-kopf{column-gap:16px}
+  .kr-pips.viele{gap:3px}
+  .kr-pips.viele i{width:21px; height:25px}
+}
+.kr-antwortkarte .zahlen{display:flex; flex-wrap:wrap; justify-content:center; column-gap:10px; row-gap:1px; max-width:100%; min-width:0}
+.kr-antwortkarte .zahlen small{font-style:italic; flex:0 1 auto; min-width:0; max-width:100%}
+.kr-antwortkarte .zahlen small.doerfer{display:inline-flex; align-items:center; gap:4px}
+.kr-antwortkarte .zahlen small.doerfer::before{content:""; flex:none; width:11px; height:10px; opacity:.75;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 11'%3E%3Cpath d='M1 5.5L6 1l5 4.5V10H1z' fill='%237a6435'/%3E%3C/svg%3E") center/contain no-repeat}
+
+/* ---------- Legende als schmale Spalte: Stamm und Dörfer rücken nie aneinander ---------- */
+#tafel-aus>.kr-legende{container-type:inline-size}
+@container (max-width:200px){
+  .kr-legende .kr-leg{column-gap:6px}
+  .kr-legende .kr-leg>span,.kr-legende .kr-leg>em{font-size:12px}
+  .kr-legende .kr-leg>em::before{display:none}
+}
+/* Liegt die Zwischenrangliste der Lobby über dem Ausschnitt, ruht auch dessen Legende (sie stünde verdeckt darunter) */
+#tafel-aus:has(>#rangliste:not([hidden]))>#legende{display:none}
+/* Ergebnisband am unteren Rand, wenn Tipp und Ziel oben am Weltrand liegen */
+.kr-ergebnisband.unten{top:auto; bottom:16px; transform-origin:50% 100%}
+.kr-ergebnisband.unten.an{animation-name:kr-band-auf-unten}
+@keyframes kr-band-auf-unten{0%{opacity:0; transform:translateY(18px) rotate(3deg) scale(.9)} 100%{opacity:1; transform:rotate(-.4deg)}}
+.sg-blase.oben::before{bottom:-9px; left:calc(var(--zipfel,40px) - 8px); border-width:0 1px 1px 0; box-shadow:2px 2px 4px rgba(0,0,0,.15)}

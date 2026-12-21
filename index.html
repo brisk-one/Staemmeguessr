@@ -7,12 +7,12 @@
 <title>Stämmeguessr · Welt 259</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 26'%3E%3Cpath d='M12 1.5l9 3v8.2c0 5.6-3.8 9.6-9 11.8-5.2-2.2-9-6.2-9-11.8V4.5z' fill='%23a8291a' stroke='%232b1d06' stroke-width='1.4'/%3E%3Cpath d='M12 6l3 6-3 6-3-6z' fill='%23f4e4bc'/%3E%3C/svg%3E">
 <link rel="preload" href="schrift/cinzel.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="spiel.css?v=202612211221">
-<link rel="stylesheet" href="css/system.css?v=202612211221">
-<link rel="stylesheet" href="css/start.css?v=202612211221">
-<link rel="stylesheet" href="css/runde.css?v=202612211221">
-<link rel="stylesheet" href="css/ehre.css?v=202612211221">
-<link rel="stylesheet" href="css/lobby.css?v=202612211221">
+<link rel="stylesheet" href="spiel.css?v=202612211809">
+<link rel="stylesheet" href="css/system.css?v=202612211809">
+<link rel="stylesheet" href="css/start.css?v=202612211809">
+<link rel="stylesheet" href="css/runde.css?v=202612211809">
+<link rel="stylesheet" href="css/ehre.css?v=202612211809">
+<link rel="stylesheet" href="css/lobby.css?v=202612211809">
 </head>
 <body>
 <header class="sg-leiste">
@@ -118,10 +118,18 @@
   <section id="lobby" hidden></section>
 
   <section id="spiel" hidden>
+    <svg class="kr-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
+      <linearGradient id="kr-pip-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".45" stop-color="#e8b923"/><stop offset="1" stop-color="#8a6008"/></linearGradient>
+      <linearGradient id="kr-pip-silber" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#c3c8cf"/><stop offset="1" stop-color="#6d747c"/></linearGradient>
+      <linearGradient id="kr-pip-bronze" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6c995"/><stop offset=".45" stop-color="#c07a3a"/><stop offset="1" stop-color="#6b3d14"/></linearGradient>
+      <linearGradient id="kr-pip-rot" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d0583f"/><stop offset=".5" stop-color="#8e1f12"/><stop offset="1" stop-color="#4a0d06"/></linearGradient>
+      <linearGradient id="kr-pip-leer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a2a0e"/><stop offset="1" stop-color="#2a1405"/></linearGradient>
+      <linearGradient id="kr-pip-jetzt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#ead7a6"/></linearGradient>
+    </defs></svg>
     <div class="kr-kopf" id="kopf"></div>
     <div class="kr-lunte" id="lunte" hidden>
-      <svg class="fass" viewBox="0 0 22 22" aria-hidden="true"><path d="M5 4h12c1.6 3 2 5 2 7s-.4 4-2 7H5c-1.6-3-2-5-2-7s.4-4 2-7z" fill="#7a4a1e" stroke="#2b1d06" stroke-width="1.3"/><path d="M4 8h14M4 14h14" stroke="#2b1d06" stroke-width="1.6"/><path d="M11 4v14" stroke="#2b1d06" stroke-width=".8" opacity=".6"/></svg>
-      <div class="seil"><i id="lunte-rest"></i><b class="kr-glut" id="lunte-zahl"></b></div>
+      <svg class="fass" viewBox="0 0 32 30" aria-hidden="true"><defs><linearGradient id="kr-fassholz" x1="0" x2="1"><stop offset="0" stop-color="#4a250b"/><stop offset=".3" stop-color="#a8652a"/><stop offset=".55" stop-color="#8a4f1e"/><stop offset="1" stop-color="#3f2008"/></linearGradient><linearGradient id="kr-fassband" x1="0" x2="1"><stop offset="0" stop-color="#3a3a3a"/><stop offset=".35" stop-color="#9a9a96"/><stop offset="1" stop-color="#2a2a2a"/></linearGradient></defs><ellipse cx="15" cy="27.6" rx="12" ry="2.2" fill="rgba(0,0,0,.4)"/><path d="M6 4h18c2.3 4.2 3 7.4 3 10.6S26.3 21 24 25.6H6C3.7 21 3 17.8 3 14.6S3.7 8.2 6 4z" fill="url(#kr-fassholz)" stroke="#1e1105" stroke-width="1.2"/><path d="M10.6 4c-1.1 3.1-1.5 6.6-1.5 10.6s.4 7.5 1.5 11M19.4 4c1.1 3.1 1.5 6.6 1.5 10.6s-.4 7.5-1.5 11M15 4v21.6" stroke="#2b1405" stroke-width=".7" fill="none" opacity=".55"/><path d="M4.3 9h21.4M3.6 20.2h22.8" stroke="url(#kr-fassband)" stroke-width="2.4"/><path d="M4.3 8.3h21.4M3.6 19.5h22.8" stroke="#e8e6dc" stroke-width=".5" opacity=".55"/><ellipse cx="15" cy="4.1" rx="9.2" ry="1.7" fill="#6e3d14" stroke="#1e1105" stroke-width=".9"/><path d="M12 12.6l3 3.4 3-3.4M12 15l3 3.4 3-3.4" stroke="#f0d9a0" stroke-width="1" fill="none" opacity=".7"/><path d="M24 4.6c2.4-1.6 4.6-1.2 7 .4" stroke="#c9a464" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+      <div class="seil" id="lunte-seil"><div class="bahn"><i class="schnur"></i><i class="asche" id="lunte-asche"></i></div><span class="brand" id="lunte-brand" aria-hidden="true"><i class="rauchfahne"></i><i class="schein"></i><i class="glut"></i><i class="f f1"></i><i class="f f2"></i><i class="f f3"></i><i class="f f4"></i><i class="f f5"></i><i class="f f6"></i><i class="f f7"></i><i class="f f8"></i></span><b class="kr-glut" id="lunte-zahl"></b></div>
     </div>
     <div class="kr-buehne" id="buehne">
       <section class="panel kr-tafel" id="tafel-aus">
@@ -137,7 +145,7 @@
         <div class="kr-rahmen" id="rahmen-welt"><canvas id="cv-welt"></canvas><div class="kr-zielring" id="zielring" hidden></div>
           <div class="kr-zoom"><button type="button" class="tw" id="zoom-rein" title="Größer" aria-label="Größer">+</button><button type="button" class="tw" id="zoom-raus" title="Kleiner" aria-label="Kleiner">−</button><button type="button" class="tw" id="zoom-0" title="Ganze Karte" aria-label="Ganze Karte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
           <div class="kr-ergebnisband" id="ergband" hidden></div>
-          <div class="kr-wahl" id="wahl" hidden></div><div class="kr-kompass" id="kompass" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#b8892a" stroke="#4a300c" stroke-width="1.5"/><circle cx="32" cy="32" r="27" fill="none" stroke="#f3d98a" stroke-width="1" opacity=".7"/><circle cx="32" cy="32" r="24.5" fill="#f6ecc8" stroke="#4a300c" stroke-width="1.2"/><g stroke="#4a300c" stroke-width="1.1" stroke-linecap="round"><path d="M32 9.5v4M32 50.5v4M9.5 32h4M50.5 32h4"/><path d="M16.1 16.1l2 2M47.9 16.1l-2 2M16.1 47.9l2-2M47.9 47.9l-2-2" opacity=".6"/></g><text x="32" y="22" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="8" fill="#4a300c">N</text><g class="nadel" id="nadel"><path d="M32 12l4.2 20H27.8z" fill="#b3261e" stroke="#4a0d06" stroke-width=".9" stroke-linejoin="round"/><path d="M32 52l4.2-20H27.8z" fill="#3a2508" stroke="#1e1105" stroke-width=".9" stroke-linejoin="round"/><circle cx="32" cy="32" r="3" fill="#f0d97a" stroke="#4a300c" stroke-width="1"/></g><ellipse cx="24" cy="20" rx="9" ry="5" fill="#fff" opacity=".18" transform="rotate(-30 24 20)"/></svg></div></div>
+          <div class="kr-wahl" id="wahl" hidden></div><div class="kr-kompass" id="kompass" aria-hidden="true"><svg viewBox="0 0 64 64"><defs><radialGradient id="kr-kompassgold" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fbe9a8"/><stop offset=".55" stop-color="#c9952e"/><stop offset="1" stop-color="#7a5212"/></radialGradient></defs><circle cx="32" cy="32" r="31" fill="url(#kr-kompassgold)" stroke="#4a300c" stroke-width="1.2"/><circle cx="32" cy="32" r="28.2" fill="#f6ecc8" stroke="#4a300c" stroke-width="1"/><circle cx="32" cy="32" r="24" fill="none" stroke="#a8291a" stroke-width=".6" opacity=".6"/><g stroke="#4a300c" stroke-width=".8" stroke-linecap="round"><path d="M32.00 4.80L32.00 7.40"/><path d="M39.04 5.73L38.63 7.27"/><path d="M45.60 8.44L44.30 10.70"/><path d="M51.23 12.77L50.10 13.90"/><path d="M55.56 18.40L53.30 19.70"/><path d="M58.27 24.96L56.73 25.37"/><path d="M59.20 32.00L56.60 32.00"/><path d="M58.27 39.04L56.73 38.63"/><path d="M55.56 45.60L53.30 44.30"/><path d="M51.23 51.23L50.10 50.10"/><path d="M45.60 55.56L44.30 53.30"/><path d="M39.04 58.27L38.63 56.73"/><path d="M32.00 59.20L32.00 56.60"/><path d="M24.96 58.27L25.37 56.73"/><path d="M18.40 55.56L19.70 53.30"/><path d="M12.77 51.23L13.90 50.10"/><path d="M8.44 45.60L10.70 44.30"/><path d="M5.73 39.04L7.27 38.63"/><path d="M4.80 32.00L7.40 32.00"/><path d="M5.73 24.96L7.27 25.37"/><path d="M8.44 18.40L10.70 19.70"/><path d="M12.77 12.77L13.90 13.90"/><path d="M18.40 8.44L19.70 10.70"/><path d="M24.96 5.73L25.37 7.27"/></g><path d="M32 32L44.02 19.98 L34.26 34.26z" fill="#f6ecc8" stroke="#4a300c" stroke-width=".7" stroke-linejoin="round"/><path d="M32 32L44.02 19.98 L29.74 29.74z" fill="#8a5a14" stroke="#4a300c" stroke-width=".7" stroke-linejoin="round"/><path d="M32 32L44.02 44.02 L29.74 34.26z" fill="#f6ecc8" stroke="#4a300c" stroke-width=".7" stroke-linejoin="round"/><path d="M32 32L44.02 44.02 L34.26 29.74z" fill="#8a5a14" stroke="#4a300c" stroke-width=".7" stroke-linejoin="round"/><path d="M32 32L19.98 44.02 L29.74 29.74z" fill="#f6ecc8" stroke="#4a300c" stroke-width=".7" stroke-linejoin="round"/><path d="M32 32L19.98 44.02 L34.26 34.26z" fill="#8a5a14" stroke="#4a300c" stroke-width=".7" stroke-linejoin="round"/><path d="M32 32L19.98 19.98 L34.26 29.74z" fill="#f6ecc8" stroke="#4a300c" stroke-width=".7" stroke-linejoin="round"/><path d="M32 32L19.98 19.98 L29.74 34.26z" fill="#8a5a14" stroke="#4a300c" stroke-width=".7" stroke-linejoin="round"/><path d="M32 32L32.00 8.50 L36.20 32.00z" fill="#f6ecc8" stroke="#4a300c" stroke-width=".7" stroke-linejoin="round"/><path d="M32 32L32.00 8.50 L27.80 32.00z" fill="#8a5a14" stroke="#4a300c" stroke-width=".7" stroke-linejoin="round"/><path d="M32 32L55.50 32.00 L32.00 36.20z" fill="#f6ecc8" stroke="#4a300c" stroke-width=".7" stroke-linejoin="round"/><path d="M32 32L55.50 32.00 L32.00 27.80z" fill="#8a5a14" stroke="#4a300c" stroke-width=".7" stroke-linejoin="round"/><path d="M32 32L32.00 55.50 L27.80 32.00z" fill="#f6ecc8" stroke="#4a300c" stroke-width=".7" stroke-linejoin="round"/><path d="M32 32L32.00 55.50 L36.20 32.00z" fill="#8a5a14" stroke="#4a300c" stroke-width=".7" stroke-linejoin="round"/><path d="M32 32L8.50 32.00 L32.00 27.80z" fill="#f6ecc8" stroke="#4a300c" stroke-width=".7" stroke-linejoin="round"/><path d="M32 32L8.50 32.00 L32.00 36.20z" fill="#8a5a14" stroke="#4a300c" stroke-width=".7" stroke-linejoin="round"/><text x="32" y="7.6" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-weight="700" font-size="6.2" fill="#a8291a">N</text><g class="nadel" id="nadel"><path d="M32 13l3.2 19h-6.4z" fill="#b3261e" stroke="#4a0d06" stroke-width=".8" stroke-linejoin="round"/><path d="M32 51l3.2-19h-6.4z" fill="#3a2508" stroke="#1e1105" stroke-width=".8" stroke-linejoin="round"/><circle cx="32" cy="32" r="2.8" fill="#f0d97a" stroke="#4a300c" stroke-width=".9"/></g><ellipse cx="22" cy="18" rx="10" ry="5" fill="#fff" opacity=".16" transform="rotate(-32 22 18)"/></svg></div></div>
         <div class="kr-legende" id="stammlegende"></div>
       </section>
     </div>
@@ -187,9 +195,9 @@
   <div class="kr-knoepfe"><button type="button" class="tw kr-haupt" id="regeln-zu">Verstanden</button><button type="button" class="tw kr-messing" id="regeln-probe">Proberunde mit Erklärungen</button></div>
 </dialog>
 
-<script src="js/basis.js?v=202612211221"></script>
-<script src="js/core.js?v=202612211221"></script>
-<script src="js/live.js?v=202612211221"></script>
-<script src="js/spiel.js?v=202612211221"></script>
+<script src="js/basis.js?v=202612211809"></script>
+<script src="js/core.js?v=202612211809"></script>
+<script src="js/live.js?v=202612211809"></script>
+<script src="js/spiel.js?v=202612211809"></script>
 </body>
 </html>

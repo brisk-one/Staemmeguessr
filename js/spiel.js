@@ -1297,18 +1297,22 @@ function blase(n) {
     3: ["Punkte", "Je näher dein Tipp am Ziel liegt, desto mehr Punkte, höchstens 5.000 je Runde. Gute Runden bringen Medaillen. Ein Spiel hat fünf Runden.", "Verstanden", "ergband"]
   }[n];
   if (!texte) return;
-  const ziel = $(texte[3]), r = ziel.getBoundingClientRect(), b = el("div", "sg-blase" + (n === 3 ? " unten" : "")), kn = el("div", "zeile");
+  const ziel = $(texte[3]), r = ziel.getBoundingClientRect(), b = el("div", "sg-blase" + (n === 3 ? " unten" : n === 1 ? " links" : " rechts")), kn = el("div", "zeile");
   b.append(el("span", "schritt", n + " von 3"), el("b", null, texte[0]), el("p", null, texte[1]));
   kn.appendChild(knopf("Beenden", "kr-leise", probeEnde));
   if (texte[2]) kn.appendChild(knopf(texte[2], "kr-messing", () => { if (n === 1) blase(2); else probeEnde(); }));
   b.appendChild(kn);
   document.body.appendChild(b);
   const breit = b.offsetWidth, hoch = b.offsetHeight;
-  let x = r.left + r.width / 2 - breit / 2, y = n === 3 ? r.bottom + 14 : r.top + r.height * 0.32 - hoch / 2;
+  let x = r.left + r.width / 2 - breit / 2, y = n === 3 ? (ziel.classList.contains("unten") ? r.top - hoch - 14 : r.bottom + 14) : r.top + r.height * 0.32 - hoch / 2;
   if (n === 1) x = Math.min(window.innerWidth - breit - 12, r.right - breit * 0.35);
   if (n === 2) x = Math.max(12, r.left - breit * 0.65);
-  b.style.left = Math.max(12, Math.min(window.innerWidth - breit - 12, x)) + "px";
-  b.style.top = Math.max(12, Math.min(window.innerHeight - hoch - 12, y)) + "px";
+  const bx = Math.max(12, Math.min(window.innerWidth - breit - 12, x)), by = Math.max(12, Math.min(window.innerHeight - hoch - 12, y));
+  b.style.left = bx + "px"; b.style.top = by + "px";
+  /* Der Zipfel zeigt auf das, wovon die Blase spricht */
+  if (n === 3 && ziel.classList.contains("unten")) b.classList.replace("unten", "oben");
+  if (n === 3) b.style.setProperty("--zipfel", Math.max(24, Math.min(breit - 24, r.left + r.width * 0.3 - bx)) + "px");
+  else b.style.setProperty("--zipfel", Math.max(22, Math.min(hoch - 22, r.top + r.height * 0.4 - by)) + "px");
 }
 function probeEnde() {
   blaseWeg(); PROBE.an = false;
@@ -1359,28 +1363,31 @@ function zeitStarten() {
   S.ende = Date.now() + S.dauer;
   S.timer = setInterval(tick, 200);
   $("lunte").hidden = false;
+  S.seilBreite = $("lunte-seil").clientWidth;
   tick(); zeitBild();
 }
 function zeitStoppen() {
   if (S.timer) clearInterval(S.timer);
   S.timer = null;
-  $("lunte").hidden = true; $("lunte").classList.remove("knapp"); $("buehne").classList.remove("knapp");
+  $("lunte").hidden = true; $("lunte").classList.remove("knapp", "letzte"); $("buehne").classList.remove("knapp");
 }
-/* Die Lunte brennt gleichmäßig ab, der Ring der Uhr leert sich: So sieht man die Zeit laufen (Wunsch Dennis 20.12.2026 03:53). */
+/* Die Lunte brennt gleichmäßig ab: Asche wandert von rechts heran, am Brandpunkt glüht es, Funken sprühen, die Sekunden
+   reiten als Glutsiegel mit (Wunsch Dennis 20.12.2026 03:53, Review E3). Bewegt wird nur per transform. */
 function zeitBild() {
   if (!S.timer) return;
-  const a = Math.max(0, Math.min(1, (S.ende - Date.now()) / S.dauer));
-  $("lunte-rest").style.width = (a * 100) + "%";
-  const glut = $("lunte-zahl");                                     // die Sekunden glühen am brennenden Ende (Review E3)
-  glut.style.left = (a * 100) + "%"; glut.style.transform = "translate(-" + (a * 100).toFixed(1) + "%,-50%)";
+  const a = Math.max(0, Math.min(1, (S.ende - Date.now()) / S.dauer)), w = S.seilBreite || $("lunte-seil").clientWidth, x = a * w;
+  $("lunte-asche").style.transform = "translateX(" + (a * 100).toFixed(2) + "%)";
+  $("lunte-brand").style.transform = "translateX(" + x.toFixed(1) + "px)";
+  $("lunte-zahl").style.transform = "translate(" + Math.max(0, x - 16 - (S.zahlBreite || 34)).toFixed(1) + "px,-50%)";   // das Glutsiegel läuft links vor dem Brand her
   requestAnimationFrame(zeitBild);
 }
 function tick() {
   S.rest = Math.max(0, Math.ceil((S.ende - Date.now()) / 1000));
   const knapp = S.rest <= 10;
   if (S.rest > 0 && S.rest <= 5 && S.letzterTick !== S.rest) { S.letzterTick = S.rest; ton("tick", S.rest); }   // die letzten Sekunden ticken (lauter seit Dennis 21.12.2026 01:41)
-  $("lunte-zahl").textContent = S.rest >= 60 ? Math.floor(S.rest / 60) + ":" + String(S.rest % 60).padStart(2, "0") : String(S.rest);
-  $("lunte").classList.toggle("knapp", knapp); $("buehne").classList.toggle("knapp", knapp && S.rest > 0);
+  const zahl = $("lunte-zahl"), text = S.rest >= 60 ? Math.floor(S.rest / 60) + ":" + String(S.rest % 60).padStart(2, "0") : String(S.rest);
+  if (zahl.textContent !== text) { zahl.textContent = text; S.zahlBreite = zahl.offsetWidth; }
+  $("lunte").classList.toggle("knapp", knapp); $("lunte").classList.toggle("letzte", S.rest > 0 && S.rest <= 3); $("buehne").classList.toggle("knapp", knapp && S.rest > 0);
   if (Date.now() >= S.ende) {
     zeitStoppen();
     if (!RUHIG) { const b = $("buehne"); b.classList.remove("knall"); void b.offsetWidth; b.classList.add("knall"); }
@@ -1421,17 +1428,39 @@ function aufloesen() {
   k.textContent = K.kontinent(f.x0 + f.gr / 2, f.y0 + f.gr / 2) + " · " + f.x0 + "|" + f.y0 + " bis " + (f.x0 + f.gr - 1) + "|" + (f.y0 + f.gr - 1);
   k.hidden = false; $("tip").hidden = true;
   AUS.cv.classList.remove("zieh");
-  // Karte so legen, dass Tipp und Ziel beide zu sehen sind
-  const zx = f.x0 + f.gr / 2, zy = f.y0 + f.gr / 2, pins = [S.pin].concat(S.andere).filter(Boolean);
-  let weit = 30, sx = zx, sy = zy;
-  pins.forEach(p => { weit = Math.max(weit, Math.abs(p.x - zx) * 2 + 30, Math.abs(p.y - zy) * 2 + 30); });
-  if (pins.length === 1) { sx = (zx + pins[0].x) / 2; sy = (zy + pins[0].y) / 2; weit = Math.max(40, Math.abs(pins[0].x - zx) * 1.5 + 30, Math.abs(pins[0].y - zy) * 1.5 + 30); }
-  /* Kamerafahrt: Die Karte gleitet von der Sicht des Spielers auf Tipp und Ziel (Wunsch Dennis 20.12.2026 05:03). */
-  const ziel = {z: Math.max(1, Math.min(MAX_ZOOM, MB.seite / weit)), mx: sx, my: sy};
+  ergebnisBand();
+  /* Kamerafahrt: Die Karte gleitet von der Sicht des Spielers auf Tipp und Ziel (Wunsch Dennis 20.12.2026 05:03). Beide
+     kommen in den freien Teil unter dem Ergebnisband, mit Platz für die Fahnen darüber. */
+  const zx = f.x0 + f.gr / 2, zy = f.y0 + f.gr / 2, pins = [S.pin].concat(S.andere).filter(Boolean), seite = WELT.css || 420, band = $("ergband");
+  const bh = band && !band.hidden ? band.offsetHeight + 22 : 0, xs = [zx].concat(pins.map(p => p.x)), ys = [zy].concat(pins.map(p => p.y));
+  const bx0 = Math.min(...xs), bx1 = Math.max(...xs), by0 = Math.min(...ys), by1 = Math.max(...ys), kompass = Math.min(62, Math.max(40, seite * 0.13)) + 24;
+  /* Freier Bereich: unter dem Band, mit Platz für die Fahnen darüber. Am Rand der Welt kann die Karte nicht weiter rücken: Dann
+     wird herausgezoomt, bis Tipp und Ziel frei liegen, auch neben dem Kompass. Liegen sie selbst bei ganzer Karte unter dem Band
+     (oberer Weltrand), wandert das Band an den unteren Rand. */
+  const versuch = unten => {
+    const y0 = (unten ? 0 : bh) + 56, y1 = seite - (unten ? bh : 0) - 32, hochFrei = Math.max(80, y1 - y0);
+    const ppfSoll = Math.min((seite - 116) / Math.max(1, bx1 - bx0), hochFrei / Math.max(1, by1 - by0));
+    let z = Math.max(1, Math.min(MAX_ZOOM, MB.seite / 40, ppfSoll * MB.seite / seite)), l = null;
+    for (let k = 0; k < 14; k++) {
+      const p = seite * z / MB.seite, halb = MB.seite / z / 2, mx = (bx0 + bx1) / 2, my = (by0 + by1) / 2 - ((y0 + y1) / 2 - seite / 2) / p;
+      const cx = Math.max(MB.x0 + halb, Math.min(MB.x0 + MB.seite - halb, mx)), cy = Math.max(MB.y0 + halb, Math.min(MB.y0 + MB.seite - halb, my));
+      const sicht = i => { const sx = seite / 2 + (xs[i] - cx) * p, sy = seite / 2 + (ys[i] - cy) * p;   // nicht unter Kompass, Maßstab, Zoomknöpfen
+        return sx >= 30 && sx <= seite - 30 && sy >= y0 && sy <= y1 && (unten || !(sx < kompass && sy > seite - kompass)) && !(sx > seite - 140 && sy > seite - 50) && !(sx > seite - 62 && sy < 150); };
+      const ok = xs.every((x, i) => sicht(i));
+      l = {z, mx: cx, my: cy, ok, zielOk: sicht(0)};
+      if (ok || z <= 1) break;
+      z = Math.max(1, z / 1.18);
+    }
+    return l;
+  };
+  let lage = versuch(false);
+  if (!lage.ok && bh) { const u = versuch(true); if (u.ok || (u.zielOk && !lage.zielOk)) { lage = u; band.classList.add("unten"); } }   // das Ziel geht vor
+  const ziel = {z: lage.z, mx: lage.mx, my: lage.my};
+  const verzug = G.modus === "wer" ? werAufdecken() : ($("wahl").hidden = true, 0);   // bei „Wer wohnt hier?“ erst die Karten
+  if (verzug && band) band.classList.add("spaet");
   if (RUHIG) { WELT.z = ziel.z; WELT.mx = ziel.mx; WELT.my = ziel.my; weltKlemmen(); }
-  else { WELT.flug = {t0: performance.now(), dauer: 950, z0: WELT.z, mx0: WELT.mx, my0: WELT.my, z1: ziel.z, mx1: ziel.mx, my1: ziel.my}; S.aufZeit = performance.now() + 450; }
-  $("wahl").hidden = true;
-  kopf(); legende(); aktionen(); ausZeichnen(); weltAnim(2600); ergebnisBand();
+  else { WELT.flug = {t0: performance.now() + verzug, dauer: 950, z0: WELT.z, mx0: WELT.mx, my0: WELT.my, z1: ziel.z, mx1: ziel.mx, my1: ziel.my}; S.aufZeit = performance.now() + 450 + verzug; }
+  kopf(); legende(); aktionen(); ausZeichnen(); weltAnim(2600 + verzug);
   if (G.probe) { blaseWeg(); setTimeout(() => blase(3), RUHIG ? 0 : 900); }
   const e1 = S.erg[S.r];
   if (e1 && G.modus !== "wer" && e1.p > 0) {                       // Münzen, dann die Fanfare zur Medaille
@@ -1440,7 +1469,11 @@ function aufloesen() {
     if (med) ton("fanfare", med, 1.15);
   }
   const sb = document.querySelector("#kr-summe b");
-  if (sb && S.erg[S.r] && G.modus !== "wer") zaehlen(sb, vorher, vorher + S.erg[S.r].p, 900);
+  if (sb && S.erg[S.r] && G.modus !== "wer") {                      // die Münzen fliegen zum Zähler, dann zählt er hoch
+    const p = S.erg[S.r].p, pkt = document.querySelector("#ergband .pkt"), dauer = p > 0 ? muenzenFlug(pkt, p) : 0;
+    if (dauer) { sb.textContent = K.zahl(vorher); setTimeout(() => { if (sb.isConnected) { zaehlen(sb, vorher, vorher + p, 700); const ks = $("kr-summe"); if (ks) { ks.classList.remove("pling"); void ks.offsetWidth; ks.classList.add("pling"); } } }, dauer - 380); }
+    else zaehlen(sb, vorher, vorher + p, 900);
+  }
   S.frisch = false;
 }
 function weiter() {
@@ -1466,7 +1499,7 @@ function pips() {
     const e = S.erg[i], p = el("i");
     if (e) p.className = (G.modus === "wer" ? (e.p ? "m3" : "m0") : "m" + K.medaille(e.p, e.max || K.MAX_PUNKTE)) + (i === S.r && S.phase !== "runde" ? " neu" : "");
     else if (i === S.r) p.className = "jetzt";
-    p.innerHTML = '<svg viewBox="0 0 20 24" aria-hidden="true"><path d="M2 2h16v9c0 6-4 9.5-8 11-4-1.5-8-5-8-11z"/><path class="glanz" d="M4 4h5v15c-3-2-5-4.5-5-8z"/><text x="10" y="14.5">' + (i + 1) + "</text></svg>";
+    p.innerHTML = '<svg viewBox="0 0 20 24" aria-hidden="true"><path d="M2 2h16v9c0 6-4 9.5-8 11-4-1.5-8-5-8-11z"/><path class="rand" d="M3.6 3.6h12.8v7.4c0 4.9-3.2 7.8-6.4 9.1-3.2-1.3-6.4-4.2-6.4-9.1z"/><path class="glanz" d="M4 4h5v15c-3-2-5-4.5-5-8z"/><text x="10" y="14.5">' + (i + 1) + "</text></svg>";
     box.appendChild(p);
   }
   return box;
@@ -1519,7 +1552,15 @@ function legende() {
   const box = $("legende"), art = sichtArt(), v = S.sicht;
   box.replaceChildren();
   if (art === "neutral") { box.appendChild(hinweis("Noch sind keine Namen aufgedeckt. Fahre mit der Maus über ein Dorf, um seinen Namen zu lesen.")); return; }
-  if (art === "wer") { box.appendChild(hinweis("Gesucht ist der Spieler mit den goldenen Dörfern. Fahre mit der Maus über ein Dorf, um seinen Namen zu lesen.")); return; }
+  if (art === "wer") {                                               // Schlüssel zur Karte statt Namen: golden der Gesuchte, blass die Nachbarn
+    const z = {gold: 0, blass: 0, barbar: 0};
+    K.fenster(W, Math.round(v.x0), Math.round(v.y0), v.gr).forEach(i => { const d = K.dorf(W, i); z[d.p < 0 ? "barbar" : d.p === S.wer.ziel ? "gold" : "blass"]++; });
+    box.appendChild(legendenZeile(PAL().gold, "Gesuchter Spieler", "", doerfer(z.gold)));
+    if (z.blass) box.appendChild(legendenZeile(PAL().blass, "Andere Spieler", "", doerfer(z.blass)));
+    if (z.barbar) box.appendChild(legendenZeile(PAL().barbar, "Barbarendörfer", "", doerfer(z.barbar)));
+    box.appendChild(hinweis("Fahre mit der Maus über ein Dorf, um seinen Namen zu lesen."));
+    return;
+  }
   const gruppen = new Map();
   K.fenster(W, Math.round(v.x0), Math.round(v.y0), v.gr).forEach(i => {
     const d = K.dorf(W, i), key = d.p < 0 ? "b" : art === "staemme" ? "s" + d.stammId : "p" + d.p;
@@ -1571,7 +1612,7 @@ function aktionen() {
   }
   if (S.phase === "warten") {
     const gt = lobbyGetippt();
-    w.appendChild(el("p", "kr-hinweis kr-wartet", (G.modus === "wer" ? "Deine Antwort ist abgegeben. " + gt.da + " von " + gt.alle + " haben geantwortet" : "Dein Tipp ist abgegeben. " + gt.da + " von " + gt.alle + " haben getippt")));
+    w.appendChild(el("p", "kr-hinweis kr-wartet", gt.da + " von " + gt.alle + (G.modus === "wer" ? " haben geantwortet" : " haben getippt")));   // kurz, damit er auch über schmalen Karten in eine Zeile passt
     return;
   }
   /* Auflösung: Das Ergebnis steht im Band über der Weltkarte (Review F2), hier bleibt nur der Weg weiter. */
@@ -1591,21 +1632,110 @@ function namensSchild(p, cls, tag) {
   b.append(schild(stammFarbe(sp[2]), sp[1], "gross"), t);
   return b;
 }
-/* „Wer wohnt hier?“: Die Antworten sind die Hauptsache und füllen die rechte Tafel, die Weltkarte kommt erst zur Auflösung. */
+/* „Wer wohnt hier?“: Die Antworten sind die Hauptsache und füllen die rechte Tafel, die Weltkarte kommt erst zur Auflösung.
+   Design-Überarbeitung Runde: vier Spielkarten, ausgeteilt wie von einem Stapel, mit Eckzeichen (Taste), großem Wappen,
+   Name und Stamm. Zur Auflösung dreht sich die richtige Karte auf ihre goldene Seite, eine falsch gewählte wird gestempelt. */
+const WER = {t: []};
+function werTimerWeg() { WER.t.forEach(clearTimeout); WER.t = []; }
 function werWahl() {
   const box = $("wahl");
-  box.replaceChildren();
+  werTimerWeg();
+  box.replaceChildren(); box.classList.remove("weg");
   S.wer.optionen.forEach((p, i) => {
-    const b = namensSchild(p, "", "button");
-    b.dataset.p = p;
-    b.type = "button"; b.style.animationDelay = (0.08 + i * 0.07) + "s";
-    b.prepend(el("span", "taste", String(i + 1)));
+    const sp = W.spieler[p], st = sp[2] ? W.stamm.get(sp[2]) : null, farbe = stammFarbe(sp[2]);
+    const b = el("button", "kr-antwortkarte"), karte = el("span", "karte"), vorne = el("span", "vorne"), hinten = el("span", "hinten");
+    b.type = "button"; b.dataset.p = p; b.style.setProperty("--i", i); b.setAttribute("aria-label", "Taste " + (i + 1) + ": " + sp[1]);
+    const txt = el("span", "txt");
+    const zahlen = el("span", "zahlen");                            // Punkte und Dörfer nebeneinander, auf kleinen Karten untereinander
+    zahlen.append(el("small", null, K.zahl(sp[4] || 0) + " Punkte"), el("small", "doerfer", (sp[3] || 0) === 1 ? "1 Dorf" : K.zahl(sp[3] || 0) + " Dörfer"));
+    txt.append(el("b", null, sp[1]), el("small", null, st ? "[" + st.tag + "]" : "ohne Stamm"), zahlen);
+    const eck = el("span", "eck"); eck.append(el("b", null, String(i + 1)), schild(farbe, "", "klein"));
+    const eck2 = eck.cloneNode(true); eck2.classList.add("unten");
+    vorne.append(eck, eck2, schild(farbe, sp[1], "gross"), txt);
+    const lorbeer = el("span", "lorbeer");
+    lorbeer.innerHTML = '<svg viewBox="0 0 80 70" aria-hidden="true"><g fill="#6f8f2e" stroke="#3f5418" stroke-width=".9">' +
+      [0, 1, 2, 3, 4, 5].map(k => { const w = 200 - k * 24, r = 30, x = 40 + Math.cos(w * Math.PI / 180) * r, y = 36 - Math.sin(w * Math.PI / 180) * r;
+        return '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="6.5" ry="2.8" transform="rotate(' + (90 - w + 35) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"/>' +
+               '<ellipse cx="' + (80 - x).toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="6.5" ry="2.8" transform="rotate(' + (-(90 - w + 35)) + ' ' + (80 - x).toFixed(1) + ' ' + y.toFixed(1) + ')"/>'; }).join("") + "</g></svg>";
+    const wap = el("span", "kranz"); wap.append(lorbeer, schild(farbe, sp[1], "gross"));
+    const ht = el("span", "txt"); ht.append(el("small", "hier", "Hier wohnt"), el("b", null, sp[1]));
+    hinten.append(wap, ht);
+    karte.append(vorne, hinten); b.appendChild(karte);
     b.addEventListener("click", () => werAntwort(p));
     box.appendChild(b);
   });
   box.hidden = false;
+  requestAnimationFrame(werEinpassen);
 }
-/* Ergebnisband über der Weltkarte: Medaille, Entfernung, Punktbalken bis 5.000 (Review F2, G2). */
+/* Namen auf den Karten passend machen: erst kleiner, bei mehreren Wörtern höchstens zwei Zeilen, nie abgeschnitten. */
+function werEinpassen() {
+  document.querySelectorAll(".kr-antwortkarte .txt b, .kr-antwortkarte .txt small").forEach(e => {   // bei small reicht meist der Umbruch zwischen Punkten und Dörfern
+    if (!e.offsetParent) return;
+    e.style.fontSize = ""; e.style.whiteSpace = "";
+    const voll = parseFloat(getComputedStyle(e).fontSize), name = e.tagName === "B";
+    let fs = voll;
+    while (e.scrollWidth > e.clientWidth + 1 && fs > (name ? 12 : 10.5)) { fs -= 0.5; e.style.fontSize = fs + "px"; }
+    if (e.scrollWidth > e.clientWidth + 1 && name && /\s/.test(e.textContent.trim())) { e.style.whiteSpace = "normal"; fs = Math.max(13, voll * 0.82); e.style.fontSize = fs + "px"; }
+    while (e.scrollWidth > e.clientWidth + 1 && fs > 9) { fs -= 0.5; e.style.fontSize = fs + "px"; }
+  });
+}
+/* Auflösung bei „Wer wohnt hier?“: Karten kennzeichnen, die richtige dreht sich um, danach geben sie die Karte frei.
+   Gibt zurück, wie lange die Karten noch liegen (ms). */
+function werAufdecken() {
+  const box = $("wahl"), e = S.erg[S.r];
+  werTimerWeg();
+  if (!e || box.hidden || !box.children.length) { box.hidden = true; return 0; }
+  box.querySelectorAll("button").forEach(b => { const p = +b.dataset.p; b.disabled = true; b.classList.add(p === e.ziel ? "richtig" : p === e.wahl ? "falsch" : "aus"); });
+  if (RUHIG) { box.hidden = true; return 0; }
+  WER.t.push(setTimeout(() => box.classList.add("weg"), 1550), setTimeout(() => { box.hidden = true; box.classList.remove("weg"); }, 1950));
+  return 1700;
+}
+/* Ergebnisband über der Weltkarte: Medaille, Entfernung, Punktbalken bis 5.000 (Review F2, G2).
+   Design-Überarbeitung Runde: ein Pergamentstreifen mit Siegel. Gute Tipps bekommen eine Medaille am Band, Gold mit
+   Lichtstrahlen; ohne Medaille drückt ein Wachssiegel mit Kompass (oder Sanduhr, wenn die Zeit ablief) auf das Blatt. */
+const BANDMED = {1: ["#f3c690", "#b87333", "#6b3d14"], 2: ["#f8f9fb", "#b9bec6", "#68707a"], 3: ["#fff2a8", "#e0b021", "#8a6508"]};
+function bandSiegel(med, ohneTipp) {
+  const s = el("span", "kr-bandsiegel" + (med ? " med m" + med : " wachs"));
+  if (med) {
+    const f = BANDMED[med];
+    s.innerHTML = '<i class="strahlen"></i><svg viewBox="0 0 64 74" aria-hidden="true"><defs><radialGradient id="kr-bm" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="' + f[0] + '"/><stop offset=".55" stop-color="' + f[1] + '"/><stop offset="1" stop-color="' + f[2] + '"/></radialGradient></defs>' +
+      '<path d="M20 2h10l6 20h-10z" fill="#8e1f12" stroke="#3a0904" stroke-width="1"/><path d="M44 2H34l-6 20h10z" fill="#b3261e" stroke="#3a0904" stroke-width="1"/><path d="M24 2h3l6 20h-3zM37 2h3l-6 20h-3z" fill="#f0c02a" opacity=".8"/>' +
+      '<circle cx="32" cy="46" r="24" fill="url(#kr-bm)" stroke="' + f[2] + '" stroke-width="1.6"/><circle cx="32" cy="46" r="19" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.2"/><circle cx="32" cy="46" r="17.6" fill="none" stroke="' + f[2] + '" stroke-width=".8" stroke-dasharray="1.6 1.6" opacity=".7"/>' +
+      '<g fill="none" stroke="' + f[2] + '" stroke-width="1.3" stroke-linecap="round" opacity=".85"><path d="M18 50c2 5 6 8 11 9M46 50c-2 5-6 8-11 9"/><path d="M19.5 46.5l-3 1.5M21 51l-3.2.6M23.6 55l-2.8-.6M44.5 46.5l3 1.5M43 51l3.2.6M40.4 55l2.8-.6"/></g>' +
+      '<path d="M32 33.5l3.6 7.4 8.1 1.1-5.9 5.6 1.5 8-7.3-3.9-7.3 3.9 1.5-8-5.9-5.6 8.1-1.1z" fill="' + f[0] + '" stroke="' + f[2] + '" stroke-width="1.3" stroke-linejoin="round"/>' +
+      '<ellipse cx="24" cy="36" rx="7" ry="3.6" fill="#fff" opacity=".45" transform="rotate(-30 24 36)"/></svg>';
+  } else {
+    const zeichenWachs = ohneTipp
+      ? '<path d="M25 22h14M25 42h14M27 22c0 6 5 7 5 10s-5 4-5 10h10c0-6-5-7-5-10s5-4 5-10z" fill="none" stroke="#f6c9b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+      : '<circle cx="32" cy="32" r="10.5" fill="none" stroke="#f6c9b8" stroke-width="1.6"/><path d="M32 19v4M32 41v4M19 32h4M41 32h4" stroke="#f6c9b8" stroke-width="1.6" stroke-linecap="round"/><path d="M38.5 25.5l-4.2 8.8-8.8 4.2 4.2-8.8z" fill="#f6c9b8"/>';
+    s.innerHTML = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="kr-bw" cx=".36" cy=".32" r=".8"><stop offset="0" stop-color="#e0634a"/><stop offset=".55" stop-color="#a8291a"/><stop offset="1" stop-color="#5e1208"/></radialGradient></defs>' +
+      '<path d="M32 4c5 0 7 3 11 3.6s7-.4 9 3.4 0 7 2.4 10.6 4.6 6 3.6 10.4-4.2 5.6-4.6 9.8.8 8-2.6 10.6-7 .8-10.6 2.8S35.8 60 32 60s-5.6-3.8-9.2-4.8-7.6.2-10.6-2.8-.8-6.8-2.6-10.6S4 36 5 31.6s3.6-6.8 3.6-10.6-.4-7.6 3-10S18.4 8 22 7s6-3 10-3z" fill="url(#kr-bw)" stroke="#4a0d06" stroke-width="1.2"/>' +
+      '<circle cx="32" cy="32" r="18.5" fill="none" stroke="rgba(60,8,4,.55)" stroke-width="2.2"/><circle cx="32" cy="32" r="18.5" fill="none" stroke="rgba(255,190,170,.35)" stroke-width=".8" transform="translate(-.6 -.6)"/>' + zeichenWachs +
+      '<ellipse cx="22" cy="17" rx="7" ry="3.4" fill="#fff" opacity=".22" transform="rotate(-32 22 17)"/></svg>';
+  }
+  return s;
+}
+/* Münzen fliegen vom Ergebnisband zum Punktezähler im Kopf, je nach Punktzahl eine bis sieben. */
+function muenzenFlug(von, p) {
+  const ziel = document.querySelector("#kr-summe");
+  if (RUHIG || !von || !ziel || !von.animate) return 0;
+  const a = von.getBoundingClientRect(), z = ziel.getBoundingClientRect(), x0 = a.left + a.width / 2, y0 = a.top + a.height / 2, x1 = z.left + 15, y1 = z.top + z.height / 2;
+  const n = Math.max(1, Math.min(7, Math.round(p / 700)));
+  for (let i = 0; i < n; i++) {
+    const m = el("i", "kr-flugmuenze"), dx = (i - (n - 1) / 2) * 16, hoch = 70 + (i % 3) * 22, dauer = 820 + i * 30, verz = 650 + i * 95;
+    document.body.appendChild(m);
+    const k = m.animate([
+      {transform: "translate(" + (x0 + dx) + "px," + y0 + "px) scale(.5) rotate(0deg)", opacity: 0},
+      {transform: "translate(" + (x0 + dx * 1.6) + "px," + (y0 - 26) + "px) scale(1.05) rotate(120deg)", opacity: 1, offset: 0.22},
+      {transform: "translate(" + ((x0 + x1) / 2 + dx) + "px," + (Math.min(y0, y1) - hoch) + "px) scale(1) rotate(300deg)", opacity: 1, offset: 0.6},
+      {transform: "translate(" + x1 + "px," + y1 + "px) scale(.62) rotate(520deg)", opacity: 1, offset: 0.96},
+      {transform: "translate(" + x1 + "px," + y1 + "px) scale(.4) rotate(540deg)", opacity: 0}
+    ], {duration: dauer, delay: verz, easing: "cubic-bezier(.45,.05,.55,.95)", fill: "both"});
+    k.onfinish = () => m.remove();
+    setTimeout(() => m.remove(), dauer + verz + 600);
+  }
+  return 650 + (n - 1) * 95 + 820;
+}
 function ergebnisBand() {
   const box = $("ergband"), e = S.erg[S.r];
   box.replaceChildren(); box.className = "kr-ergebnisband" + (G.modus === "wer" ? " wer" : "");
@@ -1618,21 +1748,22 @@ function ergebnisBand() {
     if (!ok && e.wahl >= 0) { const g = el("div", "getippt"); g.append("Getippt: ", el("s", null, W.spieler[e.wahl][1])); box.appendChild(g); }
   } else {
     const med = K.medaille(e.p, e.max), z = el("div", "zeile"), txt = el("div", "txt");
+    box.classList.add("m" + med);
     const titel = e.d == null ? "Kein Tipp" : e.d < 1 ? "Volltreffer!" : K.zahl(Math.round(e.d)) + (Math.round(e.d) === 1 ? " Feld daneben" : " Felder daneben");
     const unter = (e.d == null ? "Die Zeit ist abgelaufen." : e.d < 1 ? "Mitten ins gesuchte Gebiet." : "Ein Adelsgeschlecht wäre " + K.laufzeit(e.d, AG_MIN) + " Stunden unterwegs.") +
                   (e.max < K.MAX_PUNKTE ? " Möglich waren höchstens " + K.zahl(e.max) + "." : "");
     txt.append(el("b", null, titel), el("small", null, unter));
-    const m = medaille(med);
-    m.classList.add("gross"); if (!med) m.classList.add("leer");
     const pkt = el("b", "pkt");
     zaehlen(pkt, 0, e.p, RUHIG ? 0 : 1100, x => "+" + K.zahl(x));
-    z.append(m, txt, pkt);
+    z.append(bandSiegel(med, e.d == null), txt, pkt);
     const bal = el("div", "punktbalken"), fu = el("i", "m" + med);
     bal.appendChild(fu);
     [0.3, 0.6, 0.9].forEach((q, i) => { const k = el("s", "m" + (i + 1)); k.style.left = (q * 100) + "%"; bal.appendChild(k); });
     if (e.max < K.MAX_PUNKTE) { const gs = el("em"); gs.style.left = (e.max / K.MAX_PUNKTE * 100) + "%"; bal.appendChild(gs); }
-    setTimeout(() => { fu.style.width = (e.p / K.MAX_PUNKTE * 100) + "%"; }, RUHIG ? 0 : 380);
+    const q = Math.max(0, Math.min(1, e.p / K.MAX_PUNKTE));
+    if (RUHIG) fu.style.transform = "scaleX(" + q + ")"; else setTimeout(() => { fu.style.transform = "scaleX(" + q + ")"; }, 380);
     box.append(z, bal);
+    if (e.p > 0) box.dataset.muenzen = "1";
   }
   box.hidden = false;
   if (!RUHIG) { void box.offsetWidth; box.classList.add("an"); }
@@ -1663,37 +1794,178 @@ function zumStart() {
 }
 
 /* ---------- Ausschnitt zeichnen ---------- */
+/* Design-Überarbeitung Runde (21.12.2026): Der Ausschnitt ist ein gemaltes Kartenblatt. Das Gelände bekommt eine Farbe je Feld,
+   weich hochskaliert, damit Wiese, Wald, Ufer und Hügel ineinander übergehen; darüber eine Grasstruktur, die in Weltkoordinaten
+   liegt und beim Verschieben mitwandert. Wälder, Seen, Hügel und Dörfer sind schattierte Zeichnungen mit Licht von links oben.
+   Alles Teure wird je Feldgröße einmal vorgezeichnet und danach nur noch kopiert, damit Hover und Verschieben flüssig bleiben. */
 function ell(g, x, y, rx, ry) { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); }
-/* Dorfbild: eine kleine Siedlung in Schrägsicht, sechs Ausbaustufen nach Punkten wie auf der Karte im Spiel (unter 300,
-   1.000, 3.000, 9.000, 11.000, darüber): Hütten, Zaun, Palisade, Steinmauer mit Türmen. Besitzerfarbe als Punkt oben links
-   und als Ring am Boden, Bonusdörfer mit Schein. Eigene Zeichnung in eigenem Stil, bewusst kein Nachbau der Grafiken des
-   Spiels (Dennis 20.12.2026 03:56 und 04:17, Entscheidung Claude zum Nachbau). */
-function dorfStufe(p) { return p < 300 ? 1 : p < 1000 ? 2 : p < 3000 ? 3 : p < 9000 ? 4 : p < 11000 ? 5 : 6; }
-const HUETTEN = [
-  [[-0.32, 0.1], [0.3, -0.05]],
-  [[-0.42, 0.05], [0.36, 0.2], [0.02, -0.38]],
-  [[-0.46, -0.08], [0.44, 0.02], [0, -0.5], [-0.05, 0.42]],
-  [[-0.54, -0.1], [0.54, -0.02], [-0.12, -0.56], [0.3, 0.42], [-0.38, 0.4]],
-  [[-0.6, -0.1], [0.6, -0.04], [-0.3, -0.56], [0.28, -0.52], [-0.4, 0.4], [0.4, 0.42]],
-  [[-0.64, -0.08], [0.64, -0.04], [-0.34, -0.58], [0.32, -0.56], [-0.46, 0.38], [0.46, 0.4], [0, 0.56]],
-];
-/* Ein Haus von schräg vorn: Wand, Giebeldach, kleine Tür. */
-function huette(g, x, y, s, pal, lw, dach) {
-  const w = s, h = s * 0.34, d = s * 0.4;
-  g.lineWidth = lw; g.strokeStyle = pal.umriss; g.lineJoin = "round";
-  g.fillStyle = pal.wand; g.beginPath(); g.rect(x - w / 2, y - h, w, h); g.fill(); g.stroke();
-  g.fillStyle = dach; g.beginPath(); g.moveTo(x - w * 0.64, y - h + lw * 0.3); g.lineTo(x - w * 0.22, y - h - d); g.lineTo(x + w * 0.22, y - h - d); g.lineTo(x + w * 0.64, y - h + lw * 0.3); g.closePath(); g.fill(); g.stroke();
-  g.fillStyle = pal.umriss; g.fillRect(x - w * 0.09, y - h * 0.62, w * 0.18, h * 0.62);
+const MAL = {wiese: ["#87a553", "#7f9d4b", "#8ead5a", "#83a24f"], waldboden: "#5f7f3f", ufer: "#b9b07a", huegelboden: "#a39c62",
+             halmDunkel: "rgba(46,74,22,", halmHell: "rgba(232,244,170,", wasser1: "#4f84a8", wasser2: "#6fa3c0", uferlinie: "#3c6680",
+             nadel: "#2f5a2a", nadelHell: "#4f8a3c", laub: "#3f7034", laubHell: "#7fae4e", stamm: "#5e3f1a", baumLinie: "#1c3312",
+             huegel: "#b5a564", huegelDunkel: "#7b6e3c", huegelLinie: "#4a4220", hof: "#a8865a", hofHell: "#c6a674", putz: "#fbf1d6", putz2: "#d8c59a",
+             fachwerk: "#5e3f1a", fenster: "#f6d77a", tuer: "#4a2f12", rauch: "rgba(236,232,222,"};
+const BILDER = {c: -1, karte: new Map()};
+const FILTER = (() => { try { return "filter" in document.createElement("canvas").getContext("2d"); } catch (e) { return false; } })();
+/* Ein Bildchen einmal zeichnen und danach aus dem Zwischenspeicher holen. */
+function vorgezeichnet(key, b, h, malen) {
+  let s = BILDER.karte.get(key);
+  if (s) return s;
+  if (BILDER.karte.size > 900) BILDER.karte.clear();
+  s = document.createElement("canvas");
+  s.width = Math.max(1, Math.ceil(b)); s.height = Math.max(1, Math.ceil(h));
+  const g = s.getContext("2d"); g.lineJoin = "round"; g.lineCap = "round";
+  malen(g);
+  BILDER.karte.set(key, s);
+  return s;
 }
-function wachturm(g, x, y, s, pal, lw, dach) {
+function bilderFuer(c) { if (Math.abs(BILDER.c - c) > 0.01) { BILDER.karte.clear(); BILDER.c = c; } }
+function hexWerte(hex) { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function farbeMisch(a, b, t) { const x = hexWerte(a), y = hexWerte(b); return "rgb(" + x.map((v, i) => Math.round(v + (y[i] - v) * t)).join(",") + ")"; }
+function heller(f, t) { return farbeMisch(f, "#ffffff", t); }
+function dunkler(f, t) { return farbeMisch(f, "#000000", t); }
+function hellig(f) { const c = hexWerte(f); return (c[0] * 299 + c[1] * 587 + c[2] * 114) / 1000; }
+/* Weicher Schlagschatten: im Vorzeichnen darf der Weichzeichner teuer sein. */
+function weichSchatten(g, pfad, blur, alpha) {
+  g.save();
+  if (FILTER && blur > 0.6) g.filter = "blur(" + blur.toFixed(1) + "px)";
+  g.fillStyle = "rgba(24,16,4," + alpha + ")"; pfad(); g.fill();
+  g.restore();
+}
+/* Dorfbild: eine kleine Siedlung in Schrägsicht, sechs Ausbaustufen nach Punkten wie auf der Karte im Spiel (unter 300,
+   1.000, 3.000, 9.000, 11.000, darüber): Hütten, Zaun, Palisade, Steinmauer mit Türmen. Besitzerfarbe als Ring am Boden, als
+   Fahne über dem Hof und als kleines Wappen oben links, Bonusdörfer mit Schein. Eigene Zeichnung in eigenem Stil, bewusst kein
+   Nachbau der Grafiken des Spiels (Dennis 20.12.2026 03:56 und 04:17, Entscheidung Claude zum Nachbau). */
+function dorfStufe(p) { return p < 300 ? 1 : p < 1000 ? 2 : p < 3000 ? 3 : p < 9000 ? 4 : p < 11000 ? 5 : 6; }
+/* Aufbau je Ausbaustufe: Häuser [x, y, Breite] relativ zum Hof (x, y in Hofradien, Breite in Feldern), der Bergfried ab
+   Stufe 4 [x, y, Breite], die Fahne bis Stufe 3 am Mast [x, y]. Hinten stehende Häuser zuerst, vorn stehende verdecken sie. */
+const DORFBAU = [
+  {haeuser: [[-0.42, 0.3, 0.2], [0.46, 0.04, 0.18]], mast: [0.02, -0.32]},
+  {haeuser: [[0, -0.36, 0.19], [-0.48, 0.2, 0.18], [0.5, 0.32, 0.17]], mast: [-0.36, -0.36]},
+  {haeuser: [[0, -0.36, 0.22], [-0.54, -0.02, 0.16], [0.54, 0.02, 0.16], [-0.3, 0.55, 0.15], [0.32, 0.58, 0.15]], mast: [-0.08, -0.5]},
+  {burg: [0, -0.08, 0.19], haeuser: [[-0.56, 0.34, 0.14], [0.56, 0.36, 0.14], [0, 0.66, 0.13]]},
+  {burg: [0, -0.12, 0.205], haeuser: [[-0.6, 0.16, 0.135], [0.6, 0.2, 0.135], [-0.32, 0.62, 0.13], [0.34, 0.64, 0.13]]},
+  {burg: [0, -0.16, 0.22], haeuser: [[-0.64, 0.06, 0.13], [0.64, 0.1, 0.13], [-0.42, 0.56, 0.13], [0.42, 0.58, 0.13], [0, 0.72, 0.12]]},
+];
+const TIEFE = [0.15, -0.3];                                         // Blick schräg von vorn: nach hinten geht es nach rechts oben
+/* Wohnhaus mit Giebel von schräg vorn: Giebelwand mit Tür, linke Dachseite im Licht, rechte im Schatten, Ziegel- oder
+   Strohlagen, auf Wunsch ein Schornstein. (x, y) ist die Mitte der Hauskante am Boden, s die Breite. Gibt die Spitze des
+   Schornsteins zurück (für den Rauch). */
+function huette(g, x, y, s, pal, lw, dach, kamin, grau) {
+  const w = s, h = w * 0.44, gi = w * 0.42, tx = w * TIEFE[0], ty = w * TIEFE[1], e = w * 0.09, fein = w >= 11;
+  const df = grau ? farbeMisch(dach, "#8a8576", 0.55) : dach, putz = grau ? "#d6d0c0" : MAL.putz, putz2 = grau ? "#a39d8c" : MAL.putz2;
+  g.lineJoin = "round"; g.lineCap = "round";
+  g.fillStyle = "rgba(24,16,4,.28)";                                // Schlagschatten nach rechts unten
+  g.beginPath(); g.moveTo(x - w * 0.5, y); g.lineTo(x + w * 0.5 + tx, y + ty * 0.2); g.lineTo(x + w * 0.95 + tx, y + ty * 0.15 + w * 0.12); g.lineTo(x + w * 0.2, y + w * 0.16); g.closePath(); g.fill();
+  const P = [x, y - h - gi], C = [x + w / 2, y - h], D = [x - w / 2, y - h], Ce = [C[0] + e, C[1] + e * 0.7], De = [D[0] - e, D[1] + e * 0.7];
+  // Seitenwand rechts im Schatten
+  g.fillStyle = putz2; g.beginPath(); g.moveTo(x + w / 2, y); g.lineTo(x + w / 2 + tx, y + ty); g.lineTo(C[0] + tx, C[1] + ty); g.lineTo(C[0], C[1]); g.closePath(); g.fill();
+  g.lineWidth = lw; g.strokeStyle = pal.umriss; g.stroke();
+  // Giebelwand vorn
+  const wg = g.createLinearGradient(x - w / 2, 0, x + w / 2, 0); wg.addColorStop(0, putz); wg.addColorStop(1, farbeMisch(putz, putz2, 0.45));
+  g.fillStyle = wg; g.beginPath(); g.moveTo(x - w / 2, y); g.lineTo(x + w / 2, y); g.lineTo(C[0], C[1]); g.lineTo(P[0], P[1]); g.lineTo(D[0], D[1]); g.closePath(); g.fill();
+  if (fein) {                                                       // Fachwerk und Fenster
+    g.strokeStyle = "rgba(94,63,26,.55)"; g.lineWidth = Math.max(0.7, lw * 0.65); g.beginPath();
+    g.moveTo(x - w / 2, y - h); g.lineTo(x + w / 2, y - h); g.moveTo(x - w * 0.28, y - h); g.lineTo(x - w * 0.28, y); g.moveTo(x + w * 0.28, y - h); g.lineTo(x + w * 0.28, y); g.stroke();
+    g.fillStyle = grau ? "#6d6a60" : MAL.fenster; g.strokeStyle = "rgba(60,36,10,.8)"; g.lineWidth = Math.max(0.6, lw * 0.5);
+    g.beginPath(); g.rect(x - w * 0.42, y - h * 0.78, w * 0.1, h * 0.3); g.rect(x + w * 0.32, y - h * 0.78, w * 0.1, h * 0.3); g.fill(); g.stroke();
+    ell(g, x, y - h - gi * 0.42, w * 0.055, w * 0.055); g.fill(); g.stroke();
+  }
+  g.lineWidth = lw; g.strokeStyle = pal.umriss; g.beginPath(); g.moveTo(x - w / 2, y); g.lineTo(x + w / 2, y); g.lineTo(C[0], C[1]); g.lineTo(P[0], P[1]); g.lineTo(D[0], D[1]); g.closePath(); g.stroke();
+  g.fillStyle = MAL.tuer; g.beginPath(); g.moveTo(x - w * 0.1, y); g.lineTo(x - w * 0.1, y - h * 0.5); g.quadraticCurveTo(x, y - h * 0.82, x + w * 0.1, y - h * 0.5); g.lineTo(x + w * 0.1, y); g.closePath(); g.fill();
+  // Dach: rechte Seite im Schatten, linke im Licht
+  const flaeche = (a, farbe) => {
+    g.fillStyle = farbe; g.beginPath(); g.moveTo(P[0], P[1]); g.lineTo(a[0], a[1]); g.lineTo(a[0] + tx, a[1] + ty); g.lineTo(P[0] + tx, P[1] + ty); g.closePath(); g.fill();
+    if (w >= 8) {                                                   // Ziegelreihen parallel zur Traufe
+      g.save(); g.clip(); g.strokeStyle = dunkler(df, 0.42); g.globalAlpha = df === MAL_STROH ? 0.35 : 0.5; g.lineWidth = Math.max(0.6, lw * 0.55); g.beginPath();
+      const reihen = w >= 16 ? 4 : 3;
+      for (let k = 1; k <= reihen; k++) { const f = k / (reihen + 1), qx = P[0] + (a[0] - P[0]) * f, qy = P[1] + (a[1] - P[1]) * f; g.moveTo(qx, qy); g.lineTo(qx + tx, qy + ty); }
+      g.stroke(); g.restore();
+    }
+    g.lineWidth = lw; g.strokeStyle = pal.umriss; g.beginPath(); g.moveTo(P[0], P[1]); g.lineTo(a[0], a[1]); g.lineTo(a[0] + tx, a[1] + ty); g.lineTo(P[0] + tx, P[1] + ty); g.closePath(); g.stroke();
+  };
+  flaeche(Ce, dunkler(df, 0.2));
+  let rauch = null;
+  if (kamin) {                                                      // Schornstein auf der Schattenseite
+    const kx = P[0] + (Ce[0] - P[0]) * 0.42 + tx * 0.55, ky = P[1] + (Ce[1] - P[1]) * 0.42 + ty * 0.55, kb = w * 0.12, kh = w * 0.26;
+    g.fillStyle = grau ? "#9a958a" : "#b3ab98"; g.beginPath(); g.rect(kx - kb / 2, ky - kh, kb, kh); g.fill(); g.lineWidth = lw * 0.8; g.strokeStyle = pal.umriss; g.stroke();
+    g.fillStyle = "#3a2a18"; g.fillRect(kx - kb / 2, ky - kh, kb, Math.max(1, lw));
+    rauch = [kx, ky - kh];
+  }
+  flaeche(De, heller(df, 0.12));
+  g.strokeStyle = heller(df, 0.5); g.lineWidth = Math.max(0.7, lw * 0.75); g.beginPath(); g.moveTo(P[0] + tx * 0.08, P[1] + ty * 0.08 + lw * 0.5); g.lineTo(P[0] + tx * 0.92, P[1] + ty * 0.92 + lw * 0.5); g.stroke();   // Licht auf dem First
+  return rauch;
+}
+/* Bergfried ab Stufe 4: viereckiger Turm, Front im Licht, Seite im Schatten, Zinnenkranz, Schießscharten, Fahne. */
+function bergfried(g, x, y, s, pal, lw, farbe, grau, fahneAuf) {
+  const w = s, H = w * 1.12, tx = w * TIEFE[0] * 1.1, ty = w * TIEFE[1] * 1.1, m = w * 0.16, stein = pal.stein, stein2 = pal.stein2;
+  g.lineJoin = "round";
+  g.fillStyle = "rgba(24,16,4,.3)"; g.beginPath(); g.moveTo(x - w / 2, y); g.lineTo(x + w / 2 + tx, y + ty * 0.1); g.lineTo(x + w * 1.25 + tx, y + w * 0.12); g.lineTo(x + w * 0.1, y + w * 0.2); g.closePath(); g.fill();
+  g.fillStyle = dunkler(stein2, 0.05); g.beginPath(); g.moveTo(x + w / 2, y); g.lineTo(x + w / 2 + tx, y + ty); g.lineTo(x + w / 2 + tx, y - H + ty); g.lineTo(x + w / 2, y - H); g.closePath(); g.fill();
+  g.lineWidth = lw; g.strokeStyle = pal.umriss; g.stroke();
+  const fg = g.createLinearGradient(x - w / 2, 0, x + w / 2, 0); fg.addColorStop(0, heller(stein, 0.22)); fg.addColorStop(1, farbeMisch(stein, stein2, 0.35));
+  g.fillStyle = fg; g.beginPath(); g.rect(x - w / 2, y - H, w, H); g.fill();
+  if (w >= 9) {                                                     // Steinlagen und Fugen
+    g.strokeStyle = "rgba(40,30,15,.28)"; g.lineWidth = Math.max(0.6, lw * 0.5); g.beginPath();
+    for (let k = 1; k < 5; k++) { const yy = y - H * k / 5; g.moveTo(x - w / 2, yy); g.lineTo(x + w / 2, yy); for (let q = (k % 2 ? 0.25 : 0.5); q < 1; q += 0.5) { g.moveTo(x - w / 2 + w * q, yy); g.lineTo(x - w / 2 + w * q, yy + H / 5); } }
+    g.stroke();
+  }
+  g.lineWidth = lw; g.strokeStyle = pal.umriss; g.beginPath(); g.rect(x - w / 2, y - H, w, H); g.stroke();
+  g.fillStyle = "#24180a"; [[-0.22, 0.42], [0.22, 0.42], [0, 0.72]].forEach(([fx, fy]) => g.fillRect(x + fx * w - w * 0.04, y - H * fy - H * 0.09, w * 0.08, H * 0.18));
+  g.beginPath(); g.moveTo(x - w * 0.13, y); g.lineTo(x - w * 0.13, y - H * 0.16); g.quadraticCurveTo(x, y - H * 0.3, x + w * 0.13, y - H * 0.16); g.lineTo(x + w * 0.13, y); g.closePath(); g.fill();
+  // Plattform oben im Licht, darauf der Zinnenkranz
+  g.fillStyle = heller(stein, 0.32); g.beginPath(); g.moveTo(x - w / 2, y - H); g.lineTo(x + w / 2, y - H); g.lineTo(x + w / 2 + tx, y - H + ty); g.lineTo(x - w / 2 + tx, y - H + ty); g.closePath(); g.fill();
+  g.lineWidth = lw; g.strokeStyle = pal.umriss; g.stroke();
+  g.fillStyle = heller(stein, 0.1);
+  for (let k = 0; k < 3; k++) { const zx = x - w / 2 + k * (w - m) / 2; g.beginPath(); g.rect(zx, y - H - m, m, m); g.fill(); g.lineWidth = Math.max(0.7, lw * 0.8); g.stroke(); }
+  for (let k = 1; k < 3; k++) { const zx = x + w / 2 + tx * k / 3, zy = y - H + ty * k / 3; g.fillStyle = dunkler(stein2, 0.02); g.beginPath(); g.rect(zx - m * 0.4, zy - m, m * 0.8, m); g.fill(); g.stroke(); }
+  if (fahneAuf) fahne(g, x + tx * 0.5, y - H + ty * 0.5, w * 0.95, w * 0.62, farbe, pal, lw);
+  return [x + tx * 0.3, y - H + ty * 0.3];
+}
+/* Runder Mauerturm: links im Licht, rechts im Schatten, Kegeldach mit Ziegeln, Schießscharte. */
+function wachturm(g, x, y, s, pal, lw, dach, grau) {
   g.lineWidth = lw; g.strokeStyle = pal.umriss; g.lineJoin = "round";
-  g.fillStyle = pal.stein; g.beginPath(); g.rect(x - s * 0.5, y - s * 0.95, s, s * 0.95); g.fill(); g.stroke();
-  g.fillStyle = pal.stein2; g.fillRect(x + s * 0.08, y - s * 0.95 + lw / 2, s * 0.42 - lw / 2, s * 0.95 - lw);
-  g.fillStyle = dach; g.beginPath(); g.moveTo(x - s * 0.7, y - s * 0.92); g.lineTo(x, y - s * 1.55); g.lineTo(x + s * 0.7, y - s * 0.92); g.closePath(); g.fill(); g.stroke();
+  const kg = g.createLinearGradient(x - s * 0.5, 0, x + s * 0.5, 0);
+  kg.addColorStop(0, heller(pal.stein, 0.28)); kg.addColorStop(0.42, pal.stein); kg.addColorStop(1, dunkler(pal.stein2, 0.1));
+  g.fillStyle = kg; g.beginPath(); g.moveTo(x - s * 0.5, y - s * 0.95); g.lineTo(x - s * 0.5, y); g.quadraticCurveTo(x, y + s * 0.22, x + s * 0.5, y); g.lineTo(x + s * 0.5, y - s * 0.95); g.closePath(); g.fill(); g.stroke();
+  if (s >= 6) { g.fillStyle = "#2a1d0e"; g.fillRect(x - s * 0.07, y - s * 0.7, s * 0.14, s * 0.26); }
+  const df = grau ? farbeMisch(dach, "#8a8576", 0.55) : dach, top = y - s * 1.75;
+  g.fillStyle = heller(df, 0.16); g.beginPath(); g.moveTo(x - s * 0.72, y - s * 0.88); g.quadraticCurveTo(x - s * 0.2, y - s * 0.72, x, y - s * 0.74); g.lineTo(x, top); g.closePath(); g.fill();
+  g.fillStyle = dunkler(df, 0.24); g.beginPath(); g.moveTo(x, y - s * 0.74); g.quadraticCurveTo(x + s * 0.2, y - s * 0.72, x + s * 0.72, y - s * 0.88); g.lineTo(x, top); g.closePath(); g.fill();
+  g.lineWidth = lw; g.strokeStyle = pal.umriss; g.beginPath(); g.moveTo(x - s * 0.72, y - s * 0.88); g.quadraticCurveTo(x, y - s * 0.66, x + s * 0.72, y - s * 0.88); g.lineTo(x, top); g.closePath(); g.stroke();
+  if (s >= 8) { g.strokeStyle = "rgba(255,232,205,.5)"; g.lineWidth = Math.max(0.6, lw * 0.6); g.beginPath(); g.moveTo(x - s * 0.5, y - s * 0.85); g.lineTo(x - s * 0.08, top + s * 0.18); g.stroke(); }
+}
+/* Fahne an einer Stange, das Tuch weht in zwei Wellen. */
+function fahne(g, x, y, hoehe, breite, farbe, pal, lw) {
+  g.strokeStyle = pal.umriss; g.lineWidth = Math.max(1, lw * 1.1);
+  g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - hoehe); g.stroke();
+  const o = y - hoehe + lw * 0.5, b = breite, hh = breite * 0.62;
+  const fg = g.createLinearGradient(x, 0, x + b, 0);
+  fg.addColorStop(0, heller(farbe, 0.2)); fg.addColorStop(0.55, farbe); fg.addColorStop(1, dunkler(farbe, 0.28));
+  g.fillStyle = fg; g.beginPath();
+  g.moveTo(x, o);
+  g.bezierCurveTo(x + b * 0.35, o - hh * 0.24, x + b * 0.65, o + hh * 0.2, x + b, o + hh * 0.02);
+  g.lineTo(x + b * 0.8, o + hh * 0.5);
+  g.lineTo(x + b, o + hh * 0.98);
+  g.bezierCurveTo(x + b * 0.65, o + hh * 1.16, x + b * 0.35, o + hh * 0.76, x, o + hh);
+  g.closePath(); g.fill();
+  g.lineWidth = Math.max(0.8, lw * 0.8); g.stroke();
+  g.fillStyle = "#e9c24a"; ell(g, x, y - hoehe, Math.max(1, lw * 1.2), Math.max(1, lw * 1.2)); g.fill();
+}
+/* Kleines Wappen in der Ecke des Feldes, wie in der Legende. */
+function wappenKlein(g, x, y, b, farbe, pal, lw) {
+  const h = b * 1.2;
+  const pfad = () => { g.beginPath(); g.moveTo(x - b / 2, y); g.lineTo(x + b / 2, y); g.lineTo(x + b / 2, y + h * 0.45); g.quadraticCurveTo(x + b / 2, y + h * 0.84, x, y + h); g.quadraticCurveTo(x - b / 2, y + h * 0.84, x - b / 2, y + h * 0.45); g.closePath(); };
+  g.fillStyle = "rgba(24,16,4,.35)"; g.save(); g.translate(b * 0.08, b * 0.12); pfad(); g.fill(); g.restore();
+  pfad(); g.fillStyle = farbe; g.fill();
+  g.save(); g.clip(); g.fillStyle = "rgba(255,255,255,.28)"; g.fillRect(x - b / 2, y, b * 0.42, h); g.fillStyle = "rgba(0,0,0,.12)"; g.fillRect(x + b * 0.1, y, b * 0.4, h); g.restore();
+  pfad(); g.lineWidth = lw; g.strokeStyle = pal.umriss; g.stroke();
 }
 /* Mauerform je Ausbaustufe (Dennis 20.12.2026 04:26: die Form ist das wichtigste Erkennungszeichen): rund bis Stufe 3, dann
-   Sechseck, Siebeneck, Achteck, mit wachsender Zahl an Türmchen. Zuordnung der Stufen ist eine Annahme, bis Dennis sie bestätigt. */
-const MAUER_ECKEN = [0, 0, 0, 6, 7, 8], MAUER_TUERME = [0, 0, 0, 3, 7, 8], MITTE_Y = [-0.01, -0.0112, -0.01, 0.0125, 0.0238, 0.0112];
+   Sechseck, Siebeneck, Achteck, mit wachsender Zahl an Türmchen. Zuordnung der Stufen ist eine Annahme, bis Dennis sie bestätigt.
+   MITTE_Y setzt jedes Bild genau mittig ins Feld (gemessen mit tools/dorfmitte.py, ohne die Fahne, die wie der Schatten nur
+   Schmuck ist: Mauer, Hof und Gebäude bilden die Mitte). */
+const MAUER_ECKEN = [0, 0, 0, 6, 7, 8], MAUER_TUERME = [0, 0, 0, 3, 7, 8], MITTE_Y = [-0.0013, 0.0238, 0.0413, 0.045, 0.06, 0.0525];
+const MAUER_RX = [0.2, 0.26, 0.3, 0.34, 0.37, 0.39], MAUER_HOCH = [0, 0.014, 0.06, 0.075, 0.085, 0.095], TURM = [0, 0, 0, 0.082, 0.086, 0.09];
 function mauerEcken(mx, my, rx, ry, n) {
   const out = [];
   for (let k = 0; k < n; k++) { const a = Math.PI / 2 + Math.PI / n + 2 * Math.PI * k / n; out.push([mx + Math.cos(a) * rx, my + Math.sin(a) * ry]); }
@@ -1705,101 +1977,297 @@ function mauerPfad(g, mx, my, rx, ry, n) {
   mauerEcken(mx, my, rx, ry, n).forEach((p, k) => g[k ? "lineTo" : "moveTo"](p[0], p[1]));
   g.closePath();
 }
-function dorfZeichnen(g, sx, sy, c, farbe, d, pal, stark) {
-  /* Genau mittig im Feld (Dennis 20.12.2026 05:32): MITTE_Y gleicht je Stufe aus, dass Gebäude über die Mauer ragen; die Werte
-     sind an der tatsächlich gezeichneten Fläche ausgemessen (tools/dorfmitte, Abweichung unter 1 Prozent des Feldes). */
-  const st = dorfStufe(d.punkte), mx = sx + c * 0.5, my = sy + c * (0.5 + MITTE_Y[st - 1]), lw = Math.max(1, c * 0.022), n = MAUER_ECKEN[st - 1];
-  const rx = c * [0.2, 0.26, 0.3, 0.34, 0.37, 0.39][st - 1], ry = rx * 0.8, hoch = c * [0, 0.012, 0.04, 0.048, 0.056, 0.064][st - 1];
-  const stein = st >= 4, wandf = stein ? pal.stein : pal.holz, wandd = stein ? pal.stein2 : pal.holz2;
-  g.lineJoin = "round";
-  if (d.bonus) {                                                    // Bonusdorf: heller Schein
-    const s = g.createRadialGradient(mx, my, rx * 0.5, mx, my, rx * 1.7);
-    s.addColorStop(0, pal.schein); s.addColorStop(1, "rgba(255,236,150,0)");
-    g.fillStyle = s; ell(g, mx, my, rx * 1.7, ry * 2.2); g.fill();
+const DORF_RAND = 0.5;                                              // Bildchen reichen ein halbes Feld über das Feld hinaus
+/* Wo bei einem Dorf der Schornstein raucht, relativ zur linken oberen Ecke des Feldes in Feldern (dieselbe Rechnung wie beim Zeichnen). */
+function dorfMasse(st, c, sx, sy) {
+  const mx = sx + c * 0.5, my = sy + c * (0.5 + MITTE_Y[st - 1]), rx = c * MAUER_RX[st - 1], ry = rx * 0.8, hoch = c * MAUER_HOCH[st - 1];
+  return {mx, my, rx, ry, hoch, cy: my - hoch, yrx: rx - c * (st >= 3 ? 0.06 : 0), yry: ry - c * (st >= 3 ? 0.05 : 0)};
+}
+function rauchPunkt(st, c) {
+  const m = dorfMasse(st, c, 0, 0), bau = DORFBAU[st - 1];
+  const o = bau.haeuser[0], w = c * o[2], x = m.mx + o[0] * m.yrx, y = m.cy + o[1] * m.yry, P = [x, y - w * 0.86], Ce = [x + w * 0.59, y - w * 0.377];
+  return [(P[0] + (Ce[0] - P[0]) * 0.42 + w * TIEFE[0] * 0.55) / c, (P[1] + (Ce[1] - P[1]) * 0.42 + w * TIEFE[1] * 0.55 - w * 0.26) / c];
+}
+function dorfMalen(g, sx, sy, c, farbe, st, bonus, barbar, schildchen, pal, stark) {
+  const {mx, my, rx, ry, hoch, cy, yrx, yry} = dorfMasse(st, c, sx, sy), lw = Math.max(1, c * 0.019), n = MAUER_ECKEN[st - 1];
+  const stein = st >= 4, wandf = stein ? pal.stein : pal.holz, wandd = stein ? pal.stein2 : pal.holz2, fein = c >= 44;
+  g.lineJoin = "round"; g.lineCap = "round";
+  if (bonus) {                                                      // Bonusdorf: warmer Schein
+    const s = g.createRadialGradient(mx, my, rx * 0.4, mx, my, rx * 1.75);
+    s.addColorStop(0, "rgba(255,236,150,.95)"); s.addColorStop(0.55, "rgba(255,222,110,.45)"); s.addColorStop(1, "rgba(255,236,150,0)");
+    g.fillStyle = s; ell(g, mx, my, rx * 1.75, ry * 2.2); g.fill();
   }
-  g.fillStyle = "rgba(0,0,0,.26)"; mauerPfad(g, mx + c * 0.03, my + c * 0.06, rx * 1.14, ry * 1.2, n); g.fill();
-  // Ring am Boden in der Farbe des Besitzers
-  g.fillStyle = farbe; mauerPfad(g, mx, my + c * 0.012, rx * 1.17, ry * 1.22, n); g.fill();
+  if (stark) {                                                      // Hover: goldener Schein und heller Ring
+    g.save(); g.shadowColor = "rgba(255,226,120,.95)"; g.shadowBlur = c * 0.16;
+    g.lineWidth = Math.max(2, c * 0.05); g.strokeStyle = pal.hell; mauerPfad(g, mx, my + c * 0.012, rx * 1.17 + c * 0.05, ry * 1.22 + c * 0.05, n); g.stroke(); g.restore();
+  }
+  weichSchatten(g, () => mauerPfad(g, mx + c * 0.05, my + c * 0.075, rx * 1.18, ry * 1.24, n), c * 0.035, 0.38);
+  // Ring am Boden in der Farbe des Besitzers: das wichtigste Erkennungszeichen neben Fahne und Wappen
+  const ringg = g.createLinearGradient(mx - rx, my - ry, mx + rx, my + ry);
+  ringg.addColorStop(0, heller(farbe, 0.24)); ringg.addColorStop(0.5, farbe); ringg.addColorStop(1, dunkler(farbe, 0.3));
+  g.fillStyle = ringg; mauerPfad(g, mx, my + c * 0.012, rx * 1.17, ry * 1.22, n); g.fill();
   g.lineWidth = lw; g.strokeStyle = pal.umriss; g.stroke();
-  if (stark) { g.lineWidth = Math.max(2, c * 0.055); g.strokeStyle = pal.hell; mauerPfad(g, mx, my + c * 0.012, rx * 1.17 + c * 0.05, ry * 1.22 + c * 0.05, n); g.stroke(); }
-  // Mauer als Körper: Außenwand unten, Hof oben eingesetzt
+  const hofg = g.createRadialGradient(mx - rx * 0.25, cy - ry * 0.3, rx * 0.1, mx, cy, rx * 1.05);
+  hofg.addColorStop(0, barbar ? "#b9ad8c" : MAL.hofHell); hofg.addColorStop(1, barbar ? "#968a6c" : MAL.hof);
   if (st >= 3) {
-    g.fillStyle = wandd; mauerPfad(g, mx, my, rx, ry, n); g.fill(); g.lineWidth = lw; g.strokeStyle = pal.umriss; g.stroke();
-    g.fillStyle = wandf; mauerPfad(g, mx, my - hoch, rx, ry, n); g.fill(); g.stroke();
-    g.fillStyle = pal.boden; mauerPfad(g, mx, my - hoch, rx - c * 0.05, ry - c * 0.042, n); g.fill(); g.stroke();
-    g.strokeStyle = pal.umriss; g.lineWidth = Math.max(1, lw * 0.8); g.beginPath();
-    if (n) mauerEcken(mx, my, rx, ry, n).forEach(p => { if (p[1] > my - ry * 0.2) { g.moveTo(p[0], p[1] - hoch); g.lineTo(p[0], p[1]); } });       // Kanten der Vorderseite
-    else for (let k = 1; k < 12; k++) { const a = Math.PI * k / 12, px = mx + Math.cos(a) * rx, py = my + Math.sin(a) * ry; g.moveTo(px, py - hoch + lw); g.lineTo(px, py - lw * 0.5); }
-    g.stroke();
-    g.fillStyle = pal.umriss; g.beginPath(); g.rect(mx - c * 0.035, my + ry * (n ? Math.cos(Math.PI / n) : 1) - hoch * 0.78, c * 0.07, hoch * 0.78); g.fill();          // Tor
-  } else {
-    g.fillStyle = pal.boden; ell(g, mx, my, rx, ry); g.fill(); g.lineWidth = lw; g.strokeStyle = pal.umriss; g.stroke();
-    if (st === 2) { g.setLineDash([c * 0.035, c * 0.03]); g.lineWidth = Math.max(1.5, c * 0.03); g.strokeStyle = pal.holz2; ell(g, mx, my, rx * 0.9, ry * 0.9); g.stroke(); g.setLineDash([]); }
-  }
-  // Gebäude und Türmchen von hinten nach vorn
-  const hs = c * [0.17, 0.155, 0.14, 0.125, 0.115, 0.112][st - 1], dach = st >= 4 ? pal.ziegel : pal.dach, cy = my - hoch, bau = [];
-  HUETTEN[st - 1].forEach(o => { const hy = cy + o[1] * (ry - c * 0.05) + hs * 0.3; bau.push({y: hy, f: () => huette(g, mx + o[0] * (rx - c * 0.07), hy, hs, pal, lw, dach)}); });
-  if (st >= 4) bau.push({y: cy + hs * 0.35, f: () => {
-    const s = hs * (st >= 5 ? 1.4 : 1.2), by = cy + hs * 0.35;
-    huette(g, mx, by, s, pal, lw, pal.ziegel);
-    if (st >= 5) {                                                  // Fahne in der Farbe des Besitzers
-      g.lineWidth = lw; g.strokeStyle = pal.umriss; g.beginPath(); g.moveTo(mx, by - s * 0.74); g.lineTo(mx, by - s * 1.22); g.stroke();
-      g.fillStyle = farbe; g.beginPath(); g.moveTo(mx, by - s * 1.22); g.lineTo(mx + s * 0.46, by - s * 1.07); g.lineTo(mx, by - s * 0.92); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = dunkler(wandd, 0.08); mauerPfad(g, mx, my, rx, ry, n); g.fill(); g.lineWidth = lw; g.strokeStyle = pal.umriss; g.stroke();
+    const unten = n ? mauerEcken(mx, my, rx, ry, n) : Array.from({length: 24}, (_, k) => { const a = 2 * Math.PI * k / 24; return [mx + Math.cos(a) * rx, my + Math.sin(a) * ry]; }), m = unten.length;
+    for (let k = 0; k < m; k++) {                                   // Vorderseiten: links im Licht, rechts im Schatten
+      const a = unten[k], b = unten[(k + 1) % m], mxx = (a[0] + b[0]) / 2 - mx, myy = (a[1] + b[1]) / 2 - my;
+      if (myy < -ry * 0.05) continue;
+      const t = (mxx / Math.hypot(mxx, myy) + 1) / 2;
+      g.fillStyle = farbeMisch(heller(wandf, 0.14), dunkler(wandd, 0.14), t);
+      g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(b[0], b[1] - hoch); g.lineTo(a[0], a[1] - hoch); g.closePath(); g.fill();
+      if (n) { g.lineWidth = Math.max(0.8, lw * 0.8); g.strokeStyle = pal.umriss; g.stroke(); }
+      if (fein && n) { g.strokeStyle = "rgba(40,30,15,.3)"; g.lineWidth = Math.max(0.6, lw * 0.5); g.beginPath(); g.moveTo(a[0], a[1] - hoch * 0.5); g.lineTo(b[0], b[1] - hoch * 0.5); g.stroke(); }
     }
-  }});
+    if (!n) {                                                       // Palisade: Pfähle
+      g.strokeStyle = "rgba(35,22,6,.6)"; g.lineWidth = Math.max(0.7, lw * 0.7); g.beginPath();
+      for (let k = 1; k < 20; k++) { const a = Math.PI * k / 20, px = mx + Math.cos(a) * rx, py = my + Math.sin(a) * ry; g.moveTo(px, py - hoch + lw * 0.4); g.lineTo(px, py - lw * 0.3); }
+      g.stroke();
+      g.lineWidth = lw; g.strokeStyle = pal.umriss; ell(g, mx, my, rx, ry); g.stroke();
+    }
+    const kg = g.createLinearGradient(mx - rx, my - ry, mx + rx, my + ry);
+    kg.addColorStop(0, heller(wandf, 0.24)); kg.addColorStop(1, dunkler(wandf, 0.04));
+    g.fillStyle = kg; mauerPfad(g, mx, cy, rx, ry, n); g.fill(); g.lineWidth = lw; g.strokeStyle = pal.umriss; g.stroke();
+    g.fillStyle = hofg; mauerPfad(g, mx, cy, yrx, yry, n); g.fill();
+    g.save(); g.clip(); g.strokeStyle = "rgba(40,26,8,.32)"; g.lineWidth = c * 0.04; mauerPfad(g, mx + c * 0.01, cy + c * 0.02, yrx, yry, n); g.stroke(); g.restore();   // Schatten der Mauer im Hof
+    g.lineWidth = Math.max(0.8, lw * 0.8); g.strokeStyle = pal.umriss; mauerPfad(g, mx, cy, yrx, yry, n); g.stroke();
+    if (!n) {                                                       // Spitzen der Palisade auf der Krone
+      g.fillStyle = dunkler(wandf, 0.25);
+      for (let k = 0; k < 26; k++) { const a = 2 * Math.PI * k / 26, px = mx + Math.cos(a) * (rx + yrx) / 2, py = cy + Math.sin(a) * (ry + yry) / 2; ell(g, px, py, lw * 0.85, lw * 0.85); g.fill(); }
+    } else if (fein) {                                              // Zinnen auf der Mauerkrone
+      const oben = mauerEcken(mx, cy, rx - c * 0.012, ry - c * 0.01, n);
+      g.fillStyle = heller(wandf, 0.3); g.strokeStyle = "rgba(35,22,6,.6)"; g.lineWidth = Math.max(0.6, lw * 0.5);
+      for (let k = 0; k < n; k++) {
+        const a = oben[k], b = oben[(k + 1) % n];
+        for (let q = 0.22; q < 0.95; q += 0.28) { const px = a[0] + (b[0] - a[0]) * q, py = a[1] + (b[1] - a[1]) * q; g.beginPath(); g.rect(px - c * 0.012, py - c * 0.018, c * 0.024, c * 0.022); g.fill(); g.stroke(); }
+      }
+    }
+    const ty = my + ry * (n ? Math.cos(Math.PI / n) : 1);           // Tor mit Rundbogen
+    g.fillStyle = "#2a1a0a"; g.beginPath(); g.moveTo(mx - c * 0.04, ty); g.lineTo(mx - c * 0.04, ty - hoch * 0.6); g.quadraticCurveTo(mx, ty - hoch * 1.15, mx + c * 0.04, ty - hoch * 0.6); g.lineTo(mx + c * 0.04, ty); g.closePath(); g.fill();
+  } else {
+    g.fillStyle = hofg; ell(g, mx, my, rx, ry); g.fill(); g.lineWidth = lw; g.strokeStyle = pal.umriss; g.stroke();
+    if (st === 2) {                                                 // Zaun: Latte mit Pfosten
+      g.strokeStyle = pal.holz2; g.lineWidth = Math.max(1, c * 0.014); ell(g, mx, my - c * 0.014, rx * 0.92, ry * 0.92); g.stroke();
+      g.fillStyle = pal.holz; g.strokeStyle = pal.umriss; g.lineWidth = Math.max(0.6, lw * 0.6);
+      for (let k = 0; k < 16; k++) { const a = 2 * Math.PI * k / 16, px = mx + Math.cos(a) * rx * 0.92, py = my + Math.sin(a) * ry * 0.92; g.beginPath(); g.rect(px - c * 0.008, py - c * 0.03, c * 0.016, c * 0.032); g.fill(); g.stroke(); }
+    }
+  }
+  // Gebäude, Türmchen und Fahne von hinten nach vorn
+  const bau = [], plan = DORFBAU[st - 1], dach = stein ? pal.ziegel : MAL_STROH;
+  plan.haeuser.forEach((o, i) => { const x = mx + o[0] * yrx, y = cy + o[1] * yry; bau.push({y, f: () => huette(g, x, y, c * o[2], pal, lw, dach, i === 0 && !barbar, barbar)}); });
+  if (plan.burg) { const x = mx + plan.burg[0] * yrx, y = cy + plan.burg[1] * yry; bau.push({y, f: () => bergfried(g, x, y, c * plan.burg[2], pal, lw, farbe, barbar, !barbar)}); }
+  else if (!barbar) { const x = mx + plan.mast[0] * yrx, y = cy + plan.mast[1] * yry; bau.push({y, f: () => fahne(g, x, y, c * 0.27, c * 0.13, farbe, pal, lw)}); }
   if (n) {
-    const ecken = mauerEcken(mx, my, rx, ry, n), jede = MAUER_TUERME[st - 1] >= n ? 1 : 2, ts = c * (st === 6 ? 0.07 : 0.064);
-    ecken.forEach((p, k) => { if (k % jede === 0) bau.push({y: p[1] + (p[1] > my ? 2 : -c), f: () => wachturm(g, p[0], p[1] + ts * 0.2, ts, pal, lw, pal.ziegel)}); });
+    const ecken = mauerEcken(mx, cy, rx, ry, n), jede = MAUER_TUERME[st - 1] >= n ? 1 : 2, ts = c * TURM[st - 1];
+    ecken.forEach((p, k) => { if (k % jede === 0) bau.push({y: p[1] + (p[1] > cy ? c : -c), f: () => wachturm(g, p[0], p[1] + hoch * 0.9, ts, pal, lw, pal.ziegel, barbar)}); });
   }
   bau.sort((a, b) => a.y - b.y).forEach(b => b.f());
-  // Punkt des Besitzers oben links in der Ecke, außerhalb der Mitte
-  if (d.ohnePunkt) return;
-  g.fillStyle = farbe; g.strokeStyle = pal.umriss; g.lineWidth = Math.max(1, c * 0.028);
-  ell(g, sx + c * 0.1, sy + c * 0.1, c * 0.07, c * 0.07); g.fill(); g.stroke();
+  if (schildchen) wappenKlein(g, sx + c * 0.105, sy + c * 0.035, c * 0.15, farbe, pal, Math.max(1, c * 0.018));
 }
-/* Schlichte Kachel in der Farbe des Besitzers, Bonusdorf mit Punkt in der Ecke. */
-function kachelZeichnen(g, sx, sy, c, farbe, d, pal, stark) {
-  const r = c * 0.13, a = c - 2 * r, lw = Math.max(1, c * 0.03);
+const MAL_STROH = "#b98431";
+function dorfZeichnen(g, sx, sy, c, farbe, d, pal, stark) {
+  const st = dorfStufe(d.punkte), barbar = d.p < 0, key = "d" + Math.round(c * 4) + "|" + st + "|" + farbe + "|" + (d.bonus ? 1 : 0) + (stark ? 1 : 0) + (barbar ? 1 : 0) + (d.ohnePunkt ? 1 : 0);
+  const bild = vorgezeichnet(key, c * (1 + 2 * DORF_RAND), c * (1 + 2 * DORF_RAND), gg => dorfMalen(gg, c * DORF_RAND, c * DORF_RAND, c, farbe, st, d.bonus, barbar, !d.ohnePunkt, pal, stark));
+  g.drawImage(bild, sx - c * DORF_RAND, sy - c * DORF_RAND);
+}
+/* Kachel in der Farbe des Besitzers: gewölbt wie ein bemalter Spielstein, darauf ein Zeichen der Ausbaustufe (Hütte, zwei
+   Hütten, Palisade, Turm, Turm mit Fahne, Burg), Bonusdörfer mit goldenem Stern. */
+function kachelMalen(g, sx, sy, c, farbe, st, bonus, pal, stark) {
+  const r = c * 0.13, a = c - 2 * r, lw = Math.max(1, c * 0.028), x0 = sx + r, y0 = sy + r;
   const form = (x, y, w, rad) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, w, rad); else g.rect(x, y, w, w); };
-  g.fillStyle = "rgba(0,0,0,.22)"; form(sx + r + c * 0.03, sy + r + c * 0.05, a, c * 0.09); g.fill();
-  g.fillStyle = farbe; form(sx + r, sy + r, a, c * 0.09); g.fill();
-  g.lineWidth = lw; g.strokeStyle = pal.umriss; g.stroke();
-  if (stark) { g.lineWidth = Math.max(2, c * 0.06); g.strokeStyle = pal.hell; form(sx + r - c * 0.05, sy + r - c * 0.05, a + c * 0.1, c * 0.12); g.stroke(); }
-  if (d.bonus) { g.beginPath(); g.arc(sx + c - r, sy + r, c * 0.09, 0, Math.PI * 2); g.fillStyle = pal.gold; g.fill(); g.lineWidth = lw; g.strokeStyle = pal.umriss; g.stroke(); }
+  if (stark) { g.save(); g.shadowColor = "rgba(255,226,120,.95)"; g.shadowBlur = c * 0.16; g.lineWidth = Math.max(2, c * 0.055); g.strokeStyle = pal.hell; form(x0 - c * 0.05, y0 - c * 0.05, a + c * 0.1, c * 0.13); g.stroke(); g.restore(); }
+  weichSchatten(g, () => form(x0 + c * 0.04, y0 + c * 0.06, a, c * 0.1), c * 0.03, 0.4);
+  const fg = g.createLinearGradient(x0, y0, x0 + a, y0 + a);
+  fg.addColorStop(0, heller(farbe, 0.2)); fg.addColorStop(0.5, farbe); fg.addColorStop(1, dunkler(farbe, 0.22));
+  g.fillStyle = fg; form(x0, y0, a, c * 0.1); g.fill();
+  g.save(); form(x0, y0, a, c * 0.1); g.clip();
+  const gl = g.createLinearGradient(0, y0, 0, y0 + a * 0.5); gl.addColorStop(0, "rgba(255,255,255,.34)"); gl.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = gl; g.fillRect(x0, y0, a, a * 0.5);
+  g.lineWidth = Math.max(1, c * 0.02); g.strokeStyle = "rgba(255,255,255,.4)"; form(x0 + c * 0.05, y0 + c * 0.05, a - c * 0.1, c * 0.06); g.stroke();
+  g.restore();
+  g.lineWidth = lw; g.strokeStyle = pal.umriss; form(x0, y0, a, c * 0.1); g.stroke();
+  // Zeichen der Ausbaustufe, hell auf dunkel und dunkel auf hell
+  const hell = hellig(farbe) > 150, z = hell ? "rgba(43,29,6,.62)" : "rgba(255,248,224,.78)", mx = sx + c * 0.5, my = sy + c * 0.54, e = a * 0.2;
+  g.fillStyle = z;
+  const haus = (x, y, s) => { g.beginPath(); g.moveTo(x - s, y); g.lineTo(x - s, y - s * 0.9); g.lineTo(x, y - s * 1.75); g.lineTo(x + s, y - s * 0.9); g.lineTo(x + s, y); g.closePath(); g.fill(); };
+  const turm = (x, y, s, fahneAuf) => {
+    g.beginPath(); g.moveTo(x - s, y); g.lineTo(x - s, y - s * 2.1); g.lineTo(x - s * 0.6, y - s * 2.1); g.lineTo(x - s * 0.6, y - s * 1.8); g.lineTo(x - s * 0.2, y - s * 1.8); g.lineTo(x - s * 0.2, y - s * 2.1);
+    g.lineTo(x + s * 0.2, y - s * 2.1); g.lineTo(x + s * 0.2, y - s * 1.8); g.lineTo(x + s * 0.6, y - s * 1.8); g.lineTo(x + s * 0.6, y - s * 2.1); g.lineTo(x + s, y - s * 2.1); g.lineTo(x + s, y); g.closePath(); g.fill();
+    if (fahneAuf) { g.fillRect(x - s * 0.06, y - s * 3.1, s * 0.12, s); g.beginPath(); g.moveTo(x + s * 0.06, y - s * 3.1); g.lineTo(x + s * 0.8, y - s * 2.85); g.lineTo(x + s * 0.06, y - s * 2.6); g.closePath(); g.fill(); }
+  };
+  const ux = my + e * 0.95;
+  if (st === 1) haus(mx, ux, e);
+  else if (st === 2) { haus(mx - e * 0.9, ux, e * 0.8); haus(mx + e * 0.9, ux, e * 0.8); }
+  else if (st === 3) { haus(mx, ux - e * 0.25, e * 0.85); g.fillRect(mx - e * 1.5, ux - e * 0.25, e * 3, e * 0.35); }
+  else if (st === 4) turm(mx, ux, e * 0.85, false);
+  else if (st === 5) turm(mx, ux, e * 0.8, true);
+  else { turm(mx - e * 0.75, ux, e * 0.55, false); turm(mx + e * 0.75, ux, e * 0.55, false); g.fillRect(mx - e * 0.75, ux - e * 0.9, e * 1.5, e * 0.9); }
+  if (bonus) {                                                      // goldener Stern in der Ecke
+    const sx2 = sx + c - r * 1.05, sy2 = sy + r * 1.05, R = c * 0.1;
+    g.beginPath();
+    for (let k = 0; k < 10; k++) { const w = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? R * 0.45 : R; g[k ? "lineTo" : "moveTo"](sx2 + Math.cos(w) * rr, sy2 + Math.sin(w) * rr); }
+    g.closePath(); g.fillStyle = pal.gold; g.fill(); g.lineWidth = Math.max(1, lw * 0.8); g.strokeStyle = pal.umriss; g.stroke();
+  }
+}
+function kachelZeichnen(g, sx, sy, c, farbe, d, pal, stark) {
+  const st = dorfStufe(d.punkte), key = "k" + Math.round(c * 4) + "|" + st + "|" + farbe + "|" + (d.bonus ? 1 : 0) + (stark ? 1 : 0);
+  const bild = vorgezeichnet(key, c * (1 + 2 * DORF_RAND), c * (1 + 2 * DORF_RAND), gg => kachelMalen(gg, c * DORF_RAND, c * DORF_RAND, c, farbe, st, d.bonus, pal, stark));
+  g.drawImage(bild, sx - c * DORF_RAND, sy - c * DORF_RAND);
 }
 /* Landschaft der Karte (Dennis 20.12.2026 04:03 bis 04:45): Wälder, Seen und Hügel an ihren echten Stellen, aus
    data/landschaft.json (0 Gras, 1 Wald, 2 See, 3 Hügel je Feld, in Abschnitten von 20 x 20). Der Sammler holt die Abschnitte
-   nach und nach, was fehlt, bleibt Gras. Die Symbole sind eigene Zeichnungen. */
+   nach und nach, was fehlt, bleibt Gras. Die Zeichnungen sind eigene. */
 function landKlasse(x, y) {
   if (!LAND || x < 0 || y < 0) return 0;
   const n = LAND.n, a = LAND.abschnitte[Math.floor(x / n) + "_" + Math.floor(y / n)];
   return a ? a.charCodeAt((y % n) * n + (x % n)) - 48 : 0;
 }
-function baum(g, x, y, s, pal, lw) {
-  g.lineWidth = lw; g.strokeStyle = pal.umriss; g.lineJoin = "round";
-  g.fillStyle = pal.stamm; g.fillRect(x - s * 0.07, y - s * 0.16, s * 0.14, s * 0.18);
-  g.fillStyle = pal.wald; g.beginPath(); g.moveTo(x - s * 0.36, y - s * 0.12); g.lineTo(x, y - s * 0.72); g.lineTo(x + s * 0.36, y - s * 0.12); g.closePath(); g.fill(); g.stroke();
-  g.fillStyle = pal.wald2; g.beginPath(); g.moveTo(x - s * 0.27, y - s * 0.48); g.lineTo(x, y - s); g.lineTo(x + s * 0.27, y - s * 0.48); g.closePath(); g.fill(); g.stroke();
-}
-function landZeichnen(g, sx, sy, c, kl, h, pal, nachbar) {
-  const lw = Math.max(1, c * 0.02), r = k => ((h >>> k) % 1000) / 1000;
-  if (kl === 1) {                                                   // Wald: Nadelbäume, von hinten nach vorn
-    const orte = [[0.22, 0.42], [0.62, 0.36], [0.86, 0.56], [0.4, 0.68], [0.12, 0.86], [0.7, 0.92]];
-    orte.forEach((o, i) => baum(g, sx + (o[0] + (r(i * 3) - 0.5) * 0.14) * c, sy + (o[1] + (r(i * 3 + 7) - 0.5) * 0.1) * c, c * (0.36 + r(i * 5 + 2) * 0.1), pal, lw));
-  } else if (kl === 2) {                                            // See
-    g.fillStyle = pal.wasser; g.strokeStyle = pal.ufer; g.lineWidth = Math.max(1.5, c * 0.045);
-    g.beginPath(); g.ellipse(sx + c * 0.5, sy + c * 0.54, c * (nachbar.l || nachbar.r ? 0.5 : 0.42), c * 0.3, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-    g.strokeStyle = pal.welle; g.lineWidth = lw; g.beginPath();
-    [[0.34, 0.48], [0.56, 0.6], [0.48, 0.42]].forEach(o => { g.moveTo(sx + o[0] * c, sy + o[1] * c); g.quadraticCurveTo(sx + (o[0] + 0.05) * c, sy + (o[1] - 0.04) * c, sx + (o[0] + 0.11) * c, sy + o[1] * c); });
-    g.stroke();
-  } else if (kl === 3) {                                            // Hügel
-    g.lineWidth = lw; g.strokeStyle = pal.umriss; g.lineJoin = "round";
-    [[0.36, 0.7, 0.34, 0.36], [0.66, 0.8, 0.3, 0.3]].forEach((o, i) => {
-      g.fillStyle = i ? pal.huegel2 : pal.huegel;
-      g.beginPath(); g.moveTo(sx + (o[0] - o[2]) * c, sy + o[1] * c); g.quadraticCurveTo(sx + o[0] * c, sy + (o[1] - o[3] * 2) * c, sx + (o[0] + o[2]) * c, sy + o[1] * c); g.closePath(); g.fill(); g.stroke();
-      g.beginPath(); g.moveTo(sx + (o[0] - 0.05) * c, sy + (o[1] - o[3] * 0.72) * c); g.lineTo(sx + (o[0] + 0.02) * c, sy + (o[1] - o[3] * 0.4) * c); g.stroke();
+/* Ein Baum: Nadelbaum in drei Lagen oder Laubbaum aus mehreren Kronenballen, beide mit Schatten nach rechts unten. */
+function baum(g, x, y, s, pal, lw, laub) {
+  g.lineJoin = "round";
+  g.fillStyle = "rgba(20,30,8,.3)"; ell(g, x + s * 0.2, y - s * 0.02, s * 0.36, s * 0.11); g.fill();
+  g.fillStyle = MAL.stamm; g.fillRect(x - s * 0.05, y - s * 0.2, s * 0.1, s * 0.22);
+  g.strokeStyle = MAL.baumLinie; g.lineWidth = lw;
+  if (laub) {
+    const ballen = [[0, -0.52, 0.3], [-0.2, -0.42, 0.22], [0.2, -0.4, 0.22], [0.02, -0.7, 0.22]];
+    g.fillStyle = MAL.laub; g.beginPath(); ballen.forEach(([bx, by, br]) => { g.moveTo(x + (bx + br) * s, y + by * s); g.arc(x + bx * s, y + by * s, br * s, 0, Math.PI * 2); }); g.fill(); g.stroke();
+    g.fillStyle = MAL.laub; g.beginPath(); ballen.forEach(([bx, by, br]) => { g.moveTo(x + (bx + br) * s, y + by * s); g.arc(x + bx * s, y + by * s, br * s, 0, Math.PI * 2); }); g.fill();
+    g.fillStyle = MAL.laubHell; g.globalAlpha = 0.7; g.beginPath(); [[-0.1, -0.62, 0.12], [-0.24, -0.47, 0.08], [0.06, -0.78, 0.08]].forEach(([bx, by, br]) => { g.moveTo(x + (bx + br) * s, y + by * s); g.arc(x + bx * s, y + by * s, br * s, 0, Math.PI * 2); }); g.fill(); g.globalAlpha = 1;
+  } else {
+    [[0.38, -0.14, -0.56], [0.3, -0.42, -0.8], [0.21, -0.66, -1.02]].forEach(([b, u, o]) => {
+      g.fillStyle = MAL.nadel; g.beginPath(); g.moveTo(x - b * s, y + u * s); g.lineTo(x, y + o * s); g.lineTo(x + b * s, y + u * s); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = MAL.nadelHell; g.beginPath(); g.moveTo(x - b * s * 0.86, y + u * s - lw * 0.4); g.lineTo(x, y + o * s + lw); g.lineTo(x - b * s * 0.05, y + u * s - lw * 0.4); g.closePath(); g.fill();
     });
   }
+}
+/* Ein Waldfeld als Bildchen: dunkler Waldboden, acht Bäume, gemischt, an Waldnachbarn rücken sie an den Rand und verbinden sich. */
+function waldMalen(g, o, c, v, nb, pal) {
+  const lw = Math.max(0.8, c * 0.013), r = k => (h2(v * 31 + k, k * 17 + 3) % 1000) / 1000;
+  const bg = g.createRadialGradient(o + c * 0.5, o + c * 0.55, c * 0.1, o + c * 0.5, o + c * 0.55, c * 0.62);
+  bg.addColorStop(0, "rgba(38,66,22,.42)"); bg.addColorStop(1, "rgba(38,66,22,0)");
+  g.fillStyle = bg; ell(g, o + c * 0.5 + (nb.r ? 0.08 : 0) * c - (nb.l ? 0.08 : 0) * c, o + c * 0.56, c * (0.56 + (nb.l || nb.r ? 0.14 : 0)), c * (0.5 + (nb.u ? 0.1 : 0))); g.fill();
+  const liste = [];
+  for (let k = 0; k < 9; k++) {
+    if (k === v % 9) continue;
+    const gx = (k % 3) / 3 + 1 / 6, gy = Math.floor(k / 3) / 3 + 0.2;
+    let x = gx + (r(k) - 0.5) * 0.2, y = gy + (r(k + 9) - 0.5) * 0.14;
+    if (nb.l && gx < 0.3) x -= 0.1; if (nb.r && gx > 0.7) x += 0.1; if (nb.u && gy < 0.3) y -= 0.08;
+    liste.push([x, y + 0.12, 0.3 + r(k + 20) * 0.13, r(k + 40) < 0.42]);
+  }
+  liste.sort((a, b) => a[1] - b[1]).forEach(t => baum(g, o + t[0] * c, o + t[1] * c, c * t[2], pal, lw, t[3]));
+}
+/* Hügel wie auf alten Karten: gewölbter Buckel, Licht links, rechts schraffiert. */
+function huegelMalen(g, o, c, v) {
+  const lw = Math.max(0.8, c * 0.016), r = k => (h2(v * 13 + k, k * 7 + 11) % 1000) / 1000;
+  const buckel = v % 2 ? [[0.34, 0.74, 0.36, 0.42], [0.72, 0.88, 0.28, 0.3]] : [[0.5, 0.82, 0.44, 0.48], [0.14, 0.94, 0.2, 0.2]];
+  buckel.forEach(([bx, by, bw, bh], i) => {
+    const x = o + (bx + (r(i) - 0.5) * 0.06) * c, y = o + by * c, w = bw * c, h = bh * c;
+    const pfad = () => { g.beginPath(); g.moveTo(x - w, y); g.bezierCurveTo(x - w * 0.62, y - h * 1.32, x + w * 0.5, y - h * 1.38, x + w, y); g.closePath(); };
+    g.fillStyle = "rgba(30,26,8,.26)"; ell(g, x + w * 0.25, y, w * 1.05, h * 0.16); g.fill();
+    const hg = g.createLinearGradient(x - w, 0, x + w, 0); hg.addColorStop(0, heller(MAL.huegel, 0.18)); hg.addColorStop(0.55, MAL.huegel); hg.addColorStop(1, MAL.huegelDunkel);
+    g.fillStyle = hg; pfad(); g.fill();
+    g.save(); pfad(); g.clip(); g.strokeStyle = "rgba(60,52,20,.45)"; g.lineWidth = Math.max(0.6, lw * 0.6); g.beginPath();
+    for (let k = 0; k < 6; k++) { const xx = x + w * (0.12 + k * 0.15); g.moveTo(xx, y - h * 0.08); g.lineTo(xx - w * 0.16, y - h * (0.75 - k * 0.08)); }
+    g.stroke(); g.restore();
+    g.strokeStyle = MAL.huegelLinie; g.lineWidth = lw; g.beginPath(); g.moveTo(x - w, y); g.bezierCurveTo(x - w * 0.62, y - h * 1.32, x + w * 0.5, y - h * 1.38, x + w, y); g.stroke();
+    g.fillStyle = "rgba(110,150,60,.8)"; ell(g, x - w * 0.15, y - h * 0.96, w * 0.16, h * 0.07); g.fill();
+  });
+}
+/* Kleinkram auf der Wiese, nur zur Belebung: Büsche, Blumen, Steine. */
+function kleinMalen(g, o, c, art, v) {
+  const lw = Math.max(0.7, c * 0.012), r = k => (h2(v * 7 + k, k * 5 + art) % 1000) / 1000;
+  if (art === 0) {                                                  // Busch
+    const s = c * (0.1 + r(1) * 0.05), x = o + c * 0.5, y = o + c * 0.5;
+    g.fillStyle = "rgba(20,30,8,.25)"; ell(g, x + s * 0.4, y + s * 0.55, s * 1.1, s * 0.35); g.fill();
+    g.fillStyle = "#4f7a34"; g.strokeStyle = MAL.baumLinie; g.lineWidth = lw; g.beginPath();
+    [[-0.5, 0.1, 0.6], [0.4, 0.15, 0.55], [0, -0.25, 0.65]].forEach(([bx, by, br]) => { g.moveTo(x + (bx + br) * s, y + by * s); g.arc(x + bx * s, y + by * s, br * s, 0, Math.PI * 2); });
+    g.fill(); g.stroke(); g.fill();
+    g.fillStyle = "rgba(160,200,90,.7)"; ell(g, x - s * 0.2, y - s * 0.4, s * 0.3, s * 0.2); g.fill();
+    if (r(3) < 0.5) { g.fillStyle = "#c8402c"; [[0.2, -0.1], [-0.4, 0.1], [0.5, 0.25]].forEach(([bx, by]) => { ell(g, x + bx * s, y + by * s, lw * 0.9, lw * 0.9); g.fill(); }); }
+  } else if (art === 1) {                                           // Blumen
+    const farben = ["#f6f1df", "#f0c02a", "#c886d8", "#f6f1df"];
+    for (let k = 0; k < 7; k++) { g.fillStyle = farben[k % 4]; ell(g, o + c * (0.3 + r(k) * 0.4), o + c * (0.3 + r(k + 9) * 0.4), Math.max(0.9, c * 0.014), Math.max(0.9, c * 0.014)); g.fill(); }
+  } else {                                                          // Steine
+    [[0.42, 0.55, 0.06], [0.56, 0.6, 0.04]].forEach(([bx, by, br]) => {
+      const x = o + bx * c, y = o + by * c, s = br * c;
+      g.fillStyle = "rgba(20,20,8,.25)"; ell(g, x + s * 0.3, y + s * 0.45, s * 1.1, s * 0.4); g.fill();
+      g.fillStyle = "#b9b3a2"; g.strokeStyle = "rgba(50,40,20,.7)"; g.lineWidth = lw; ell(g, x, y, s, s * 0.7); g.fill(); g.stroke();
+      g.fillStyle = "rgba(255,255,255,.45)"; ell(g, x - s * 0.3, y - s * 0.25, s * 0.35, s * 0.2); g.fill();
+    });
+  }
+}
+/* Grasstruktur: Halme, Blüten und Steinchen auf einer Kachel von drei Feldern, als Muster wiederholt. */
+function grasMuster(g, c) {
+  const T = Math.round(c * 3), bild = vorgezeichnet("gras" + T, T, T, gg => {
+    const rand = K.zufall("gras" + T), lw = Math.max(0.8, c * 0.016);
+    for (let i = 0; i < 9 * 34; i++) {
+      const x = rand() * T, y = rand() * T, l = c * (0.04 + rand() * 0.05), dunkel = rand() < 0.62;
+      gg.strokeStyle = (dunkel ? MAL.halmDunkel : MAL.halmHell) + (dunkel ? 0.32 : 0.22) + ")"; gg.lineWidth = lw;
+      gg.beginPath(); gg.moveTo(x, y); gg.quadraticCurveTo(x + l * 0.15, y - l * 0.6, x + l * (rand() - 0.3) * 0.7, y - l); gg.moveTo(x + l * 0.35, y); gg.quadraticCurveTo(x + l * 0.5, y - l * 0.5, x + l * 0.75, y - l * 0.8); gg.stroke();
+    }
+    for (let i = 0; i < 26; i++) { gg.fillStyle = ["rgba(255,250,230,.55)", "rgba(240,200,60,.5)", "rgba(110,80,40,.22)"][i % 3]; ell(gg, rand() * T, rand() * T, Math.max(0.7, c * 0.011), Math.max(0.7, c * 0.011)); gg.fill(); }
+    for (let i = 0; i < 14; i++) { gg.fillStyle = "rgba(60,90,30,.12)"; ell(gg, rand() * T, rand() * T, c * (0.08 + rand() * 0.12), c * (0.05 + rand() * 0.08)); gg.fill(); }
+  });
+  if (AUS.musterBild !== bild) { AUS.musterBild = bild; AUS.muster = g.createPattern(bild, "repeat"); }
+  return AUS.muster;
+}
+/* Seen: alle Seefelder als eine Fläche aus Rundungen und Verbindungen, Ufersand und Uferlinie außen, innen Schatten unter
+   dem oberen Ufer, Licht am unteren, Wellen und Glanz, Schilf an Land grenzenden Ufern. Innenkanten zwischen den Feldern
+   entstehen nicht, weil jede Lage die ganze Fläche in einer Farbe malt. */
+function seenZeichnen(g, felder, c, ist) {
+  if (!felder.length) return;
+  const r0 = c * 0.44, breit = c * 0.66, mitte = (fx, fy, sx, sy) => { const h = h2(fx * 3 + 1, fy * 5 + 2); return [sx + c * (0.5 + ((h % 9) - 4) * 0.014), sy + c * (0.5 + (((h >>> 5) % 9) - 4) * 0.014)]; };
+  const formen = (gg, mehr) => {
+    gg.beginPath();
+    felder.forEach(([sx, sy, fx, fy]) => { const [x, y] = mitte(fx, fy, sx, sy), r = r0 * (0.92 + (h2(fx, fy) % 9) * 0.02) + mehr; gg.moveTo(x + r, y); gg.ellipse(x, y, r, r * 0.92, 0, 0, Math.PI * 2); });
+    gg.fill();
+    gg.lineWidth = breit + 2 * mehr; gg.lineCap = "round"; gg.beginPath();
+    felder.forEach(([sx, sy, fx, fy]) => {
+      const [x, y] = mitte(fx, fy, sx, sy);
+      [[1, 0], [0, 1], [1, 1], [-1, 1]].forEach(([dx, dy]) => {
+        if (!ist(fx + dx, fy + dy) || (dx && dy && !(ist(fx + dx, fy) && ist(fx, fy + dy)))) return;
+        const z = mitte(fx + dx, fy + dy, sx + dx * c, sy + dy * c); gg.moveTo(x, y); gg.lineTo(z[0], z[1]);
+      });
+    });
+    gg.stroke();
+  };
+  const n = g.canvas.width, h = g.canvas.height;
+  if (!AUS.see || AUS.see.width !== n || AUS.see.height !== h) { AUS.see = document.createElement("canvas"); AUS.see.width = n; AUS.see.height = h; AUS.seeG = AUS.see.getContext("2d"); }
+  const L = AUS.seeG, lage = (farbe, dy, alpha) => {                // Rand innen: Fläche minus verschobene Fläche
+    L.setTransform(1, 0, 0, 1, 0, 0); L.globalCompositeOperation = "source-over"; L.clearRect(0, 0, n, h);
+    L.fillStyle = L.strokeStyle = farbe; formen(L, 0);
+    L.globalCompositeOperation = "destination-out"; L.translate(0, dy); formen(L, 0);
+    L.setTransform(1, 0, 0, 1, 0, 0); L.globalCompositeOperation = "source-over";
+    g.globalAlpha = alpha; g.drawImage(AUS.see, 0, 0); g.globalAlpha = 1;
+  };
+  g.save();
+  g.fillStyle = g.strokeStyle = "rgba(200,188,128,.92)"; formen(g, c * 0.075);
+  g.fillStyle = g.strokeStyle = MAL.uferlinie; formen(g, Math.max(1, c * 0.022));
+  const wg = g.createLinearGradient(0, 0, 0, h); wg.addColorStop(0, MAL.wasser1); wg.addColorStop(1, MAL.wasser2);
+  g.fillStyle = g.strokeStyle = wg; formen(g, 0);
+  lage("#163048", c * 0.07, 0.34);
+  lage("#e8f4ff", -c * 0.04, 0.3);
+  // Wellen und Glanz nur innerhalb des Wassers
+  L.clearRect(0, 0, n, h); L.strokeStyle = "rgba(255,255,255,.62)"; L.lineWidth = Math.max(1, c * 0.015); L.lineCap = "round"; L.beginPath();
+  felder.forEach(([sx, sy, fx, fy]) => {
+    const z = h2(fx, fy);
+    [[0.22 + (z % 7) * 0.03, 0.4, 0.2], [0.46 + ((z >>> 4) % 5) * 0.03, 0.66, 0.16]].forEach(([ox, oy, l]) => { const x = sx + ox * c, y = sy + oy * c; L.moveTo(x, y); L.quadraticCurveTo(x + c * l * 0.25, y - c * 0.03, x + c * l * 0.5, y); L.quadraticCurveTo(x + c * l * 0.75, y + c * 0.03, x + c * l, y); });
+  });
+  L.stroke();
+  L.fillStyle = "rgba(255,255,255,.3)"; felder.forEach(([sx, sy, fx, fy]) => { if (h2(fy, fx) % 3 === 0) { ell(L, sx + c * 0.36, sy + c * 0.28, c * 0.14, c * 0.03); L.fill(); } });
+  L.globalCompositeOperation = "destination-in"; L.fillStyle = L.strokeStyle = "#000"; formen(L, -c * 0.02); L.globalCompositeOperation = "source-over";
+  g.drawImage(AUS.see, 0, 0);
+  g.restore();
+  g.strokeStyle = "#4d6b2a"; g.lineWidth = Math.max(0.8, c * 0.014); g.lineCap = "round"; g.beginPath();   // Schilf
+  felder.forEach(([sx, sy, fx, fy]) => {
+    if (ist(fx, fy + 1) || h2(fx * 3, fy) % 2) return;
+    const x = sx + c * (0.28 + (h2(fx, fy * 7) % 36) / 100), y = sy + c * 0.9;
+    for (let k = 0; k < 5; k++) { g.moveTo(x + k * c * 0.03, y); g.lineTo(x + k * c * 0.03 + (k - 2) * c * 0.012, y - c * (0.09 + (k % 2) * 0.06)); }
+  });
+  g.stroke();
+  g.fillStyle = "#6b4a22"; felder.forEach(([sx, sy, fx, fy]) => { if (ist(fx, fy + 1) || h2(fx * 3, fy) % 2) return; const x = sx + c * (0.28 + (h2(fx, fy * 7) % 36) / 100); ell(g, x + c * 0.03, sy + c * 0.9 - c * 0.13, c * 0.012, c * 0.03); g.fill(); });
 }
 function dorfFarbe(d, art) {
   if (d.p < 0) return PAL().barbar;
@@ -1808,45 +2276,140 @@ function dorfFarbe(d, art) {
   if (art === "wer") return d.p === S.wer.ziel ? PAL().gold : PAL().blass;
   return spielerFarbe(d.p);
 }
+const LANDGRUND = {0: null, 1: MAL.waldboden, 2: MAL.ufer, 3: MAL.huegelboden};
+/* Das ruhende Bild (Gelände, Landschaft, Dörfer) liegt vorgezeichnet in einem eigenen Bild mit Rand. Hover und Verschieben
+   kopieren es nur noch und setzen das überfahrene Dorf hell darüber; neu gezeichnet wird erst, wenn sich Ausschnitt, Ansicht,
+   Farben oder Feldgröße ändern oder das Verschieben über den Rand hinausgeht. */
+function ausGrund(v, c, art) {
+  const fx0 = Math.floor(v.x0), fy0 = Math.floor(v.y0), marg = G.modus === "erkunden" ? 2 : 0, B = v.gr + 1 + 2 * marg;
+  const alt = AUS.basis, key = [v.gr, Math.round(c * 100), art, S.dorf, LAND ? 1 : 0, G.modus, S.r, S.phase, S.stufe].join("|");
+  if (alt && alt.key === key && alt.farben === S.farben && fx0 >= alt.bx0 && fy0 >= alt.by0 && fx0 + v.gr + 1 <= alt.bx0 + alt.B && fy0 + v.gr + 1 <= alt.by0 + alt.B) return alt;
+  const bx0 = fx0 - marg, by0 = fy0 - marg, n = Math.ceil(B * c), m = B + 2, pal = PAL();
+  const basis = alt && alt.cv.width === n ? alt : {cv: document.createElement("canvas")};
+  if (basis.cv.width !== n) basis.cv.width = basis.cv.height = n;
+  Object.assign(basis, {key, farben: S.farben, bx0, by0, B});
+  const g = basis.cv.getContext("2d");
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+  // 1. Grundfarbe je Feld, weich hochskaliert: Wiese, Waldboden, Ufersand und Hügel gehen ineinander über
+  if (!AUS.grund || AUS.grund.width !== m) { AUS.grund = document.createElement("canvas"); AUS.grund.width = AUS.grund.height = m; AUS.grundG = AUS.grund.getContext("2d"); }
+  const bild = AUS.grundG.createImageData(m, m), land = [];
+  for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) {
+    const fx = bx0 - 1 + i, fy = by0 - 1 + j, h = h2(fx, fy), kl = landKlasse(fx, fy), frei = fx >= 0 && fy >= 0 && fx < 1000 && fy < 1000 && W.gitter[fy * 1000 + fx] < 0;
+    const f = rgb(kl && frei ? LANDGRUND[kl] : MAL.wiese[(h % 3) + (h2(fx >> 2, fy >> 2) % 4 === 0 ? 1 : 0)]), o = (j * m + i) * 4, z = ((h >>> 9) % 9 - 4) * 1.6;
+    bild.data[o] = f[0] + z; bild.data[o + 1] = f[1] + z; bild.data[o + 2] = f[2] + z * 0.6; bild.data[o + 3] = 255;
+    if (kl && frei && i > 0 && j > 0 && i < m - 1 && j < m - 1) land.push([kl, fx, fy, h]);
+  }
+  AUS.grundG.putImageData(bild, 0, 0);
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+  g.drawImage(AUS.grund, -c, -c, m * c, m * c);
+  // 2. Grasstruktur in Weltkoordinaten
+  const muster = grasMuster(g, c), T = Math.round(c * 3);
+  if (muster.setTransform && window.DOMMatrix) muster.setTransform(new DOMMatrix([1, 0, 0, 1, -(((bx0 * c) % T) + T) % T, -(((by0 * c) % T) + T) % T]));
+  g.fillStyle = muster; g.fillRect(0, 0, n, n);
+  // 3. Feldgitter, fein wie Bleistift
+  g.strokeStyle = "rgba(34,48,12,.17)"; g.lineWidth = Math.max(1, AUS.dpr);
+  g.beginPath();
+  for (let i = 0; i <= B; i++) { const p = Math.round(i * c) + 0.5; g.moveTo(p, 0); g.lineTo(p, n); g.moveTo(0, p); g.lineTo(n, p); }
+  g.stroke();
+  // 4. Seen als eine Fläche
+  const istSee = (fx, fy) => landKlasse(fx, fy) === 2 && fx >= 0 && fy >= 0 && W.gitter[fy * 1000 + fx] < 0;
+  seenZeichnen(g, land.filter(l => l[0] === 2).map(l => [(l[1] - bx0) * c, (l[2] - by0) * c, l[1], l[2]]), c, istSee);
+  // 5. Wald, Hügel, Kleinkram und Dörfer Reihe für Reihe, damit Vorderes Hinteres verdeckt
+  const reihen = new Map(), dazu = (fy, f) => { if (!reihen.has(fy)) reihen.set(fy, []); reihen.get(fy).push(f); };
+  land.forEach(([kl, fx, fy]) => {
+    if (kl === 2) return;
+    const sx = (fx - bx0) * c, sy = (fy - by0) * c, o = c * 0.3, vari = h2(fx * 5, fy * 3) % 6;
+    if (kl === 1) {
+      const nb = {l: landKlasse(fx - 1, fy) === 1, r: landKlasse(fx + 1, fy) === 1, u: landKlasse(fx, fy - 1) === 1};
+      const b = vorgezeichnet("w" + vari + (nb.l ? 1 : 0) + (nb.r ? 1 : 0) + (nb.u ? 1 : 0), c * 1.6, c * 1.6, gg => waldMalen(gg, o, c, vari, nb, pal));
+      dazu(fy, () => g.drawImage(b, sx - o, sy - o));
+    } else if (kl === 3) {
+      const b = vorgezeichnet("h" + (vari % 4), c * 1.6, c * 1.6, gg => huegelMalen(gg, o, c, vari % 4));
+      dazu(fy, () => g.drawImage(b, sx - o, sy - o));
+    }
+  });
+  for (let fy = by0; fy < by0 + B; fy++) for (let fx = bx0; fx < bx0 + B; fx++) {
+    const h = h2(fx * 11 + 7, fy * 13 + 5), wahl = h % 100;
+    if (wahl > 16 || fx < 0 || fy < 0 || fx >= 1000 || fy >= 1000 || W.gitter[fy * 1000 + fx] >= 0 || landKlasse(fx, fy)) continue;
+    const art2 = wahl < 8 ? 0 : wahl < 13 ? 1 : 2, vari = (h >>> 8) % 5, b = vorgezeichnet("z" + art2 + vari, c, c, gg => kleinMalen(gg, 0, c, art2, vari));
+    const dx = (((h >>> 12) % 50) - 25) / 100 * c, dy = (((h >>> 18) % 50) - 25) / 100 * c;
+    dazu(fy, () => g.drawImage(b, (fx - bx0) * c + dx, (fy - by0) * c + dy));
+  }
+  const malDorf = S.dorf === "kachel" ? kachelZeichnen : dorfZeichnen;
+  K.fenster(W, bx0, by0, B).forEach(i => {
+    const d = K.dorf(W, i);
+    dazu(d.y, () => malDorf(g, (d.x - bx0) * c, (d.y - by0) * c, c, dorfFarbe(d, art), d, pal, false));
+  });
+  [...reihen.keys()].sort((a, b) => a - b).forEach(fy => reihen.get(fy).forEach(f => f()));
+  AUS.basis = basis;
+  return basis;
+}
 function ausZeichnen() {
   const g = AUS.g, n = AUS.px;
   if (!g || !n || !S.sicht || !G) return;
-  const v = S.sicht, c = n / v.gr, pal = PAL(), art = sichtArt(), fx0 = Math.floor(v.x0), fy0 = Math.floor(v.y0);
-  g.setTransform(1, 0, 0, 1, 0, 0);
-  g.clearRect(0, 0, n, n);
-  for (let fy = fy0; fy <= fy0 + v.gr; fy++) {
-    for (let fx = fx0; fx <= fx0 + v.gr; fx++) {
-      const sx = (fx - v.x0) * c, sy = (fy - v.y0) * c, h = h2(fx, fy);
-      g.fillStyle = pal.gras[h % 3];
-      g.fillRect(Math.floor(sx), Math.floor(sy), Math.ceil(c) + 1, Math.ceil(c) + 1);
-      g.strokeStyle = pal.halm; g.lineWidth = Math.max(1, c * 0.025);
-      for (let k = 0; k < 3; k++) {
-        const hx = sx + ((h >>> (k * 5 + 2)) % 97) / 97 * c, hy = sy + ((h >>> (k * 7 + 4)) % 89) / 89 * c;
-        g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx + c * 0.03, hy - c * 0.09); g.moveTo(hx + c * 0.05, hy); g.lineTo(hx + c * 0.07, hy - c * 0.07); g.stroke();
-      }
-    }
+  const v = S.sicht, c = n / v.gr, pal = PAL(), art = sichtArt();
+  bilderFuer(c);
+  const basis = ausGrund(v, c, art);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+  g.imageSmoothingEnabled = true;
+  g.drawImage(basis.cv, Math.round((basis.bx0 - v.x0) * c * 100) / 100, Math.round((basis.by0 - v.y0) * c * 100) / 100);
+  if (S.hover >= 0) {                                               // das überfahrene Dorf hell darüber
+    const d = K.dorf(W, S.hover);
+    if (d.x >= v.x0 - 1 && d.y >= v.y0 - 1 && d.x <= v.x0 + v.gr && d.y <= v.y0 + v.gr)
+      (S.dorf === "kachel" ? kachelZeichnen : dorfZeichnen)(g, (d.x - v.x0) * c, (d.y - v.y0) * c, c, dorfFarbe(d, art), d, pal, true);
   }
-  g.strokeStyle = pal.gitter; g.lineWidth = Math.max(1, AUS.dpr);
-  g.beginPath();
-  for (let i = 0; i <= v.gr + 1; i++) {
-    const p = Math.round((fx0 + i - v.x0) * c) + 0.5, q = Math.round((fy0 + i - v.y0) * c) + 0.5;
-    g.moveTo(p, 0); g.lineTo(p, n); g.moveTo(0, q); g.lineTo(n, q);
-  }
-  g.stroke();
-  if (LAND) for (let fy = fy0; fy <= fy0 + v.gr; fy++) for (let fx = fx0; fx <= fx0 + v.gr; fx++) {
-    const kl = landKlasse(fx, fy);
-    if (kl && W.gitter[fy * 1000 + fx] < 0) landZeichnen(g, (fx - v.x0) * c, (fy - v.y0) * c, c, kl, h2(fx, fy), pal, {l: landKlasse(fx - 1, fy) === kl, r: landKlasse(fx + 1, fy) === kl});
-  }
-  K.fenster(W, fx0, fy0, v.gr + 1).forEach(i => {
-    const d = K.dorf(W, i);
-    (S.dorf === "kachel" ? kachelZeichnen : dorfZeichnen)(g, (d.x - v.x0) * c, (d.y - v.y0) * c, c, dorfFarbe(d, art), d, pal, i === S.hover);
-  });
+  // der gesuchte Ausgangspunkt (Erkunden, größerer Ausschnitt beim Aufdecken): Winkel an den Ecken, gestrichelt dazwischen
   const f = S.fenster[S.r];
-  if (f && (v.gr !== f.gr || G.modus === "erkunden") && S.phase === "runde") {      // der gesuchte Ausgangspunkt
-    g.setLineDash([c * 0.3, c * 0.2]); g.lineWidth = Math.max(2, AUS.dpr * 2); g.strokeStyle = pal.hell;
-    g.strokeRect((f.x0 - v.x0) * c, (f.y0 - v.y0) * c, f.gr * c, f.gr * c);
-    g.setLineDash([]);
+  if (f && (v.gr !== f.gr || G.modus === "erkunden") && S.phase === "runde") {
+    const x = (f.x0 - v.x0) * c, y = (f.y0 - v.y0) * c, b = f.gr * c, l = c * 0.7, w = Math.max(2, AUS.dpr * 2);
+    g.setLineDash([c * 0.22, c * 0.16]); g.lineWidth = w; g.strokeStyle = "rgba(43,29,6,.55)"; g.strokeRect(x + w, y + w, b, b);
+    g.strokeStyle = "rgba(255,251,232,.95)"; g.strokeRect(x, y, b, b); g.setLineDash([]);
+    g.lineWidth = w * 2.2; g.lineCap = "round"; g.beginPath();
+    [[x, y, 1, 1], [x + b, y, -1, 1], [x, y + b, 1, -1], [x + b, y + b, -1, -1]].forEach(([ex, ey, sxg, syg]) => { g.moveTo(ex + sxg * l, ey); g.lineTo(ex, ey); g.lineTo(ex, ey + syg * l); });
+    g.strokeStyle = "rgba(43,29,6,.7)"; g.save(); g.translate(w * 0.8, w * 0.8); g.stroke(); g.restore(); g.strokeStyle = "#fffbe8"; g.stroke();
   }
+  // Kartenblatt: Licht von links oben und dunklere Ränder, einmal je Größe vorgezeichnet
+  if (!AUS.licht || AUS.licht.width !== n) {
+    AUS.licht = document.createElement("canvas"); AUS.licht.width = AUS.licht.height = n;
+    const lg = AUS.licht.getContext("2d"), l1 = lg.createLinearGradient(0, 0, n, n), l2 = lg.createRadialGradient(n / 2, n / 2, n * 0.4, n / 2, n / 2, n * 0.76);
+    l1.addColorStop(0, "rgba(255,244,200,.1)"); l1.addColorStop(0.5, "rgba(255,244,200,0)"); l1.addColorStop(1, "rgba(30,20,0,.1)");
+    l2.addColorStop(0, "rgba(40,26,6,0)"); l2.addColorStop(1, "rgba(40,26,6,.32)");
+    lg.fillStyle = l1; lg.fillRect(0, 0, n, n); lg.fillStyle = l2; lg.fillRect(0, 0, n, n);
+  }
+  g.drawImage(AUS.licht, 0, 0);
+  // Rand des Kartenblatts: Maßleiste mit Feldern im Wechsel wie auf der Weltkarte
+  const k = Math.max(3, Math.round(4 * AUS.dpr)), fx0 = Math.floor(v.x0), fy0 = Math.floor(v.y0);
+  g.fillStyle = "rgba(244,228,188,.92)"; g.fillRect(0, 0, n, k); g.fillRect(0, n - k, n, k); g.fillRect(0, 0, k, n); g.fillRect(n - k, 0, k, n);
+  g.fillStyle = "#3a2508";
+  for (let fx = fx0; fx <= fx0 + v.gr; fx++) if (((fx % 2) + 2) % 2) { const a0 = Math.max(0, (fx - v.x0) * c), a1 = Math.min(n, (fx + 1 - v.x0) * c); if (a1 > a0) { g.fillRect(a0, 0, a1 - a0, k / 2); g.fillRect(a0, n - k / 2, a1 - a0, k / 2); } }
+  for (let fy = fy0; fy <= fy0 + v.gr; fy++) if (((fy % 2) + 2) % 2) { const a0 = Math.max(0, (fy - v.y0) * c), a1 = Math.min(n, (fy + 1 - v.y0) * c); if (a1 > a0) { g.fillRect(0, a0, k / 2, a1 - a0); g.fillRect(n - k / 2, a0, k / 2, a1 - a0); } }
+  g.strokeStyle = "rgba(58,37,8,.85)"; g.lineWidth = Math.max(1, AUS.dpr); g.strokeRect(k + 0.5, k + 0.5, n - 2 * k - 1, n - 2 * k - 1);
+  rauchSetzen(v, c, art);
+}
+/* Rauch aus den Schornsteinen der größten Dörfer: wenige Wölkchen als eigene Ebene über dem Bild, sie bewegen sich nur per
+   transform und opacity. Beim Verschieben ausgeblendet, danach neu gesetzt. */
+function rauchSetzen(v, c, art) {
+  const rahmen = $("rahmen-aus");
+  if (!rahmen) return;
+  let box = $("rauch");
+  if (!box) { box = el("div", "kr-rauch"); box.id = "rauch"; box.setAttribute("aria-hidden", "true"); rahmen.insertBefore(box, $("blende")); }
+  const key = [v.x0, v.y0, v.gr, c, S.dorf, art === "neutral" ? 1 : 0].join("|");
+  if (AUS.zieh) { box.classList.add("weg"); return; }
+  box.classList.remove("weg");
+  if (box.dataset.key === key) return;
+  box.dataset.key = key;
+  box.replaceChildren();
+  if (RUHIG || S.dorf === "kachel") return;
+  const dpr = AUS.dpr, kand = K.fenster(W, Math.floor(v.x0), Math.floor(v.y0), v.gr + 1).map(i => K.dorf(W, i))
+    .filter(d => d.p >= 0 && d.x >= v.x0 && d.y >= v.y0 + 0.4 && d.x < v.x0 + v.gr && d.y < v.y0 + v.gr).sort((a, b) => b.punkte - a.punkte).slice(0, 3);
+  kand.forEach((d, i) => {
+    const st = dorfStufe(d.punkte), p = rauchPunkt(st, c), r = el("i");
+    r.style.left = (((d.x - v.x0) * c + p[0] * c) / dpr).toFixed(1) + "px";
+    r.style.top = (((d.y - v.y0) * c + p[1] * c) / dpr).toFixed(1) + "px";
+    r.style.setProperty("--s", Math.max(0.6, Math.min(1.3, c / dpr / 52)).toFixed(2));
+    for (let k = 0; k < 2; k++) { const b = el("b"); b.style.animationDelay = (-(i * 0.9 + k * 2.1)).toFixed(2) + "s"; r.appendChild(b); }
+    box.appendChild(r);
+  });
 }
 function tipInhalt(d) {
   const art = sichtArt();
@@ -1867,8 +2430,9 @@ function ausMaus(ev) {
   const i = fx >= 0 && fx < 1000 && fy >= 0 && fy < 1000 ? W.gitter[fy * 1000 + fx] : -1, tip = $("tip");
   if (i !== S.hover) { S.hover = i; ausZeichnen(); }
   if (i < 0) { tip.hidden = true; return; }
-  const [kopfzeile, zeilen] = tipInhalt(K.dorf(W, i));
-  tip.replaceChildren(el("b", null, kopfzeile));
+  const dorf = K.dorf(W, i), [kopfzeile, zeilen] = tipInhalt(dorf), kz = el("b");
+  kz.append(wappen(dorfFarbe(dorf, sichtArt())), kopfzeile);
+  tip.replaceChildren(kz);
   zeilen.forEach(([k, w]) => { const z = el("div"); z.append(el("span", null, k + ": "), w); tip.appendChild(z); });
   tip.hidden = false;
   const tx = ev.clientX - r.left + 16, ty = ev.clientY - r.top + 14;
@@ -1898,10 +2462,6 @@ function ausZiehen() {
 
 /* ---------- Weltkarte ---------- */
 function rgb(hex) { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
-/* Die Weltkarte als gezeichnete Karte (Review E1, F1): Die Dichte der Dörfer liegt als weiche Tusche auf dem Pergament,
-   je Feld gerechnet und zweimal weichgezeichnet, damit sie auch stark vergrößert nicht in Blöcke zerfällt. Darunter
-   Wälder, Seen und Hügel, soweit der Sammler sie schon geholt hat, und Kontinente im Wechsel leicht getönt. Einzelne
-   Dörfer bleiben bewusst unscharf: Die Karte lädt zum Schätzen ein, nicht zum Abzählen. */
 function weich(a, m, r) {                                           // Kastenweichzeichner, erst waagrecht, dann senkrecht
   const t = new Float32Array(a.length), q = 1 / (2 * r + 1), k = i => Math.min(m - 1, Math.max(0, i));
   for (let y = 0; y < m; y++) {
@@ -1916,6 +2476,33 @@ function weich(a, m, r) {                                           // Kastenwei
   }
 }
 const LANDFARBE = {1: [70, 112, 50, 92], 2: [78, 128, 168, 150], 3: [150, 138, 84, 70]};
+/* Höhenlinie durch ein Feld von Werten (Marching Squares): hängt die Teilstücke an den aktuellen Pfad an. */
+function hoehenlinie(g, B, m, t, f) {
+  const P = (x, y) => [(x + 0.5) * f, (y + 0.5) * f], zw = (u, v) => (t - u) / (v - u);
+  for (let y = 0; y < m - 1; y++) for (let x = 0; x < m - 1; x++) {
+    const a = B[y * m + x], b = B[y * m + x + 1], c = B[(y + 1) * m + x + 1], d = B[(y + 1) * m + x];
+    const i = (a > t ? 8 : 0) | (b > t ? 4 : 0) | (c > t ? 2 : 0) | (d > t ? 1 : 0);
+    if (!i || i === 15) continue;
+    const O = () => P(x + zw(a, b), y), R = () => P(x + 1, y + zw(b, c)), U = () => P(x + zw(d, c), y + 1), L = () => P(x, y + zw(a, d));
+    const s = (p, q) => { g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); };
+    switch (i) {
+      case 1: case 14: s(L(), U()); break;
+      case 2: case 13: s(U(), R()); break;
+      case 3: case 12: s(L(), R()); break;
+      case 4: case 11: s(O(), R()); break;
+      case 6: case 9: s(O(), U()); break;
+      case 7: case 8: s(L(), O()); break;
+      case 5: s(L(), O()); s(U(), R()); break;
+      case 10: s(O(), R()); s(L(), U()); break;
+    }
+  }
+}
+/* Die Weltkarte als gezeichnete Karte (Review E1, F1): Die Dichte der Dörfer liegt als weiche Tusche auf dem Pergament,
+   je Feld gerechnet und zweimal weichgezeichnet, damit sie auch stark vergrößert nicht in Blöcke zerfällt. Darunter
+   Wälder, Seen und Hügel, soweit der Sammler sie schon geholt hat, und Kontinente im Wechsel leicht getönt. Einzelne
+   Dörfer bleiben bewusst unscharf: Die Karte lädt zum Schätzen ein, nicht zum Abzählen.
+   Design-Überarbeitung Runde (21.12.2026): Pergament mit Faser, Körnung und gealterten Rändern, der Rand der besiedelten
+   Welt als Tuschelinie mit auslaufenden Begleitlinien wie die Küsten alter Karten. */
 function ebene(art) {
   const key = art + (LAND ? "|land" : "");
   if (EBENEN[key]) return EBENEN[key];
@@ -1932,7 +2519,9 @@ function ebene(art) {
       const c = cache.get(hex); R[k] = c[0]; Gr[k] = c[1]; Bl[k] = c[2];
     }
   }
+  const B = new Float32Array(A);                                    // stark geglättet: daraus die Linie am Rand der Welt
   [2, 2].forEach(r => [A, R, Gr, Bl].forEach(f => { if (f) weich(f, m, r); }));
+  [5, 5, 4].forEach(r => weich(B, m, r));
   const tusche = document.createElement("canvas"), tg = tusche.getContext("2d");
   tusche.width = tusche.height = m;
   const bild = tg.createImageData(m, m), tinte = rgb(pal.tinte);
@@ -1942,17 +2531,36 @@ function ebene(art) {
     const o = k * 4;
     if (farbig) { bild.data[o] = R[k] / a; bild.data[o + 1] = Gr[k] / a; bild.data[o + 2] = Bl[k] / a; }
     else { bild.data[o] = tinte[0]; bild.data[o + 1] = tinte[1]; bild.data[o + 2] = tinte[2]; }
-    bild.data[o + 3] = (farbig ? 246 : 232) * (1 - Math.exp(-(farbig ? 4.6 : 3.8) * a));
+    bild.data[o + 3] = (farbig ? 246 : 222) * (1 - Math.exp(-(farbig ? 4.6 : 3.8) * a));
   }
   tg.putImageData(bild, 0, 0);
-  const n = m * 2, cv = document.createElement("canvas"), g = cv.getContext("2d");
+  const n = m * 2, cv = document.createElement("canvas"), g = cv.getContext("2d"), rand = K.zufall("pergament");
   cv.width = cv.height = n;
-  g.fillStyle = pal.pergament; g.fillRect(0, 0, n, n);
-  const rand = K.zufall("pergament");
+  const grund = g.createRadialGradient(n * 0.45, n * 0.42, n * 0.1, n / 2, n / 2, n * 0.75);
+  grund.addColorStop(0, "#efe0b6"); grund.addColorStop(0.7, pal.pergament); grund.addColorStop(1, "#d7bf86");
+  g.fillStyle = grund; g.fillRect(0, 0, n, n);
   for (let i = 0; i < 260; i++) {                                   // Flecken, damit das Pergament nicht glatt wirkt
     g.fillStyle = pal.fleck;
     ell(g, rand() * n, rand() * n, 20 + rand() * 90, 14 + rand() * 60); g.fill();
   }
+  const korn = document.createElement("canvas"), kg = korn.getContext("2d"), kw = Math.ceil(n / 2);   // Körnung des Pergaments
+  korn.width = korn.height = kw;
+  const kb = kg.createImageData(kw, kw);
+  for (let i = 0; i < kw * kw; i++) { const o = i * 4, z = rand(); kb.data[o] = 96; kb.data[o + 1] = 66; kb.data[o + 2] = 24; kb.data[o + 3] = z < 0.5 ? z * 34 : 0; }
+  kg.putImageData(kb, 0, 0); g.drawImage(korn, 0, 0, n, n);
+  g.lineCap = "round";
+  for (let i = 0; i < 520; i++) {                                   // Fasern
+    const x = rand() * n, y = rand() * n, l = 6 + rand() * 22, w = rand() * Math.PI;
+    g.strokeStyle = rand() < 0.5 ? "rgba(120,84,30,.07)" : "rgba(255,250,230,.12)"; g.lineWidth = 0.6 + rand() * 0.8;
+    g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(w) * l * 0.5 + 3, y + Math.sin(w) * l * 0.5 - 2, x + Math.cos(w) * l, y + Math.sin(w) * l); g.stroke();
+  }
+  for (let i = 0; i < 3; i++) {                                     // zwei, drei Ringe von einem Becher
+    const x = n * (0.12 + rand() * 0.76), y = n * (0.12 + rand() * 0.76), r = n * (0.04 + rand() * 0.03);
+    g.strokeStyle = "rgba(120,80,28,.1)"; g.lineWidth = 2 + rand() * 2; g.beginPath(); g.arc(x, y, r, rand() * 6, rand() * 6 + 4.6); g.stroke();
+  }
+  const alt = g.createRadialGradient(n / 2, n / 2, n * 0.42, n / 2, n / 2, n * 0.74);   // gealterte Ränder
+  alt.addColorStop(0, "rgba(120,80,26,0)"); alt.addColorStop(1, "rgba(120,80,26,.28)");
+  g.fillStyle = alt; g.fillRect(0, 0, n, n);
   const f = n / m;
   g.fillStyle = "rgba(122,84,30,.06)";                              // Kontinente im Wechsel leicht getönt
   for (let ky = 0; ky < 10; ky++) for (let kx = 0; kx < 10; kx++) if ((kx + ky) % 2) g.fillRect((kx * 100 - MB.x0) * f, (ky * 100 - MB.y0) * f, 100 * f, 100 * f);
@@ -1973,20 +2581,67 @@ function ebene(art) {
     lg.putImageData(lb, 0, 0);
     g.globalAlpha = farbig ? 0.55 : 0.8; g.drawImage(land, 0, 0, n, n); g.globalAlpha = 1;
   }
+  // Rand der besiedelten Welt: kräftige Tuschelinie, außen drei auslaufende Begleitlinien
+  [[0.012, 0.16, 1], [0.024, 0.24, 1.1], [0.045, 0.36, 1.3]].forEach(([t, alpha, b]) => { g.beginPath(); hoehenlinie(g, B, m, t, f); g.strokeStyle = "rgba(74,52,24," + alpha + ")"; g.lineWidth = b; g.stroke(); });
+  g.beginPath(); hoehenlinie(g, B, m, 0.075, f); g.strokeStyle = "rgba(58,37,8,.62)"; g.lineWidth = 2.2; g.stroke();
+  const papier = document.createElement("canvas");                  // die Weltkarte im Spiel legt die Tusche selbst auf (schraffiert)
+  papier.width = papier.height = n; papier.getContext("2d").drawImage(cv, 0, 0);
   g.drawImage(tusche, 0, 0, n, n);
+  cv.papier = papier; cv.tusche = tusche;
   EBENEN[key] = cv;
   return cv;
 }
-/* Zielfahne am gesuchten Gebiet: golden, mit Schwalbenschwanz, damit sie sich von den roten Tipps abhebt (Review F3). */
+/* Nur auf der Weltkarte im Spiel: Windrosenlinien wie auf einer Portolankarte, eine Kartusche mit dem Namen der Welt und die
+   Dichte der Dörfer schraffiert wie ein Kupferstich (Linien voll, dazwischen ein lichterer Ton). Die Schraffur liegt fest auf der
+   Karte und wird je Zoomstufe (fern, nah) einmal vorgezeichnet, damit Verschieben und Zoomen nur ein Bild kopieren. */
+function weltGrund(art, stufe) {
+  const key = "welt|" + art + (LAND ? "|land" : "") + "|" + stufe;
+  if (EBENEN[key]) return EBENEN[key];
+  const basis = ebene(art), n = basis.width, cv = document.createElement("canvas"), g = cv.getContext("2d");
+  cv.width = cv.height = n;
+  g.drawImage(basis.papier || basis, 0, 0);
+  if (basis.tusche) {
+    const s = stufe ? 5 : 9, mu = document.createElement("canvas"), mg = mu.getContext("2d"), sch = document.createElement("canvas"), sg = sch.getContext("2d");
+    mu.width = mu.height = s; mg.fillStyle = "rgba(0,0,0,.6)"; mg.fillRect(0, 0, s, s);
+    mg.strokeStyle = "#000"; mg.lineWidth = stufe ? 1.3 : 2.3; mg.beginPath(); mg.moveTo(-1, s + 1); mg.lineTo(s + 1, -1); mg.moveTo(-1, 1); mg.lineTo(1, -1); mg.moveTo(s - 1, s + 1); mg.lineTo(s + 1, s - 1); mg.stroke();
+    sch.width = sch.height = n; sg.imageSmoothingEnabled = true; sg.imageSmoothingQuality = "high";
+    sg.drawImage(basis.tusche, 0, 0, n, n);
+    sg.globalCompositeOperation = "destination-in"; sg.fillStyle = sg.createPattern(mu, "repeat"); sg.fillRect(0, 0, n, n);
+    g.drawImage(sch, 0, 0);
+  }
+  // Kartusche oben links: Schriftband mit eingerollten Enden
+  const kx = n * 0.035, ky = n * 0.03, kb = n * 0.25, kh = n * 0.062;
+  g.save(); g.shadowColor = "rgba(60,36,8,.35)"; g.shadowBlur = 6; g.shadowOffsetY = 2;
+  const kgr = g.createLinearGradient(0, ky, 0, ky + kh); kgr.addColorStop(0, "#f8ecc8"); kgr.addColorStop(1, "#e2cb92");
+  g.fillStyle = kgr; g.beginPath(); g.moveTo(kx + kh * 0.4, ky); g.lineTo(kx + kb - kh * 0.4, ky); g.quadraticCurveTo(kx + kb, ky + kh * 0.5, kx + kb - kh * 0.4, ky + kh); g.lineTo(kx + kh * 0.4, ky + kh); g.quadraticCurveTo(kx, ky + kh * 0.5, kx + kh * 0.4, ky); g.closePath(); g.fill();
+  g.restore();
+  g.strokeStyle = "#5a3d12"; g.lineWidth = 2; g.stroke();
+  g.strokeStyle = "rgba(90,61,18,.55)"; g.lineWidth = 1; g.strokeRect(kx + kh * 0.5, ky + kh * 0.14, kb - kh, kh * 0.72);
+  [[kx + kh * 0.4, 1], [kx + kb - kh * 0.4, -1]].forEach(([x, s]) => { g.fillStyle = "#c9a865"; g.beginPath(); g.arc(x, ky + kh * 0.5, kh * 0.36, 0, Math.PI * 2); g.fill(); g.strokeStyle = "#5a3d12"; g.lineWidth = 1.6; g.stroke(); g.beginPath(); g.arc(x + s * kh * 0.06, ky + kh * 0.5, kh * 0.16, 0, Math.PI * 2); g.stroke(); });
+  g.fillStyle = "#4a2f0a"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.font = "700 " + Math.round(kh * 0.46) + "px Cinzel, Georgia, serif";
+  g.fillText("WELT 259", kx + kb / 2, ky + kh * 0.54);
+  EBENEN[key] = cv;
+  return cv;
+}
+/* Zielfahne am gesuchten Gebiet: golden, mit Schwalbenschwanz, damit sie sich von den roten Tipps abhebt (Review F3).
+   Gedrechselte Stange mit Knauf, Tuch mit Falte und Licht, darauf ein rotes Siegel mit Stern. */
 function zielFahne(g, x, y, dpr, k) {
   k = (k || 1) * dpr;
-  g.lineJoin = "round";
-  g.lineWidth = 2.2 * k; g.strokeStyle = "#1e1105";
-  g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 30 * k); g.stroke();
-  g.fillStyle = "#f0c02a"; g.lineWidth = 1.5 * k;
-  g.beginPath(); g.moveTo(x, y - 30 * k); g.lineTo(x + 20 * k, y - 30 * k); g.lineTo(x + 14 * k, y - 24.5 * k); g.lineTo(x + 20 * k, y - 19 * k); g.lineTo(x, y - 19 * k); g.closePath(); g.fill(); g.stroke();
-  g.fillStyle = "#a8291a"; ell(g, x + 7 * k, y - 24.5 * k, 2.6 * k, 2.6 * k); g.fill();
-  g.fillStyle = "#1e1105"; ell(g, x, y - 31 * k, 2 * k, 2 * k); g.fill();
+  g.save(); g.lineJoin = "round"; g.lineCap = "round";
+  g.fillStyle = "rgba(40,24,6,.3)"; ell(g, x + 7 * k, y + 0.5 * k, 9 * k, 2.6 * k); g.fill();
+  g.strokeStyle = "#1e1105"; g.lineWidth = 3 * k; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 30 * k); g.stroke();
+  g.strokeStyle = "#b8892a"; g.lineWidth = 1.2 * k; g.beginPath(); g.moveTo(x - 0.4 * k, y - 1 * k); g.lineTo(x - 0.4 * k, y - 29 * k); g.stroke();
+  const o = y - 30 * k, b = 21 * k, h = 12 * k, tuch = () => { g.beginPath(); g.moveTo(x, o); g.bezierCurveTo(x + b * 0.4, o - 2.4 * k, x + b * 0.7, o + 1.6 * k, x + b, o); g.lineTo(x + b * 0.74, o + h * 0.5); g.lineTo(x + b, o + h); g.bezierCurveTo(x + b * 0.7, o + h + 1.4 * k, x + b * 0.4, o + h - 2 * k, x, o + h); g.closePath(); };
+  const tg = g.createLinearGradient(x, o, x + b, o + h); tg.addColorStop(0, "#fff0a8"); tg.addColorStop(0.45, "#f0c02a"); tg.addColorStop(1, "#b8860f");
+  tuch(); g.fillStyle = tg; g.fill(); g.lineWidth = 1.4 * k; g.strokeStyle = "#3a2508"; g.stroke();
+  g.strokeStyle = "rgba(255,255,255,.45)"; g.lineWidth = 1 * k; g.beginPath(); g.moveTo(x + 2 * k, o + 2.2 * k); g.bezierCurveTo(x + b * 0.4, o + 0.2 * k, x + b * 0.6, o + 3 * k, x + b * 0.86, o + 2 * k); g.stroke();
+  g.fillStyle = "#a8291a"; ell(g, x + 8 * k, o + h * 0.5, 3.4 * k, 3.4 * k); g.fill(); g.lineWidth = 0.9 * k; g.strokeStyle = "#4a0d06"; g.stroke();
+  g.fillStyle = "#fbe9b0"; g.beginPath();
+  for (let i = 0; i < 10; i++) { const w = -Math.PI / 2 + i * Math.PI / 5, r = (i % 2 ? 0.9 : 2.1) * k; g[i ? "lineTo" : "moveTo"](x + 8 * k + Math.cos(w) * r, o + h * 0.5 + Math.sin(w) * r); }
+  g.closePath(); g.fill();
+  g.fillStyle = "#f0c02a"; ell(g, x, o - 1.6 * k, 2.6 * k, 2.6 * k); g.fill(); g.lineWidth = 1 * k; g.strokeStyle = "#3a2508"; g.stroke();
+  g.restore();
 }
 function weltKlemmen() {
   WELT.z = Math.max(1, Math.min(MAX_ZOOM, WELT.z));
@@ -1994,47 +2649,115 @@ function weltKlemmen() {
   WELT.mx = Math.max(MB.x0 + halb, Math.min(MB.x0 + MB.seite - halb, WELT.mx));
   WELT.my = Math.max(MB.y0 + halb, Math.min(MB.y0 + MB.seite - halb, WELT.my));
 }
+/* Tippfahne: Stange mit Licht, Wimpel mit Schwalbenschwanz und Falte, Knauf, Schatten am Boden, Einstich mit Ring. */
 function pinZeichnen(g, x, y, farbe, pal, dpr, k) {
   k = (k || 1) * dpr;
-  g.lineWidth = 1.5 * k; g.strokeStyle = pal.umriss;
-  g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 20 * k); g.stroke();
-  g.fillStyle = farbe;
-  g.beginPath(); g.moveTo(x, y - 20 * k); g.lineTo(x + 13 * k, y - 15.5 * k); g.lineTo(x, y - 11 * k); g.closePath(); g.fill(); g.stroke();
-  g.fillStyle = pal.hell; ell(g, x, y, 4.5 * k, 4.5 * k); g.fill(); g.stroke();
-  g.fillStyle = farbe; ell(g, x, y, 2.4 * k, 2.4 * k); g.fill();
+  g.save(); g.lineJoin = "round"; g.lineCap = "round";
+  g.fillStyle = "rgba(40,24,6,.3)"; ell(g, x + 6 * k, y + 0.6 * k, 7.5 * k, 2.2 * k); g.fill();
+  g.strokeStyle = "#24160a"; g.lineWidth = 2.4 * k; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 21 * k); g.stroke();
+  g.strokeStyle = "rgba(214,170,100,.8)"; g.lineWidth = 0.9 * k; g.beginPath(); g.moveTo(x - 0.35 * k, y - 2 * k); g.lineTo(x - 0.35 * k, y - 20 * k); g.stroke();
+  const o = y - 21 * k, b = 14.5 * k, h = 9.5 * k, tuch = () => { g.beginPath(); g.moveTo(x, o); g.bezierCurveTo(x + b * 0.4, o - 2 * k, x + b * 0.7, o + 1.4 * k, x + b, o + 0.3 * k); g.lineTo(x + b * 0.72, o + h * 0.52); g.lineTo(x + b, o + h); g.bezierCurveTo(x + b * 0.7, o + h + 1.2 * k, x + b * 0.4, o + h - 1.6 * k, x, o + h); g.closePath(); };
+  const tg = g.createLinearGradient(x, o, x + b, o + h); tg.addColorStop(0, heller(farbe, 0.28)); tg.addColorStop(0.5, farbe); tg.addColorStop(1, dunkler(farbe, 0.32));
+  tuch(); g.fillStyle = tg; g.fill(); g.lineWidth = 1.2 * k; g.strokeStyle = "#24160a"; g.stroke();
+  g.strokeStyle = "rgba(255,255,255,.4)"; g.lineWidth = 0.9 * k; g.beginPath(); g.moveTo(x + 1.6 * k, o + 1.8 * k); g.bezierCurveTo(x + b * 0.4, o + 0.4 * k, x + b * 0.6, o + 2.6 * k, x + b * 0.84, o + 1.8 * k); g.stroke();
+  g.fillStyle = "#e9c24a"; ell(g, x, o - 1.2 * k, 2 * k, 2 * k); g.fill(); g.lineWidth = 0.9 * k; g.strokeStyle = "#24160a"; g.stroke();
+  g.fillStyle = pal.hell; ell(g, x, y, 3.6 * k, 2 * k); g.fill(); g.lineWidth = 1 * k; g.strokeStyle = "#24160a"; g.stroke();
+  g.fillStyle = farbe; ell(g, x, y, 1.6 * k, 0.9 * k); g.fill();
+  g.restore();
+}
+/* Strecke vom Tipp zum Ziel als von Hand gezogene Tuschelinie: leicht gebogen, Striche wie mit der Feder, wächst vom Tipp aus. */
+function tuscheWeg(p0, p1, gegen) {
+  const dx = p1[0] - p0[0], dy = p1[1] - p0[1], l = Math.hypot(dx, dy) || 1, s = (gegen ? -1 : 1) * Math.min(0.14 * l, 60);
+  return {p0, p1, q: [(p0[0] + p1[0]) / 2 - dy / l * s, (p0[1] + p1[1]) / 2 + dx / l * s], l};
+}
+function wegPunkt(w, t) { const u = 1 - t; return [u * u * w.p0[0] + 2 * u * t * w.q[0] + t * t * w.p1[0], u * u * w.p0[1] + 2 * u * t * w.q[1] + t * t * w.p1[1]]; }
+function tuscheLinie(g, w, anteil, farbe, breite, dpr, schlicht) {
+  if (anteil <= 0) return;
+  if (schlicht) {                                                   // Linien der Mitspieler: ein Pfad, gestrichelt (bis zu 19 je Bild)
+    const k = Math.max(8, Math.min(40, Math.round(w.l / (12 * dpr)))), ende = anteil * k;
+    g.save(); g.lineCap = "round"; g.strokeStyle = farbe; g.lineWidth = breite * dpr; g.setLineDash([5 * dpr, 4 * dpr]); g.beginPath(); g.moveTo(w.p0[0], w.p0[1]);
+    for (let i = 1; i <= Math.ceil(ende); i++) { const q = wegPunkt(w, Math.min(ende, i) / k); g.lineTo(q[0], q[1]); }
+    g.stroke(); g.restore();
+    return;
+  }
+  const schritte = Math.max(12, Math.min(160, Math.round(w.l / (5 * dpr)))), ende = Math.round(schritte * anteil);
+  g.save(); g.lineCap = "round"; g.strokeStyle = farbe;
+  let strich = 0;
+  for (let i = 0; i < ende; i++) {
+    const a = wegPunkt(w, i / schritte), b = wegPunkt(w, (i + 1) / schritte);
+    if ((strich++ % 3) === 2) continue;                             // Lücke nach zwei Teilstücken
+    g.lineWidth = breite * dpr * (0.8 + 0.35 * Math.sin(i * 1.7));
+    g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+  }
+  if (anteil < 1) { const s = wegPunkt(w, anteil); g.fillStyle = farbe; ell(g, s[0], s[1], breite * dpr * 0.9, breite * dpr * 0.9); g.fill(); }
+  g.restore();
+}
+/* Wachssiegel mit der Entfernung in der Mitte der Strecke. */
+function abstandSiegel(g, x, y, zahl, dpr, t) {
+  const k = dpr * (t < 1 ? 1 + (1 - t) * 0.7 : 1), r = 17 * k;
+  g.save(); g.globalAlpha *= Math.min(1, t * 1.6); g.lineJoin = "round";
+  g.fillStyle = "rgba(40,10,4,.35)"; ell(g, x + 2 * k, y + 3 * k, r * 1.02, r); g.fill();
+  g.beginPath();
+  for (let i = 0; i <= 24; i++) { const w = i / 24 * Math.PI * 2, rr = r * (1 + (i % 2 ? 0.06 : -0.02) + Math.sin(i * 2.3) * 0.03); g[i ? "lineTo" : "moveTo"](x + Math.cos(w) * rr, y + Math.sin(w) * rr); }
+  g.closePath();
+  const wg = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r * 1.1); wg.addColorStop(0, "#de5a42"); wg.addColorStop(0.6, "#a8291a"); wg.addColorStop(1, "#6d1409");
+  g.fillStyle = wg; g.fill(); g.lineWidth = 1 * k; g.strokeStyle = "#4a0d06"; g.stroke();
+  g.strokeStyle = "rgba(255,220,190,.35)"; g.lineWidth = 1.2 * k; ell(g, x, y, r * 0.74, r * 0.74); g.stroke();
+  g.fillStyle = "#fbe9d0"; g.textAlign = "center"; g.textBaseline = "middle";
+  const text = K.zahl(zahl), gr = text.length > 4 ? 10.5 : text.length > 3 ? 12 : 13.5;
+  g.font = "700 " + Math.round(gr * k) + "px Cinzel, Georgia, serif"; g.fillText(text, x, y - 2.4 * k);
+  g.font = "700 " + Math.round(6.4 * k) + "px Georgia, serif"; g.fillText("FELDER", x, y + 7 * k);
+  g.restore();
+}
+/* Staubwolke, wenn die Fahne einschlägt. */
+function staub(g, x, y, q, dpr) {
+  g.save();
+  for (let i = 0; i < 9; i++) {
+    const w = Math.PI * (1.05 + i / 8 * 0.9) + (i % 2) * 0.12, d = (6 + q * 22 + (i % 3) * 3) * dpr, r = (3 + q * 6 + (i % 2) * 1.5) * dpr;
+    g.globalAlpha = Math.max(0, 0.55 * (1 - q)); g.fillStyle = i % 2 ? "#c9ad78" : "#b0925a";
+    ell(g, x + Math.cos(w) * d * 1.3, y + Math.sin(w) * d * 0.45 - q * 6 * dpr, r, r * 0.75); g.fill();
+  }
+  g.restore();
+}
+/* Ecke des Zierrahmens: kleines Quadrat mit Raute. */
+function rahmenEcke(g, x, y, s) {
+  g.fillStyle = "#f4e4bc"; g.fillRect(x - s / 2, y - s / 2, s, s);
+  g.strokeStyle = "#3a2508"; g.lineWidth = Math.max(1, s * 0.08); g.strokeRect(x - s / 2 + 0.5, y - s / 2 + 0.5, s - 1, s - 1);
+  g.fillStyle = "#a8291a"; g.beginPath(); g.moveTo(x, y - s * 0.34); g.lineTo(x + s * 0.34, y); g.lineTo(x, y + s * 0.34); g.lineTo(x - s * 0.34, y); g.closePath(); g.fill();
+  g.fillStyle = "#f0c02a"; ell(g, x, y, s * 0.1, s * 0.1); g.fill();
 }
 function weltZeichnen() {
   const g = WELT.g, n = WELT.px;
   if (!g || !n || !MB) return;
   if (WELT.flug) {                                                  // Kamerafahrt zur Auflösung
-    const fl = WELT.flug, a = Math.min(1, (performance.now() - fl.t0) / fl.dauer), w = a < 0.5 ? 4 * a * a * a : 1 - Math.pow(-2 * a + 2, 3) / 2;
+    const fl = WELT.flug, a = Math.max(0, Math.min(1, (performance.now() - fl.t0) / fl.dauer)), w = a < 0.5 ? 4 * a * a * a : 1 - Math.pow(-2 * a + 2, 3) / 2;
     WELT.z = Math.exp(Math.log(fl.z0) + (Math.log(fl.z1) - Math.log(fl.z0)) * w);
     WELT.mx = fl.mx0 + (fl.mx1 - fl.mx0) * w; WELT.my = fl.my0 + (fl.my1 - fl.my0) * w;
     weltKlemmen();
     if (a >= 1) WELT.flug = null;
   }
   const pal = PAL(), dpr = WELT.dpr, ppf = n / (MB.seite / WELT.z), links = WELT.mx - n / 2 / ppf, oben = WELT.my - n / 2 / ppf;
-  const X = fx => (fx - links) * ppf, Y = fy => (fy - oben) * ppf;
+  const X = fx => (fx - links) * ppf, Y = fy => (fy - oben) * ppf, gross = Math.max(1, Math.min(1.45, (WELT.css || 420) / 560));   // Fahnen wachsen mit großen Karten
   g.setTransform(1, 0, 0, 1, 0, 0);
   /* Nah herangezoomt werden die Blöcke scharf gezeichnet, sonst verschwimmt die Karte (Rückmeldung Dennis 20.12.2026 03:32). */
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
-  g.drawImage(ebene(G && G.karte === "staemme" ? "staemme" : "mono"), (links - MB.x0) * 2, (oben - MB.y0) * 2, n / ppf * 2, n / ppf * 2, 0, 0, n, n);
+  const art = G && G.karte === "staemme" ? "staemme" : "mono", stufe = n / (2 * MB.seite) * WELT.z > 1.05 ? 1 : 0;   // nah: feinere Schraffur
+  g.drawImage(weltGrund(art, stufe), (links - MB.x0) * 2, (oben - MB.y0) * 2, n / ppf * 2, n / ppf * 2, 0, 0, n, n);
   // Kontinente
-  g.strokeStyle = pal.gitterWelt; g.lineWidth = dpr; g.fillStyle = pal.schrift;
-  g.font = "700 " + Math.round(12.5 * dpr) + "px Georgia, 'Palatino Linotype', serif"; g.textBaseline = "top";
+  g.strokeStyle = pal.gitterWelt; g.lineWidth = dpr;
   g.beginPath();
   for (let k = 0; k <= 1000; k += 100) {
     if (X(k) >= 0 && X(k) <= n) { g.moveTo(Math.round(X(k)) + 0.5, 0); g.lineTo(Math.round(X(k)) + 0.5, n); }
     if (Y(k) >= 0 && Y(k) <= n) { g.moveTo(0, Math.round(Y(k)) + 0.5); g.lineTo(n, Math.round(Y(k)) + 0.5); }
   }
   g.stroke();
-  /* Kontinentnummern groß als Wasserzeichen in der Mitte (Review E1) */
+  /* Kontinentnummern groß als Wasserzeichen in der Mitte (Review E1), gestochen wie auf alten Karten */
   const ks = Math.max(16 * dpr, Math.min(110 * dpr, ppf * 100 * 0.3));
   g.font = "700 " + Math.round(ks) + "px Cinzel, Georgia, serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
   for (let ky = 0; ky < 10; ky++) for (let kx = 0; kx < 10; kx++) {
     const x = X(kx * 100 + 50), y = Y(ky * 100 + 50);
     if (x < ks * 0.9 || x > n - ks * 0.9 || y < ks * 0.4 || y > n - ks * 0.4) continue;
-    g.lineWidth = Math.max(2, ks * 0.08); g.strokeStyle = "rgba(255,248,225,.22)"; g.strokeText("K" + ky + kx, x, y);
+    g.lineWidth = Math.max(2, ks * 0.08); g.strokeStyle = "rgba(255,248,225,.24)"; g.strokeText("K" + ky + kx, x, y);
     g.fillStyle = "rgba(74,52,24,.17)"; g.fillText("K" + ky + kx, x, y);
   }
   g.textAlign = "left"; g.textBaseline = "top";
@@ -2042,29 +2765,25 @@ function weltZeichnen() {
   const f = S.fenster[S.r], offen = G && S.phase !== "runde" && S.phase !== "warten" && f, jetzt = performance.now();
   if (offen) {
     const a = RUHIG ? 1 : Math.max(0, Math.min(1, (jetzt - (S.aufZeit || 0)) / 850)), w = 1 - Math.pow(1 - Math.min(1, a / 0.7), 3);
-    const zx = X(f.x0 + f.gr / 2), zy = Y(f.y0 + f.gr / 2);
-    const linie = (p, farbe, breite) => {
-      const px = X(p.x), py = Y(p.y);
-      g.setLineDash([6 * dpr, 5 * dpr]); g.lineWidth = breite * dpr; g.strokeStyle = farbe;
-      g.beginPath(); g.moveTo(px, py); g.lineTo(px + (zx - px) * w, py + (zy - py) * w); g.stroke(); g.setLineDash([]);
-    };
-    S.andere.forEach(p => linie(p, p.farbe, 1.4));
-    if (S.pin) linie(S.pin, pal.pin, 2.2);
+    const zx = X(f.x0 + f.gr / 2), zy = Y(f.y0 + f.gr / 2), e = S.erg[S.r];
+    S.andere.forEach((p, i) => tuscheLinie(g, tuscheWeg([X(p.x), Y(p.y)], [zx, zy], i % 2), w, p.farbe, 1.5, dpr, true));
+    const meinWeg = S.pin ? tuscheWeg([X(S.pin.x), Y(S.pin.y)], [zx, zy], false) : null;
+    if (meinWeg) tuscheLinie(g, meinWeg, w, "#8e1f12", 2.4, dpr);
     const zr = $("zielring");
     if (a > 0.6) {
       const t = (a - 0.6) / 0.4, b = Math.max(f.gr * ppf, 10 * dpr);
       g.globalAlpha = t;
-      g.fillStyle = "rgba(240,192,42,.28)"; g.fillRect(zx - b / 2, zy - b / 2, b, b);
+      g.fillStyle = "rgba(240,192,42,.3)"; g.fillRect(zx - b / 2, zy - b / 2, b, b);
       g.lineWidth = 4.5 * dpr; g.strokeStyle = pal.hell; g.strokeRect(zx - b / 2, zy - b / 2, b, b);
       g.lineWidth = 2.2 * dpr; g.strokeStyle = pal.ziel; g.strokeRect(zx - b / 2, zy - b / 2, b, b);
-      zielFahne(g, zx, zy - b / 2 + 1 * dpr, dpr, Math.min(1.3, 0.8 + t * 0.4));
+      zielFahne(g, zx, zy - b / 2 + 1 * dpr, dpr, Math.min(1.3, 0.8 + t * 0.4) * gross);
       g.globalAlpha = 1;
       if (zr && zx > -20 && zx < n + 20 && zy > -20 && zy < n + 20) {
         zr.hidden = false; zr.style.left = (zx / dpr) + "px"; zr.style.top = (zy / dpr) + "px"; zr.style.setProperty("--d", Math.round(b / dpr + 16) + "px");
       } else if (zr) zr.hidden = true;
     } else if (zr) zr.hidden = true;
     /* Funkenregen am Ziel, umso stärker, je mehr Punkte der Tipp bringt */
-    const e = S.erg[S.r], tf = (jetzt - (S.aufZeit || 0) - 600) / 1300;
+    const tf = (jetzt - (S.aufZeit || 0) - 600) / 1300;
     if (!RUHIG && e && e.p > 0 && G.modus !== "wer" && tf > 0 && tf < 1) {
       const q = e.p / (e.max || K.MAX_PUNKTE), zahl = Math.round(8 + q * 46);
       for (let i = 0; i < zahl; i++) {
@@ -2077,45 +2796,57 @@ function weltZeichnen() {
       }
       g.globalAlpha = 1;
     }
-    S.andere.forEach(p => pinZeichnen(g, X(p.x), Y(p.y), p.farbe, pal, dpr, 0.78));
+    S.andere.forEach(p => pinZeichnen(g, X(p.x), Y(p.y), p.farbe, pal, dpr, 0.78 * gross));
+    if (meinWeg && e && e.d != null && e.d >= 1 && a > 0.62) {      // Entfernung als Siegel in der Mitte der Strecke
+      let s = wegPunkt(meinWeg, 0.5);
+      if (meinWeg.l < 110 * dpr) { const nx = -(meinWeg.p1[1] - meinWeg.p0[1]) / meinWeg.l, ny = (meinWeg.p1[0] - meinWeg.p0[0]) / meinWeg.l; s = [s[0] + nx * 34 * dpr, s[1] + ny * 34 * dpr]; }
+      abstandSiegel(g, s[0], s[1], Math.round(e.d), dpr * gross, RUHIG ? 1 : Math.min(1, (a - 0.62) / 0.2));
+    }
   }
   if (S.pin) {
     const t = jetzt - (S.pinZeit || 0), px = X(S.pin.x), py = Y(S.pin.y);
     let dy = 0;
     if (!RUHIG && t < 240) { const q = t / 240; dy = -(1 - q * q) * 24 * dpr; }
-    if (!RUHIG && t >= 180 && t < 640) {                              // der Tipp landet: ein Ring läuft aus
+    if (!RUHIG && t >= 200 && t < 820) staub(g, px, py, (t - 200) / 620, dpr);   // die Fahne schlägt ein: Staub wirbelt auf
+    if (!RUHIG && t >= 180 && t < 640) {                            // und ein Ring läuft aus
       const q = (t - 180) / 460;
       g.globalAlpha = 1 - q; g.lineWidth = 2 * dpr; g.strokeStyle = pal.pin; ell(g, px, py, 4 * dpr + q * 18 * dpr, (4 * dpr + q * 18 * dpr) * 0.6); g.stroke(); g.globalAlpha = 1;
     }
-    pinZeichnen(g, px, py + dy, pal.pin, pal, dpr);
+    pinZeichnen(g, px, py + dy, pal.pin, pal, dpr, gross);
   }
-  /* Zierrand wie auf alten Karten: Leiste mit abwechselnden Feldern, zugleich ein Maßstab (Review E1) */
-  const kante = 6 * dpr, schritt = ppf * 10 >= 8 * dpr ? 10 : ppf * 50 >= 8 * dpr ? 50 : 100;
+  /* Zierrand wie auf alten Karten: Leiste mit abwechselnden Feldern, zugleich ein Maßstab (Review E1), Ecken mit Raute */
+  const kante = 7 * dpr, schritt = ppf * 10 >= 8 * dpr ? 10 : ppf * 50 >= 8 * dpr ? 50 : 100;
   g.fillStyle = "#f4e4bc";
   g.fillRect(0, 0, n, kante); g.fillRect(0, n - kante, n, kante); g.fillRect(0, 0, kante, n); g.fillRect(n - kante, 0, kante, n);
   g.fillStyle = "#3a2508";
   for (let k = Math.floor(links / schritt) * schritt; k < links + n / ppf; k += schritt) {
     if (((k / schritt) % 2 + 2) % 2) continue;
     const a0 = Math.max(0, X(k)), a1 = Math.min(n, X(k + schritt));
-    if (a1 > a0) { g.fillRect(a0, 0, a1 - a0, kante / 2); g.fillRect(a0, n - kante / 2, a1 - a0, kante / 2); }
+    if (a1 > a0) { g.fillRect(a0, kante * 0.2, a1 - a0, kante * 0.45); g.fillRect(a0, n - kante * 0.65, a1 - a0, kante * 0.45); }
   }
   for (let k = Math.floor(oben / schritt) * schritt; k < oben + n / ppf; k += schritt) {
     if (((k / schritt) % 2 + 2) % 2) continue;
     const a0 = Math.max(0, Y(k)), a1 = Math.min(n, Y(k + schritt));
-    if (a1 > a0) { g.fillRect(0, a0, kante / 2, a1 - a0); g.fillRect(n - kante / 2, a0, kante / 2, a1 - a0); }
+    if (a1 > a0) { g.fillRect(kante * 0.2, a0, kante * 0.45, a1 - a0); g.fillRect(n - kante * 0.65, a0, kante * 0.45, a1 - a0); }
   }
   g.strokeStyle = "#3a2508"; g.lineWidth = Math.max(1, dpr);
   g.strokeRect(kante + 0.5, kante + 0.5, n - 2 * kante - 1, n - 2 * kante - 1);
-  g.strokeRect(kante / 2, kante / 2, n - kante, n - kante);
-  // Windrose und Maßstab
-  const mass = [100, 50, 20, 10].find(m => m * ppf <= n * 0.3) || 10, mx = n - 14 * dpr, my = n - 16 * dpr;
-  g.globalAlpha = 0.86; g.fillStyle = pal.pergament;
-  g.fillRect(mx - mass * ppf - 8 * dpr, my - 24 * dpr, mass * ppf + 16 * dpr, 32 * dpr);
-  g.globalAlpha = 1;
-  g.fillStyle = pal.schrift; g.strokeStyle = pal.schrift; g.lineWidth = dpr;
-  g.lineWidth = 2 * dpr; g.beginPath(); g.moveTo(mx - mass * ppf, my - 4 * dpr); g.lineTo(mx - mass * ppf, my); g.lineTo(mx, my); g.lineTo(mx, my - 4 * dpr); g.stroke();
-  g.font = "700 " + Math.round(11 * dpr) + "px Georgia, 'Palatino Linotype', serif"; g.textAlign = "right"; g.textBaseline = "bottom";
-  g.fillText(mass + " Felder", mx, my - 6 * dpr); g.textAlign = "left";
+  g.strokeRect(kante * 0.2, kante * 0.2, n - kante * 0.4, n - kante * 0.4);
+  g.strokeStyle = "rgba(168,41,26,.55)"; g.strokeRect(kante + 3.5 * dpr, kante + 3.5 * dpr, n - 2 * kante - 7 * dpr, n - 2 * kante - 7 * dpr);
+  [[kante / 2, kante / 2], [n - kante / 2, kante / 2], [kante / 2, n - kante / 2], [n - kante / 2, n - kante / 2]].forEach(([x, y]) => rahmenEcke(g, x, y, kante * 2.1));
+  // Maßstab als Leiste mit Feldern im Wechsel, in einer kleinen Kartusche
+  const mass = [100, 50, 20, 10].find(m => m * ppf <= n * 0.28) || 10, lang = mass * ppf, mx = n - 18 * dpr, my = n - 20 * dpr;
+  g.font = "700 " + Math.round(10.5 * dpr) + "px Georgia, 'Palatino Linotype', serif";
+  const tw = g.measureText(mass + " Felder").width, breit = Math.max(lang, tw + (lang > tw + 16 * dpr ? 0 : 4 * dpr));
+  g.fillStyle = "rgba(40,24,6,.22)"; g.fillRect(mx - breit - 8 * dpr, my - 20 * dpr, breit + 20 * dpr, 30 * dpr);
+  g.fillStyle = "rgba(246,233,198,.95)"; g.fillRect(mx - breit - 10 * dpr, my - 22 * dpr, breit + 20 * dpr, 30 * dpr);
+  g.strokeStyle = "rgba(58,37,8,.6)"; g.lineWidth = dpr; g.strokeRect(mx - breit - 10 * dpr + 0.5, my - 22 * dpr + 0.5, breit + 20 * dpr - 1, 30 * dpr - 1);
+  for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? "#f6ecc8" : "#3a2508"; g.fillRect(mx - lang + lang * i / 4, my - 1 * dpr, lang / 4, 4 * dpr); }
+  g.strokeStyle = "#3a2508"; g.strokeRect(mx - lang + 0.5, my - 1 * dpr + 0.5, lang - 1, 4 * dpr);
+  g.fillStyle = pal.schrift; g.textBaseline = "bottom";
+  g.textAlign = "right"; g.fillText(mass + " Felder", mx, my - 4 * dpr);
+  if (lang > tw + 16 * dpr) { g.textAlign = "left"; g.fillText("0", mx - lang, my - 4 * dpr); }
+  g.textAlign = "left";
 }
 function weltFeld(ev) {
   const r = WELT.cv.getBoundingClientRect(), ppf = r.width / (MB.seite / WELT.z);
@@ -2192,22 +2923,29 @@ function groesse() {
   $("stammlegende").hidden = !G || G.karte !== "staemme";
   const neben = Math.round(Math.max(170, Math.min(240, window.innerWidth * 0.115)));
   const stamm = $("stammlegende").hidden ? 0 : Math.round(Math.max(120, Math.min(150, window.innerWidth * 0.075)));
-  bu.style.setProperty("--kr-neben", neben + "px"); bu.style.setProperty("--kr-neben-stamm", stamm + "px");
-  $("tafel-welt").classList.toggle("mitleg", !!stamm);
   const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), rand = 16, lueck = schmal ? 0 : parseFloat(bs.columnGap) || 26;
   const innen = bu.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight);
-  const nachBreite = schmal ? innen - pad - rand - neben : (innen - lueck - 2 * pad - 2 * rand - neben - stamm) / 2;
   const oben = $("rahmen-aus").getBoundingClientRect().top + window.scrollY;
-  const nachHoehe = schmal ? 640 : window.innerHeight - oben - rand - parseFloat(cs.paddingBottom) - 16;
-  const seite = Math.floor(Math.max(260, Math.min(nachBreite, nachHoehe, 940)));
+  /* Schmale, hohe Fenster (etwa 1024 x 768): Steht die Legende unter dem Ausschnitt statt daneben, werden beide Karten
+     deutlich größer. Das lohnt sich erst ab einem merklichen Gewinn, sonst bleibt die Spalte. */
+  const legUnten = 104, hoeheFrei = window.innerHeight - oben - rand - parseFloat(cs.paddingBottom) - 16;
+  const sNeben = Math.min((innen - lueck - 2 * pad - 2 * rand - neben - stamm) / 2, hoeheFrei, 940), sUnten = Math.min((innen - lueck - 2 * pad - 2 * rand) / 2, hoeheFrei - legUnten, 940);
+  const unten = !schmal && !(G && G.live) && sUnten > sNeben + 36;      // in der Lobby bleibt die Spalte: dort braucht die Zwischenrangliste die Breite
+  bu.classList.toggle("unten", unten);
+  bu.style.setProperty("--kr-neben", neben + "px"); bu.style.setProperty("--kr-neben-stamm", (unten ? 0 : stamm) + "px"); bu.style.setProperty("--kr-legunten", (legUnten - 12) + "px");
+  $("tafel-welt").classList.toggle("mitleg", !!stamm && !unten);
+  const nachBreite = schmal ? innen - pad - rand - neben : 0;
+  const seite = Math.floor(Math.max(260, schmal ? Math.min(nachBreite, 640, 940) : unten ? sUnten : sNeben));
   bu.style.setProperty("--kr-seite", seite + "px");
-  $("spiel").style.setProperty("--kr-breite", (schmal ? innen : 2 * (seite + rand + pad + 2) + neben + stamm + lueck) + "px");
+  requestAnimationFrame(() => { const sl = $("lunte-seil"); if (sl) S.seilBreite = sl.clientWidth; });
+  $("spiel").style.setProperty("--kr-breite", (schmal ? innen : 2 * (seite + rand + pad + 2) + (unten ? 0 : neben + stamm) + lueck) + "px");
   [AUS, WELT].forEach(c => {
     c.dpr = Math.min(window.devicePixelRatio || 1, 2); c.css = seite; c.px = Math.round(seite * c.dpr);
     if (c.cv.width !== c.px) c.cv.width = c.cv.height = c.px;
   });
   if (G && S.sicht) legende();
   ausZeichnen(); weltZeichnen();
+  if (G && G.modus === "wer" && !$("wahl").hidden) requestAnimationFrame(werEinpassen);
 }
 
 /* ---------- Auswertung ---------- */
