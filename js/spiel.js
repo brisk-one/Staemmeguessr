@@ -1741,7 +1741,7 @@ function aufloesen() {
 function weiter() {
   if (S.phase !== "aufloesung") return;
   if (G.probe) { probeEnde(); return; }
-  if (G.live) { if (LV.n >= G.runden) lobbyEnde(); else lobbyNaechste(); return; }
+  if (G.live) { weiterMelden(); return; }                         // auch nach der letzten Runde: „Weiter“ beschleunigt nur
   if (S.r + 1 < S.fenster.length) { S.r++; rundeBeginnen(); } else ende();
 }
 
@@ -1881,11 +1881,8 @@ function aktionen() {
   }
   /* Auflösung: Das Ergebnis steht im Band über der Weltkarte (Review F2), hier bleibt nur der Weg weiter. */
   a.appendChild(hinweis(G.modus === "wer" ? "Hier wohnt " + W.spieler[S.erg[S.r].ziel][1] + "." : "Das Gebiet liegt in " + K.kontinent(f.x0 + f.gr / 2, f.y0 + f.gr / 2) + ". Fahre über die Dörfer, um sie dir anzusehen."));
-  if (G.live) {
-    if (LV.n >= G.runden) w.appendChild(knopfMit("krone", "Zur Siegerehrung", "kr-haupt", lobbyEnde));
-    else if (lobbyLeiter()) w.append(hinweis("Weiter mit Enter oder Leertaste."), knopfMit("pfeil", "Nächste Runde", "kr-haupt", weiter));
-    else w.appendChild(el("p", "kr-hinweis kr-wartet", "Der Gastgeber startet die nächste Runde"));
-  } else if (G.probe) w.append(hinweis("Das war die Proberunde."), knopfMit("haken", "Proberunde beenden", "kr-haupt", weiter));
+  if (G.live) { TAKT.sig = ""; taktZeichnen(); }                  // Countdown für alle, jeder kann „Weiter“ drücken (Dennis 22.12.2026 01:38)
+  else if (G.probe) w.append(hinweis("Das war die Proberunde."), knopfMit("haken", "Proberunde beenden", "kr-haupt", weiter));
   else w.append(hinweis("Weiter mit Enter oder Leertaste."), knopfMit(S.r + 1 < S.fenster.length ? "pfeil" : "krone", S.r + 1 < S.fenster.length ? "Nächste Runde" : "Zur Auswertung", "kr-haupt", weiter));
 }
 /* Namensschild eines Spielers: Wappen in Stammesfarbe, Name, Stamm, Punkte (Review G1). */
@@ -4097,8 +4094,14 @@ function liveSchliessen(bleiben) {
   if (!bleiben) aushangAbnehmen();                                  // wer als Leitung vor dem Start geht, nimmt den Aushang ab
   if (LV.herz) clearInterval(LV.herz);
   if (LV.wache) clearInterval(LV.wache);
+  taktStoppen();
   if (LV.raum) {
     if (!bleiben && LV.ich && !LV.n) LV.raum.loeschen("spieler/" + LV.ich);       // wer vor dem Start geht, räumt seinen Platz
+    if (!bleiben && LV.ich && LV.n && G && G.live && S.phase !== "ende") {   // wer während des Spiels geht, hält niemanden auf: er will für alle übrigen Runden weiter
+      const w = {};
+      for (let r = LV.n; r <= G.runden; r++) w["bereit/" + r + "/" + LV.ich] = true;
+      LV.raum.ergaenzen("", w).catch(() => {});
+    }
     LV.raum.schliessen();
   }
   LV.raum = null; LV.herz = null; LV.wache = null; LV.ich = null; LV.n = 0; LV.aufgeloest = 0; LV.tabelle = null; LV.zuletzt = {}; LV.gesehen = {}; LV.merkRang = null; LV.plaetze = {};
@@ -4399,13 +4402,18 @@ function lobbyStand(d) {
     if (n === 1) { S.erg = []; S.fenster = []; }
     S.r = n - 1; S.fenster[S.r] = {x0: d.runde.x0, y0: d.runde.y0, gr: 10};
     LV.frist = Date.now() + G.zeit * 1000 + 6000;
+    setTimeout(uhrAbgleichen, 2500);                                // abgleichen, wenn die Runde fertig aufgebaut ist
     $("rangliste").hidden = true;
     $("spiel").classList.remove("ohnezeit");
     zeige("spiel"); groesse(); rundeBeginnen();
     return;
   }
   if (S.phase === "warten") aktionen();
-  if (LV.aufgeloest === n && S.phase === "aufloesung") { LV.tabelle = K.rangliste(d.spieler, d.tipps, n); ranglisteZeichnen(d); }   // ein später Tipp kam noch an
+  if (LV.aufgeloest === n && S.phase === "aufloesung") {
+    const tab = K.rangliste(d.spieler, d.tipps, n);
+    if (JSON.stringify(tab) !== JSON.stringify(LV.tabelle)) { LV.tabelle = tab; ranglisteZeichnen(d); }   // ein später Tipp kam noch an
+    else taktZeichnen();                                            // sonst hat sich nur der Stand von „Weiter“ geändert: nichts neu aufbauen
+  }
   lobbyPruefen();
 }
 function lobbyGetippt() {
@@ -4421,8 +4429,7 @@ function lobbyPruefen() {
 function lobbyWache() {
   if (!LV.raum) return;
   lobbyPruefen();
-  if (S.phase === "aufloesung" && LV.aufgeloest === LV.n && LV.n < G.runden && lobbyLeiter() && Date.now() > LV.aufgeloestUm + 20000) lobbyNaechste();
-  if (S.phase === "aufloesung" && !$("aktion-welt").querySelector("button") && LV.n < G.runden && lobbyLeiter()) aktionen();   // die Leitung ist auf mich übergegangen
+  taktZeichnen();                                                   // Countdown nach der Auflösung, wer gerade da ist
 }
 function liveTipp(p, wahl) {
   S.phase = "warten";
@@ -4461,7 +4468,9 @@ function ranglisteZeichnen(d) {
     const dist = G.modus === "wer" ? (!tp || typeof tp.w !== "number" || tp.w < 0 ? "keine Antwort" : tp.p ? "richtig" : "falsch") :
                  !tp ? "kein Tipp" : tp.x < 0 ? "kein Tipp" : (() => { const a = K.abstand(tp.x, tp.y, f); return a < 1 ? "getroffen" : K.zahl(Math.round(a)) + (Math.round(a) === 1 ? " Spielfeld" : " Spielfelder"); })();
     const w = vor[z.k] ? vor[z.k] - z.platz : 0, wechsel = el("span", "wechsel" + (w > 0 ? " auf" : w < 0 ? " ab" : ""), w > 0 ? "▲" + w : w < 0 ? "▼" + (-w) : "");   // Überholen sichtbar (Review I2)
-    r.append(el("span", "platz p" + Math.min(z.platz, 4), String(z.platz)), wechsel, schild(lobbyFarbe(d, z.k), z.name), el("b", "wer", z.name + (z.k === LV.ich ? " (du)" : "")),
+    const wap = schild(lobbyFarbe(d, z.k), z.name);
+    wap.appendChild(weiterHaken());                                   // Haken am Wappen, sobald der Spieler weiter will
+    r.append(el("span", "platz p" + Math.min(z.platz, 4), String(z.platz)), wechsel, wap, el("b", "wer", z.name + (z.k === LV.ich ? " (du)" : "")),
              el("span", "dist", dist), el("span", "plus", G.modus === "wer" ? (z.letzte ? "+1" : "±0") : "+" + K.zahl(z.letzte)), bal, el("b", "summe", K.zahl(z.summe)));
     b.appendChild(r);
   });
@@ -4484,9 +4493,93 @@ function ranglisteZeichnen(d) {
   LV.merkRang = {};
   b.querySelectorAll(".kr-rang").forEach(z => { LV.merkRang[z.dataset.k] = z.offsetTop; });
   kopf();
+  taktZeichnen();
+}
+/* Takt nach der Auflösung (Dennis 22.12.2026 01:06 und 01:38): Nach jeder Auflösung läuft für alle derselbe Countdown von
+   WEITER_NACH, danach beginnt die nächste Runde von selbst, nach der letzten die Siegerehrung. Niemand hat einen eigenen Knopf
+   für den Start, auch der Gastgeber nicht. Jeder kann „Weiter“ drücken (bereit/<runde>/<kennung>: true); wollen alle anwesenden
+   Spieler weiter (lobbyLebt), geht es sofort weiter. Grundlage für alle ist takt/<runde>: die Serverzeit, zu der die Auflösung
+   begann. LV.uhr schätzt den Abstand der eigenen Uhr zur Serveruhr. Den Start schreibt die Leitung; bleibt er aus, springt
+   nach je zwei Sekunden der Nächste in der Reihe ein (alle schreiben dieselbe Runde, ein zweiter Eintrag ändert nichts). */
+const WEITER_NACH = 15000;
+const TAKT = {n: 0, sig: "", uhr: null, los: 0, alleSeit: 0, gesetzt: 0, frist: "", zahl: "", text: ""};
+function serverJetzt() { return Date.now() + (LV.uhr ? LV.uhr.abstand : 0); }
+/* Die Messung mit der kürzesten Laufzeit gilt. Messungen mit langer Laufzeit (etwa während die Seite gerade zeichnet) sind zu
+   ungenau und werden verworfen; ohne brauchbare Messung gilt die eigene Uhr. */
+function uhrMerken(m) { if (m && m.dauer <= 600 && (!LV.uhr || m.dauer <= LV.uhr.dauer)) LV.uhr = m; }
+function uhrAbgleichen() { if (LV.raum && LV.ich) LV.raum.zeitstempel("spieler/" + LV.ich, "seen").then(uhrMerken).catch(() => {}); }
+function lobbyBereit(d) {
+  const b = (d && d.bereit && d.bereit[LV.n]) || {}, aktiv = lobbyIds(d || {}).filter(k => lobbyLebt(k)), da = aktiv.filter(k => b[k] === true);
+  return {b, aktiv, da, ich: b[LV.ich] === true, alle: aktiv.length > 0 && da.length >= aktiv.length};
+}
+function taktStoppen() { if (TAKT.uhr) clearInterval(TAKT.uhr); TAKT.uhr = null; }
+function weiterHaken() {
+  const h = el("i", "kr-bereithaken");
+  h.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7"/><path d="M4.6 8.3l2.3 2.3 4.6-4.9"/></svg>';
+  return h;
+}
+function weiterMelden() {
+  const d = LV.raum && LV.raum.daten;
+  if (!d || !G || !G.live || S.phase !== "aufloesung" || LV.aufgeloest !== LV.n || lobbyBereit(d).ich) return;
+  const pfad = "bereit/" + LV.n + "/" + LV.ich;
+  LV.raum.daten = L.setzen(d, pfad, true);                          // sofort zeigen, die Datenbank bestätigt gleich
+  taktZeichnen();
+  LV.raum.schreiben(pfad, true).catch(() => { if (LV.raum && LV.raum.daten) { LV.raum.daten = L.setzen(LV.raum.daten, pfad, null); taktZeichnen(); } });
+}
+function taktZeichnen() {
+  const w = $("aktion-welt"), d = LV.raum && LV.raum.daten;
+  if (!d || !G || !G.live || S.phase !== "aufloesung" || LV.aufgeloest !== LV.n) { taktStoppen(); return; }
+  if (TAKT.n !== LV.n) { taktStoppen(); TAKT.n = LV.n; TAKT.sig = ""; TAKT.los = 0; TAKT.alleSeit = 0; }
+  if (!TAKT.uhr) TAKT.uhr = setInterval(taktZeichnen, 250);
+  const letzte = LV.n >= G.runden, st = lobbyBereit(d), leiter = lobbyLeiter(), t = d.takt && d.takt[LV.n];
+  if (typeof t !== "number" && TAKT.gesetzt !== LV.n) {           // den gemeinsamen Zeitpunkt setzt, wer zuerst auflöst; die Regeln lassen keinen zweiten Eintrag zu
+    TAKT.gesetzt = LV.n;
+    LV.raum.zeitstempel("takt", String(LV.n)).then(uhrMerken).catch(() => {});
+  }
+  const basis = typeof t === "number" ? t : LV.aufgeloestUm + (LV.uhr ? LV.uhr.abstand : 0);
+  const rest = Math.min(WEITER_NACH, basis + WEITER_NACH - serverJetzt());
+  /* Knopf und Leiste entstehen nur neu, wenn sich die eigene Lage ändert */
+  if (TAKT.sig !== (st.ich ? "j" : "n") || !w.querySelector(".kr-taktstand")) {
+    TAKT.sig = st.ich ? "j" : "n"; TAKT.frist = TAKT.zahl = TAKT.text = "";
+    const stand = el("p", "kr-taktstand"), zahl = el("b", "zahl");
+    zahl.hidden = true;
+    stand.append(el("span", "frist"), zahl, el("i", "trenn"), el("i", "siegel"), el("span", "text"));
+    const k = st.ich ? knopfMit("haken", "Weiter gemeldet", "kr-haupt kr-weiterknopf", weiterMelden)
+                     : knopfMit(letzte ? "krone" : "pfeil", letzte ? "Zur Siegerehrung" : "Weiter", "kr-haupt kr-weiterknopf", weiterMelden);
+    k.disabled = st.ich;
+    k.title = "Wollen alle weiter, geht es sofort weiter.";
+    w.replaceChildren(hinweis(st.ich ? "Es geht weiter, sobald alle so weit sind." : "Weiter mit Enter oder Leertaste."), stand, k);
+  }
+  const ziel = letzte ? "Siegerehrung" : (G.modus === "wer" ? "Frage " : "Runde ") + (LV.n + 1), sek = Math.ceil(rest / 1000);
+  const zahl = st.alle || sek <= 0 ? "" : String(sek), frist = st.alle ? "Alle wollen weiter" : zahl ? ziel + " in" : ziel + " beginnt";
+  const text = st.da.length + " von " + st.aktiv.length + (st.da.length === 1 ? " will weiter" : " wollen weiter");
+  const stand = w.querySelector(".kr-taktstand");
+  stand.classList.toggle("alle", st.alle);
+  if (frist !== TAKT.frist) { TAKT.frist = frist; stand.querySelector(".frist").textContent = frist; }
+  if (text !== TAKT.text) { TAKT.text = text; stand.querySelector(".text").textContent = text; }
+  if (zahl !== TAKT.zahl) {                                         // jede Sekunde ein neues Siegel mit der Zahl
+    TAKT.zahl = zahl;
+    const neu = el("b", "zahl", zahl);
+    neu.hidden = !zahl; stand.querySelector(".zahl").replaceWith(neu);
+    if (zahl && +zahl <= 3) ton("tick", +zahl);
+  }
+  document.querySelectorAll("#rangliste .kr-rang[data-k]").forEach(r => {
+    r.classList.toggle("bereit", st.b[r.dataset.k] === true);
+    r.classList.toggle("abwesend", !st.aktiv.includes(r.dataset.k));
+  });
+  if (st.alle) { if (!TAKT.alleSeit) TAKT.alleSeit = Date.now(); } else TAKT.alleSeit = 0;
+  const faellig = Math.max(st.alle ? Date.now() - TAKT.alleSeit : -Infinity, -rest);   // seit wann es weitergehen soll
+  if (faellig < 0) return;
+  if (letzte) { taktStoppen(); lobbyEnde(); return; }               // die Siegerehrung zeigt jeder selbst
+  const rang = leiter ? 0 : Math.max(1, st.aktiv.indexOf(LV.ich));
+  if (faellig >= 2000 * rang && TAKT.los !== LV.n) { TAKT.los = LV.n; rundeSchreiben(); }
 }
 function lobbyNaechste() {
   if (!LV.raum || !lobbyLeiter()) return;
+  rundeSchreiben();
+}
+function rundeSchreiben() {
+  if (!LV.raum || !LV.raum.daten) return;
   const d = LV.raum.daten, n = LV.n;
   if (n >= lobbyRunden(d)) return;
   if (!n) lobbyIds(d).filter(k => !lobbyLebt(k, WARTEFRIST)).forEach(k => LV.raum.loeschen("spieler/" + k).catch(() => {}));
