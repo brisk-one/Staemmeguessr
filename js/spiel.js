@@ -1813,6 +1813,7 @@ function legendeKuerzen(box) {
 function legende() {
   const box = $("legende"), art = sichtArt(), v = S.sicht;
   box.replaceChildren();
+  werLage(null);                                                     // die Lage gehört nur zur offenen Frage bei „Wer wohnt hier?“
   if (art === "neutral") { box.appendChild(hinweis("Noch sind keine Namen aufgedeckt. Fahre mit der Maus über ein Dorf, um seinen Namen zu lesen.")); return; }
   if (art === "wer") {                                               // Schlüssel zur Karte statt Namen: golden der Gesuchte, blass die Nachbarn
     const z = {gold: 0, blass: 0, barbar: 0};
@@ -1821,6 +1822,7 @@ function legende() {
     if (z.blass) box.appendChild(legendenZeile(PAL().blass, "Andere Spieler", "", doerfer(z.blass)));
     if (z.barbar) box.appendChild(legendenZeile(PAL().barbar, "Barbarendörfer", "", doerfer(z.barbar)));
     box.appendChild(hinweis("Fahre mit der Maus über ein Dorf, um seinen Namen zu lesen."));
+    werLage(box);
     return;
   }
   const gruppen = new Map();
@@ -1951,6 +1953,93 @@ function werAufdecken() {
   if (RUHIG) { box.hidden = true; return 0; }
   WER.t.push(setTimeout(() => box.classList.add("weg"), 1550), setTimeout(() => { box.hidden = true; box.classList.remove("weg"); }, 1950));
   return 1700;
+}
+/* „Wer wohnt hier?“: Lage des Ausschnitts auf der Welt (Wunsch Dennis 22.12.2026 01:38, 1a). Eine kleine Weltkarte aus derselben
+   Tusche wie die große, darauf der Kontinent golden hervorgehoben und der Ausschnitt mit einer Nadel markiert; darunter der
+   Kontinent und die Mitte des Ausschnitts. Sie steht unten in der Legende neben dem Ausschnitt, im schmalen hohen Fenster unter
+   dem Kartentisch. Gezeichnet wird einmal je Frage und Größe, danach wird das fertige Blatt nur noch umgehängt. */
+const LAGE = {fig: null, schluessel: "", frage: ""};
+function werLageBauen() {
+  const fig = el("figure", "kr-lage"), blatt = el("div", "blatt"), cv = el("canvas"), nadel = el("i", "nadel"), cap = el("figcaption"), txt = el("span", "txt");
+  nadel.setAttribute("aria-hidden", "true");
+  nadel.innerHTML = '<svg viewBox="0 0 20 30"><ellipse cx="10.6" cy="28.4" rx="3.6" ry="1.3" fill="rgba(40,20,4,.45)"/><path d="M10 13.5v14.6" stroke="#3a2508" stroke-width="1.6" stroke-linecap="round"/>' +
+    '<path d="M10 13.5v14.6" stroke="#d8d2c0" stroke-width=".6" stroke-linecap="round" transform="translate(-.4 0)"/><circle cx="10" cy="8" r="6.6" fill="#b3261e" stroke="#4a0d06" stroke-width="1.2"/>' +
+    '<circle cx="10" cy="8" r="6.6" fill="none" stroke="rgba(255,200,180,.35)" stroke-width=".8" transform="translate(-.5 -.5)"/><ellipse cx="7.8" cy="5.6" rx="2.4" ry="1.5" fill="#fff" opacity=".55" transform="rotate(-30 7.8 5.6)"/></svg>';
+  blatt.append(cv, nadel);
+  txt.append(el("small", "titel", "Lage in der Welt"), el("b", "kont"), el("span", "koord"));
+  cap.appendChild(txt);
+  fig.append(blatt, cap);
+  fig.cv = cv;
+  nadel.addEventListener("animationend", () => fig.classList.remove("neu"));   // beim Umhängen (Größenwechsel) nicht erneut einstechen
+  return fig;
+}
+function werLage(box) {
+  const welt = $("tafel-welt");
+  welt.classList.remove("mitlage");
+  if (LAGE.fig && LAGE.fig.parentNode) LAGE.fig.remove();
+  const f = S.fenster && S.fenster[S.r];
+  if (!box || !G || G.modus !== "wer" || S.phase !== "runde" || !MB || !f) return;
+  const fig = LAGE.fig || (LAGE.fig = werLageBauen()), unten = $("buehne").classList.contains("unten");
+  const cx = f.x0 + f.gr / 2, cy = f.y0 + f.gr / 2, frage = G.startwert + "|" + S.r + "|" + f.x0 + "|" + f.y0;
+  fig.classList.toggle("quer", unten);
+  fig.querySelector(".kont").textContent = K.kontinent(cx, cy);
+  fig.querySelector(".koord").textContent = "um " + Math.floor(cx) + "|" + Math.floor(cy);
+  fig.style.setProperty("--nx", ((cx - MB.x0) / MB.seite).toFixed(4));
+  fig.style.setProperty("--ny", ((cy - MB.y0) / MB.seite).toFixed(4));
+  let s;
+  if (unten) {                                                      // quer unter dem Kartentisch, so hoch wie die Legende links
+    welt.appendChild(fig); welt.classList.add("mitlage");
+    s = Math.max(60, Math.floor((parseFloat(getComputedStyle(fig).height) || 80) - 8));   // 8: der Holzrahmen
+    fig.cv.style.width = fig.cv.style.height = s + "px";
+  } else {                                                          // unten in der Legendenspalte, bündig mit dem Ausschnitt
+    box.appendChild(fig);
+    const breit = box.clientWidth - parseFloat(getComputedStyle(box).paddingLeft) - 14;   // Holzrahmen und etwas Luft
+    s = Math.max(60, Math.floor(Math.min(breit, 260)));
+    fig.cv.style.width = fig.cv.style.height = s + "px";
+    const zuViel = () => box.scrollHeight - box.clientHeight;
+    const tipp = box.querySelector(":scope>.kr-hinweis");
+    if (zuViel() > 0 && tipp) tipp.remove();                          // erst der Mausratschlag, dann wird das Blatt kleiner
+    if (zuViel() > 0) { s = Math.max(60, s - zuViel()); fig.cv.style.width = fig.cv.style.height = s + "px"; }
+  }
+  fig.classList.toggle("kopfunter", (cy - MB.y0) / MB.seite * s < 24);   // ganz im Norden hängt die Nadel nach unten, statt aus dem Rahmen zu ragen
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), schluessel = frage + "|" + s + "|" + dpr;
+  if (LAGE.schluessel !== schluessel) { LAGE.schluessel = schluessel; werLageZeichnen(fig.cv, s, dpr, cx, cy); }
+  if (LAGE.frage !== frage) {                                       // die Nadel sticht je Frage einmal ein
+    LAGE.frage = frage;
+    fig.classList.remove("neu"); void fig.offsetWidth; fig.classList.add("neu");
+  }
+}
+function werLageZeichnen(cv, s, dpr, cx, cy) {
+  const n = Math.round(s * dpr), g = cv.getContext("2d"), ppf = n / MB.seite, X = x => (x - MB.x0) * ppf, Y = y => (y - MB.y0) * ppf, u = n / 180;
+  cv.width = cv.height = n;
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+  const eb = ebene(G.karte === "staemme" ? "staemme" : "mono");     // dieselbe Ebene wie die große Weltkarte, liegt schon bereit
+  g.drawImage(eb.papier || eb, 0, 0, n, n);                          // Pergament mit Weltrand, darauf die Dörfer als lichte Tusche
+  if (eb.tusche) { g.globalAlpha = 0.5; g.drawImage(eb.tusche, 0, 0, n, n); g.globalAlpha = 1; }
+  g.strokeStyle = "rgba(92,58,18,.4)"; g.lineWidth = Math.max(1, 0.8 * u); g.setLineDash([2.6 * u, 2.4 * u]); g.beginPath();
+  for (let k = 100; k < 1000; k += 100) {
+    if (X(k) > 0 && X(k) < n) { g.moveTo(Math.round(X(k)) + 0.5, 0); g.lineTo(Math.round(X(k)) + 0.5, n); }
+    if (Y(k) > 0 && Y(k) < n) { g.moveTo(0, Math.round(Y(k)) + 0.5); g.lineTo(n, Math.round(Y(k)) + 0.5); }
+  }
+  g.stroke(); g.setLineDash([]);
+  const fs = Math.round(Math.min(100 * ppf * 0.34, 9.5 * u));          // Nummern der Kontinente, blass wie auf einer Seekarte
+  if (fs >= 7 * dpr) {
+    g.font = "700 " + fs + "px Cinzel, Georgia, serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "rgba(74,47,10,.38)";
+    for (let ky = 0; ky < 10; ky++) for (let kx = 0; kx < 10; kx++) {
+      const mx = X(kx * 100 + 50), my = Y(ky * 100 + 50);
+      if (mx > fs && mx < n - fs && my > fs && my < n - fs && !(kx === Math.floor(cx / 100) && ky === Math.floor(cy / 100))) g.fillText(String(ky) + kx, mx, my);
+    }
+  }
+  const kx = X(Math.floor(cx / 100) * 100), ky = Y(Math.floor(cy / 100) * 100), kw = 100 * ppf;   // der Kontinent: goldene Lasur, Tuschrand
+  g.fillStyle = "rgba(240,192,42,.34)"; g.fillRect(kx, ky, kw, kw);
+  g.strokeStyle = "rgba(255,246,214,.85)"; g.lineWidth = 3.2 * u; g.strokeRect(kx, ky, kw, kw);
+  g.strokeStyle = "#7a4a06"; g.lineWidth = 1.5 * u; g.strokeRect(kx, ky, kw, kw);
+  const px = X(cx), py = Y(cy), r = Math.max(5 * u, 10 * ppf);    // der Ausschnitt: Ring mit hellem Saum
+  g.strokeStyle = "rgba(255,246,214,.9)"; g.lineWidth = 3.6 * u; ell(g, px, py, r, r); g.stroke();
+  g.strokeStyle = "#a8291a"; g.lineWidth = 1.7 * u; ell(g, px, py, r, r); g.stroke();
+  const vg = g.createRadialGradient(n / 2, n / 2, n * 0.4, n / 2, n / 2, n * 0.74);   // gealterte Ränder wie auf der Urkunde
+  vg.addColorStop(0, "rgba(90,52,12,0)"); vg.addColorStop(1, "rgba(90,52,12,.34)");
+  g.fillStyle = vg; g.fillRect(0, 0, n, n);
 }
 /* Ergebnisband über der Weltkarte: Medaille, Entfernung, Punktbalken bis 5.000 (Review F2, G2).
    Design-Überarbeitung Runde: ein Pergamentstreifen mit Siegel. Gute Tipps bekommen eine Medaille am Band, Gold mit
