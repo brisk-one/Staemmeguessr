@@ -162,6 +162,63 @@ test("Wer wohnt hier: Stufen nach Punkten, nie unter 100.000", () => {
   assert.equal(K.werFrage(K.zufall("x"), W, fs[0], grenze + 1), null);
 });
 
+/* Kunstwelt mit Punkten für „Wer wohnt hier?“: 100 Spieler auf je einem Streifen von 40 mal 10 Feldern, Punkte
+   gleichmäßig im Logarithmus zwischen 100.000 und 10 Millionen, fünf Stämme in waagerechten Bändern wie echte Nachbarschaften. */
+function punktwelt() {
+  const players = {rows: []}, allies = {rows: []}, rows = [], z = K.zufall("punktwelt");
+  for (let a = 1; a <= 5; a++) allies.rows.push([a, "Stamm" + a, "S" + a, 20, 0]);
+  for (let i = 0; i < 100; i++) players.rows.push([3000 + i, "Graf" + i, 1 + Math.floor(i / 20), 0, Math.round(1e5 * Math.pow(100, z())), 0]);
+  for (let y = 400; y < 600; y++) {
+    for (let x = 400; x < 600; x++) {
+      if ((x + y) % 2) continue;
+      const p = Math.floor((y - 400) / 10) * 5 + Math.floor((x - 400) / 40);
+      rows.push([x * 1000 + y, p, 5000, 0, "Burg " + x + "|" + y]);
+    }
+  }
+  players.rows.forEach(r => { r[3] = Math.round(r[4] / 9000); });   // Dörferzahl wie in echt etwa Punkte geteilt durch 9.000
+  return K.welt({rows}, players, allies);
+}
+
+test("Wer wohnt hier: Punkte, Dörfer und Stamm verraten die richtige Antwort nicht", () => {
+  const P = punktwelt(), pk = p => P.spieler[p][4], dz = p => P.spieler[p][3], st = p => P.spieler[p][2];
+  let n = 0, maxP = 0, maxD = 0, rang = 0, zielAllein = 0, falschAllein = 0;
+  for (let s = 0; s < 80; s++) {
+    K.runden("fair" + s, P, {gebiet: "welt", minEigene: 3, minPunkte: K.WER_MIN}, 10).forEach((f, r) => {
+      const q = K.werFrage(K.zufall("fair" + s + "|" + r), P, f, K.WER_MIN);
+      assert.ok(q);
+      n++;
+      const o = q.optionen, pz = pk(q.ziel);
+      if (Math.max(...o.map(pk)) === pz) maxP++;
+      if (Math.max(...o.map(dz)) === dz(q.ziel)) maxD++;
+      rang += o.filter(x => pk(x) > pz).length + 1;
+      const allein = x => o.filter(y => y !== x && st(y) === st(x)).length === 0;
+      if (allein(q.ziel)) zielAllein++;
+      falschAllein += o.filter(x => x !== q.ziel && allein(x)).length / 3;
+      assert.ok(Math.max(...[...new Set(o.map(st))].map(a => o.filter(x => st(x) === a).length)) <= 2);   // nie drei aus einem Stamm
+    });
+  }
+  assert.equal(n, 800);
+  assert.ok(maxP / n > 0.18 && maxP / n < 0.34, "meiste Punkte " + maxP / n);
+  assert.ok(maxD / n > 0.18 && maxD / n < 0.34, "meiste Dörfer " + maxD / n);
+  assert.ok(Math.abs(rang / n - 2.5) < 0.25, "mittlerer Rang " + rang / n);
+  assert.ok(Math.abs(zielAllein - falschAllein) / n < 0.1, "Stamm allein " + zielAllein / n + " zu " + falschAllein / n);
+});
+
+test("Wer wohnt hier: immer vier verschiedene Antworten, auch bei kleinem Kreis, und gleicher Startwert gleiche Frage", () => {
+  const P = punktwelt(), pk = P.spieler.map(s => s[4]).sort((a, b) => b - a);
+  [K.WER_MIN, pk[49], pk[5], pk[3], pk[1], pk[0]].forEach((min, m) => {
+    K.runden("klein" + m, P, {gebiet: "welt", minEigene: 3, minPunkte: min}, 10).forEach((f, r) => {
+      const q = K.werFrage(K.zufall("klein" + m + "|" + r), P, f, min);
+      assert.ok(q);
+      assert.equal(q.optionen.length, 4);
+      assert.equal(new Set(q.optionen).size, 4);
+      assert.equal(q.optionen.filter(p => p === q.ziel).length, 1);
+      if (min <= pk[3]) q.optionen.forEach(p => assert.ok(P.spieler[p][4] >= min));   // reicht der Kreis, bleibt alles darin
+      assert.deepEqual(K.werFrage(K.zufall("klein" + m + "|" + r), P, f, min), q);
+    });
+  });
+});
+
 test("Rangliste: welche Spiele in welche Liste zählen", () => {
   assert.equal(K.ranglisteListe({modus: "klassik", gebiet: "welt", karte: "mono", zeit: 60}), "klassik-60");
   assert.equal(K.ranglisteListe({modus: "erkunden", gebiet: "welt", karte: "mono", zeit: 0}), "erkunden-0");

@@ -266,23 +266,67 @@ function codeLesen(text) {
 /* ---------- Kleinkram für einzelne Modi ---------- */
 function ziffernVerdecken(name) { return String(name).replace(/\d/g, "•"); }
 /* „Wer wohnt hier?“: ein Spieler mit mindestens drei Dörfern im Ausschnitt und mindestens minPunkte Punkten, dazu drei
-   Nachbarn als falsche Antworten. Auch die falschen Antworten sind bekannte Spieler (ab 100.000 Punkten), sonst verrät
-   sich die richtige von selbst. */
+   falsche Antworten. Die richtige darf sich nicht von selbst verraten (Befund Dennis 21.12.2026: „sehr oft ist der Spieler
+   mit den meisten Punkten der richtige“, gemessen leicht 68 %, mittel 55 %, schwer 40 % statt 25 %). Deshalb:
+   · Die falschen Antworten kommen aus demselben Kreis wie das Ziel (mindestens minPunkte, mindestens 100.000 Punkte).
+   · Der Platz des Ziels unter den vier nach Punkten wird gewürfelt (1 bis 4, jeder gleich wahrscheinlich): So viele
+     falsche Antworten sind größer, der Rest kleiner. Nur ganz oben oder unten im Kreis fehlt eine Seite.
+   · Je Seite gewinnen Spieler ähnlicher Größe (Abstand im Logarithmus der Punkte) und Spieler aus der Nähe des Ausschnitts
+     (bis 25 Felder), weil sie dort glaubhaft sind. Reicht die Nähe nicht, kommen sie aus dem ganzen Kreis.
+   · Stämme: Nachbarn sind meist Stammesbrüder des Ziels, darum stand das Ziel sonst auffällig oft in dem Stamm, der unter
+     den vier doppelt vorkommt. Jetzt wird erst das Muster gewürfelt (zweimal zwei, zwei und zwei einzelne, vier einzelne,
+     Gewichte 1 : 2 : 1) und danach der Platz des Ziels darin, jeder gleich wahrscheinlich. So hat das Ziel in der Hälfte
+     der Fragen einen Stammesbruder unter den Antworten, wie jede falsche Antwort auch. Drei oder vier aus einem Stamm
+     gibt es nicht: Die Frage bleibt über den Stamm eingrenzbar, aber nie allein über ihn lösbar. Fehlt die Auswahl,
+     wird die Regel gelockert.
+   Ist der Kreis zu klein (Testwelten), helfen alle Spieler mit Dörfern aus. */
+const WER_NAH = 25;
 function werFrage(rand, w, f, minPunkte) {
-  const gross = p => (w.spieler[p][4] || 0) >= WER_MIN;
+  const pkt = p => w.spieler[p][4] || 0;
   const zaehl = new Map();
   fenster(w, f.x0, f.y0, f.gr).forEach(i => { const p = w.rows[i][1]; if (p >= 0 && w.spieler[p]) zaehl.set(p, (zaehl.get(p) || 0) + 1); });
-  const kand = [...zaehl].filter(e => e[1] >= 3 && (w.spieler[e[0]][4] || 0) >= (minPunkte || 0)).map(e => e[0]).sort((x, y) => x - y);
+  const kand = [...zaehl].filter(e => e[1] >= 3 && pkt(e[0]) >= (minPunkte || 0)).map(e => e[0]).sort((x, y) => x - y);
   if (!kand.length) return null;
   const ziel = kand[Math.floor(rand() * kand.length)];
-  const nah = new Set(), u = 25;
-  fenster(w, f.x0 - u, f.y0 - u, f.gr + 2 * u).forEach(i => { const p = w.rows[i][1]; if (p >= 0 && p !== ziel && w.spieler[p] && gross(p)) nah.add(p); });
-  const falsch = mischen(rand, [...nah].sort((x, y) => x - y)).slice(0, 3);
-  for (let n = 0; falsch.length < 3 && n < 20000; n++) {
-    const p = Math.floor(rand() * w.spieler.length);
-    if (p !== ziel && falsch.indexOf(p) < 0 && w.spieler[p] && w.spieler[p][3] > 0 && (gross(p) || n > 15000)) falsch.push(p);
+  const nah = new Set();
+  fenster(w, f.x0 - WER_NAH, f.y0 - WER_NAH, f.gr + 2 * WER_NAH).forEach(i => { const p = w.rows[i][1]; if (p >= 0) nah.add(p); });
+  const grenze = Math.max(minPunkte || 0, WER_MIN);
+  const lebt = p => p !== ziel && w.spieler[p] && w.spieler[p][3] > 0;
+  let kreis = [];
+  w.spieler.forEach((s, p) => { if (lebt(p) && pkt(p) >= grenze) kreis.push(p); });
+  if (kreis.length < 3) { kreis = []; w.spieler.forEach((s, p) => { if (lebt(p)) kreis.push(p); }); }
+  if (kreis.length < 3) return null;                    // keine vier verschiedenen Antworten möglich
+  const lz = Math.log(pkt(ziel) + 1);
+  const gewicht = p => Math.exp(-Math.abs(Math.log(pkt(p) + 1) - lz) / 0.5) * (nah.has(p) ? 20 : 1);
+  const istOben = p => pkt(p) > pkt(ziel) || (pkt(p) === pkt(ziel) && p > ziel);
+  const oben = kreis.filter(istOben), unten = kreis.filter(p => !istOben(p));
+  let k = Math.floor(rand() * 4);                       // so viele falsche Antworten sind größer als das Ziel
+  k = Math.min(k, oben.length); if (3 - k > unten.length) k = 3 - unten.length;
+  const seiten = mischen(rand, [0, 1, 2].map(i => i < k ? oben : unten));
+  // Stammesmuster: Platz 0 ist das Ziel, 1 bis 3 die falschen; gleiche Zahl = gleicher Stamm
+  const muster = [[0, 0, 1, 1], [0, 0, 1, 2], [0, 1, 2, 3]][[0, 1, 1, 2][Math.floor(rand() * 4)]];
+  const plaetze = mischen(rand, muster.slice());
+  const stamm = p => w.spieler[p][2] || 0;
+  const wahl = [ziel];
+  for (let i = 1; i < 4; i++) {
+    const gruppe = plaetze[i], vorbild = plaetze.slice(0, i).indexOf(gruppe);
+    const passend = p => {
+      const s = stamm(p);
+      if (vorbild >= 0) return s && s === stamm(wahl[vorbild]) && wahl.filter(q => stamm(q) === s).length < 2;
+      return !s || wahl.every(q => stamm(q) !== s);
+    };
+    const pool = seiten[i - 1];
+    let frei = pool.filter(p => wahl.indexOf(p) < 0 && passend(p));
+    const hoechstensZwei = p => !stamm(p) || wahl.filter(q => stamm(q) === stamm(p)).length < 2;
+    if (!frei.length) frei = pool.filter(p => wahl.indexOf(p) < 0 && hoechstensZwei(p));
+    if (!frei.length) frei = pool.filter(p => wahl.indexOf(p) < 0);
+    if (!frei.length) frei = kreis.filter(p => wahl.indexOf(p) < 0);
+    const g = frei.map(gewicht), summe = g.reduce((x, y) => x + y, 0);
+    let r = rand() * summe, j = 0;
+    while (j < frei.length - 1 && r >= g[j]) { r -= g[j]; j++; }
+    wahl.push(frei[j]);
   }
-  return {ziel, optionen: mischen(rand, [ziel].concat(falsch))};
+  return {ziel, optionen: mischen(rand, wahl)};
 }
 
 /* ---------- Rangliste (Wunsch Dennis 20.12.2026 06:39, Entscheidungen 1a, 2b, 3a) ----------
