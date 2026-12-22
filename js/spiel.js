@@ -1142,7 +1142,7 @@ if (document.fonts) document.fonts.ready.then(knopfEinpassen);
 const NAMENSFELDER = ".sg-lobbyknopf small, .kr-namensschild .txt small, .sg-regelkarte li b, .kr-mitspieler b, .platte b, .zettel .txt b, .sg-aushangliste .txt b, .kr-rang .wer, .kr-treppchen .wer b, .kr-vz .wer, .sg-ichkarte b, .sg-rz .wer, .sg-podest .wer b, " +
                      ".sg-vergleichkopf b, .sg-halle-leer .sieger b, .sg-spielerwappen b, .kr-gez b, .kr-namensschild .txt b, " +
                      /* weitere einzeilige Texte, die sonst gekürzt würden (Prüfung 20.12.2026 19:50) */
-                     ".kr-endliste .kr-rang .dist, .kr-rz .ort b, .kr-rz .ort small, .kr-rz .dist b, .kr-rz .dist small, .kr-ergebnisband .txt b, .kr-ergebnisband .txt small, " +
+                     ".kr-endliste .kr-rang .dist, .kr-rangbody .kr-rang .dist, .kr-rz .ort b, .kr-rz .ort small, .kr-rz .dist b, .kr-rz .dist small, .kr-ergebnisband .txt b, .kr-ergebnisband .txt small, " +
                      "button.tw.kr-messing.klein, .kr-leg b, .kr-legende .kr-leg>b, .sg-kachel span, .sg-listenkarte span";
 /* Ob ein Text in sein Feld passt, entscheidet der Browser auf Bruchteile eines Pixels: Schon 0,2 px zu viel ergeben „…“.
    scrollWidth und clientWidth sind ganze Zahlen und melden in diesem Fall Gleichstand (Prüfung 21.12.2026 19:05,
@@ -1597,7 +1597,9 @@ function spielBeginnen(startwert, nurRunden) {
   zeige("spiel"); groesse(); rundeBeginnen();
 }
 function sichtArt() {
-  if (S.phase !== "runde") return "spieler";                      // nach dem Tipp liegt alles offen
+  /* Aufgedeckt wird erst mit der Auflösung: Beim Warten auf die anderen in der Lobby bleibt alles verdeckt,
+     sonst sähe, wer schon getippt hat, die Namen und den Gesuchten, bevor alle fertig sind (Prüfung 22.12.2026) */
+  if (S.phase !== "runde" && S.phase !== "warten") return "spieler";
   if (G.modus === "staemme") return "staemme";
   if (G.modus === "wer") return "wer";
   if (G.modus === "aufdecken") return S.stufe === 0 ? "neutral" : S.stufe === 1 ? "staemme" : "spieler";
@@ -2771,7 +2773,7 @@ function tipInhalt(d) {
   if (art === "spieler" || art === "staemme") z.push(["Stamm", d.tag || "ohne"]);
   z.push(["Punkte", K.zahl(d.punkte)]);
   if (d.bonus) z.push(["Bonusdorf", "ja"]);
-  if (S.phase !== "runde") z.push(["Koordinaten", d.x + "|" + d.y]);
+  if (S.phase !== "runde" && S.phase !== "warten") z.push(["Koordinaten", d.x + "|" + d.y]);   // erst in der Auflösung
   return [verdeckt ? K.ziffernVerdecken(d.name) : d.name, z];
 }
 function ausMaus(ev) {
@@ -3185,7 +3187,10 @@ function weltZeichnen() {
   g.strokeRect(kante * 0.2, kante * 0.2, n - kante * 0.4, n - kante * 0.4);
   g.strokeStyle = "rgba(168,41,26,.55)"; g.strokeRect(kante + 3.5 * dpr, kante + 3.5 * dpr, n - 2 * kante - 7 * dpr, n - 2 * kante - 7 * dpr);
   [[kante / 2, kante / 2], [n - kante / 2, kante / 2], [kante / 2, n - kante / 2], [n - kante / 2, n - kante / 2]].forEach(([x, y]) => rahmenEcke(g, x, y, kante * 2.1));
-  // Maßstab als Leiste mit Feldern im Wechsel, in einer kleinen Kartusche
+  // Maßstab als Leiste mit Feldern im Wechsel, in einer kleinen Kartusche. Liegt das Ergebnisband unten, entfällt er:
+  // das Band deckt ihn sonst halb zu, und die Entfernung steht ohnehin darin (Prüfung 22.12.2026)
+  const eb = $("ergband");
+  if (S.phase === "aufloesung" && eb && !eb.hidden && eb.classList.contains("unten")) return;
   const mass = [100, 50, 20, 10].find(m => m * ppf <= n * 0.28) || 10, lang = mass * ppf, mx = n - 18 * dpr, my = n - 20 * dpr;
   g.font = "700 " + Math.round(10.5 * dpr) + "px Georgia, 'Palatino Linotype', serif";
   const tw = g.measureText(mass + " Spielfelder").width, breit = Math.max(lang, tw + (lang > tw + 16 * dpr ? 0 : 4 * dpr));
