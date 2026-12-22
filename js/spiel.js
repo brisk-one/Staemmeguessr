@@ -1319,8 +1319,11 @@ addEventListener("resize", () => { clearTimeout(aushangSiegel.t); aushangSiegel.
 function lobbyBeitreten(id) { ichRang() ? lobbyGast(id, true) : nameErfragen(() => lobbyGast(id, true)); }   // Zettel und Link setzen direkt an die Tafel
 function lobbyAufmachen() { if (S.modus === "tag") return; ichRang() ? lobbyEroeffnen() : nameErfragen(() => lobbyEroeffnen()); }
 /* Wartesaal: Der Gastgeber ändert Spielart und Settings, solange das Spiel nicht begonnen hat (Dennis 21.12.2026 01:29, 3a; auch in der Revanche). */
-function lobbyEinstellen() {
+/* ziel (art, zeit, gebiet, karte, stufe): Abschnitt, zu dem das Fenster springt; er leuchtet kurz auf und erhält den Fokus. */
+function lobbyEinstellen(ziel) {
   if (!LV.raum || !LV.raum.daten || LV.n) return;
+  const offen = document.querySelector("dialog.sg-lobbyeinst");
+  if (offen) offen.remove();
   const d = el("dialog", "sg-dialog sg-lobbyeinst"), inhalt = el("div", "inhalt"), kn = el("div", "kr-knoepfe");
   const zu = () => { d.close(); d.remove(); };
   const reihe = (titel, art, liste, aktuell, setzen) => {
@@ -1358,6 +1361,14 @@ function lobbyEinstellen() {
   d.addEventListener("cancel", ev => { ev.preventDefault(); zu(); });
   document.body.appendChild(d); d.showModal();
   zeichnen();
+  const sec = ziel && (inhalt.querySelector(".r-" + ziel) || (ziel === "stufe" || ziel === "karte" ? inhalt.querySelector(".r-karte,.r-stufe") : null));
+  if (sec) {
+    const wahl = sec.querySelector('.sg-kachel[aria-pressed="true"]') || sec.querySelector(".sg-kachel");
+    sec.scrollIntoView({block: "nearest"});
+    if (wahl) wahl.focus({preventScroll: true});
+    sec.classList.add("sg-ziel");
+    setTimeout(() => sec.classList.remove("sg-ziel"), 1700);   // nach dem Verklingen, auch bei reduzierter Bewegung
+  }
 }
 function lobbyKnopf() {
   const b = el("button", "sg-lobbyknopf"), t = el("span", "txt"), tag = S.modus === "tag";
@@ -4086,17 +4097,26 @@ function lobbyStarten(raum, ich) {
   zeige("lobby");
   lobbyStand(raum.daten);
 }
-function lobbyKopf(text, d) {
-  const k = el("div", "kr-lobbykopf"), t = el("div"), chips = el("div", "kr-chips"), c = d.cfg || {};
-  const chip = (svg, txt) => { const s = el("span", "chip"); s.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true">' + svg + "</svg>"; s.appendChild(el("span", null, txt)); return s; };
-  const m = lobbyArt(d), art = el("span", "chip art");
+/* Im Wartesaal sind die Schilder des Gastgebers Knöpfe: Ein Klick öffnet „Lobby einstellen“ beim passenden Abschnitt (Dennis 22.12.2026 00:55).
+   Gäste und die Einladungsvorschau sehen reine Anzeigen. */
+function lobbyKopf(text, d, aenderbar) {
+  const k = el("div", "kr-lobbykopf"), t = el("div"), chips = el("div", "kr-chips" + (aenderbar ? " aenderbar" : "")), c = d.cfg || {};
+  const schild = (cls, ziel) => {
+    if (!aenderbar) return el("span", cls);
+    const b = el("button", cls);
+    b.type = "button"; b.dataset.ziel = ziel; b.title = "Klicken zum Ändern";
+    b.addEventListener("click", () => lobbyEinstellen(ziel));
+    return b;
+  };
+  const chip = (svg, txt, ziel) => { const s = schild("chip", ziel); s.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true">' + svg + "</svg>"; s.appendChild(el("span", null, txt)); return s; };
+  const m = lobbyArt(d), art = schild("chip art", "art");
   art.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="' + I + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + BILD[m] + "</svg>";
   art.appendChild(el("span", null, MODI[m].name));
-  chips.append(art, chip(BILDCHEN.zeit[c.z] || BILDCHEN.zeit[0], c.z ? c.z + " Sekunden" : "Ohne Zeitlimit"),
-               chip(BILDCHEN.gebiet[c.g] || BILDCHEN.gebiet.welt, c.g === "stamm" && W.stamm.get(c.a) ? W.stamm.get(c.a).tag : GEBIETNAME[c.g] || GEBIETNAME.welt),
-               m === "wer" ? chip(stern(BILDCHEN.stufe[lobbyStufe(d)]), STUFENNAME[lobbyStufe(d)]) : chip(BILDCHEN.karte[c.k] || BILDCHEN.karte.mono, KARTENNAME[c.k] || KARTENNAME.mono),
+  chips.append(art, chip(BILDCHEN.zeit[c.z] || BILDCHEN.zeit[0], c.z ? c.z + " Sekunden" : "Ohne Zeitlimit", "zeit"),
+               chip(BILDCHEN.gebiet[c.g] || BILDCHEN.gebiet.welt, c.g === "stamm" && W.stamm.get(c.a) ? W.stamm.get(c.a).tag : GEBIETNAME[c.g] || GEBIETNAME.welt, "gebiet"),
+               m === "wer" ? chip(stern(BILDCHEN.stufe[lobbyStufe(d)]), STUFENNAME[lobbyStufe(d)], "stufe") : chip(BILDCHEN.karte[c.k] || BILDCHEN.karte.mono, KARTENNAME[c.k] || KARTENNAME.mono, "karte"),
                chip('<path d="M12 33V7" stroke="' + I + '" stroke-width="2.4" stroke-linecap="round"/><path d="M12 8h17l-4 5.5 4 5.5H12z" fill="#a8291a" stroke="' + I + '" stroke-width="2" stroke-linejoin="round"/>',
-                    m === "wer" ? lobbyRunden(d) + " Fragen" : lobbyRunden(d) + " Runden"));
+                    m === "wer" ? lobbyRunden(d) + " Fragen" : lobbyRunden(d) + " Runden", "art"));   // die Rundenzahl folgt aus der Spielart
   const letzter = chips.lastChild.lastChild;                          // der Zusatz entfällt in schmalen Fenstern, damit die Chips in einer Reihe bleiben
   letzter.appendChild(el("span", "mehr", m === "wer" ? ", die meisten richtigen gewinnen" : ", die meisten Punkte gewinnen"));
   t.append(el("b", null, text), chips);
@@ -4236,14 +4256,14 @@ function lobbyZeichnen(d) {
   const p = el("section", "panel kr-lobby"), b = el("div", "body"), meld = el("span", "kr-meldung"), n = lobbyIds(d).length;
   const link = location.origin + location.pathname + "#lobby=" + LV.raum.id;
   b.classList.add("tafelsaal");
-  const kopf = lobbyKopf("Wartesaal · " + n + " von " + K.LOBBY_MAX + " Spielern", d), offen = d.o !== false;
+  const kopf = lobbyKopf("Wartesaal · " + n + " von " + K.LOBBY_MAX + " Spielern", d, !LV.n && lobbyLeiter()), offen = d.o !== false;
   if (lobbyLeiter()) {                                                // öffentlich ab Werk (Dennis 20.12.2026 19:07), jederzeit umschaltbar
     const sch = el("button", "sg-schalter" + (offen ? " an" : "")), raum = LV.raum;
     sch.type = "button"; sch.setAttribute("aria-pressed", String(offen));
     sch.title = offen ? "Die Lobby steht im Aushang auf der Startseite, jeder kann beitreten" : "Nur wer den Link hat, kann beitreten";
     sch.append(el("i"), el("span", null, "Öffentlich zeigen"));
     sch.addEventListener("click", () => { sch.disabled = true; raum.ergaenzen("", {o: !offen}).catch(() => { sch.disabled = false; }); });
-    const aendern = knopfMit("feder", "Lobby einstellen", "kr-messing klein kr-cfgknopf", lobbyEinstellen);   // Gastgeber ändert bis zum Start (Dennis 3a)
+    const aendern = knopfMit("feder", "Lobby einstellen", "kr-messing klein kr-cfgknopf", () => lobbyEinstellen());   // Gastgeber ändert bis zum Start (Dennis 3a)
     aendern.title = "Spielart und Settings der Lobby ändern. Alle sehen die Änderung sofort.";
     const rechts = el("div", "kr-kopfrechts");
     rechts.append(sch, aendern);
