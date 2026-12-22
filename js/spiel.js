@@ -297,7 +297,7 @@ function musikAbgleichen() {
   if (!k || !TON.ctx || TON.ctx.state !== "running") return;
   const hoerbar = !KLANG.stumm && KLANG.musik > 0 && !document.hidden && !!S;
   if (hoerbar && (!k.aktuell || k.aktuell.stk.id !== S.id)) k.spiele(S.id, k.aktuell ? 1.5 : 2.5);
-  else if (!hoerbar && k.aktuell) k.halt(0.6);
+  else if (!hoerbar && (k.aktuell || k.kommt)) k.halt(0.6);            // auch ein Stück, das gerade erst vorbereitet wird
 }
 function klangWecken() {
   if (KLANG.stumm && !TON.ctx || document.hidden) return;   // stumm: kein Kontext, bis der Klang wieder an ist
@@ -814,7 +814,7 @@ if (window.ResizeObserver) {                                         // ändert 
   const ro = new ResizeObserver(() => { cancelAnimationFrame(logoEinpassen.r); logoEinpassen.r = requestAnimationFrame(logoEinpassen); });
   [".sg-startblock", ".sg-buehne", ".sg-unter"].forEach(q => { const e = document.querySelector(q); if (e) ro.observe(e); });
 }
-const HELD = {g: null, n: 0, lauf: false, szene: null, naechste: 0};
+const HELD = {g: null, n: 0, lauf: false, szene: null, naechste: 0, stand: "", sichtbar: true, bild: 0};
 /* Die Weltkarte auf dem Tisch: Stammesfarben, darauf spielt sich eine Probe-Runde nach der anderen ab. Weniger, dafür
    größere Szenen: Die Kamera fährt auf Tipp und Ziel, die Fahne fällt, die Linie wächst, die Punkte steigen golden auf (Review B2). */
 function heldTipp(jetzt, alt) {
@@ -827,12 +827,14 @@ const HELD_DAUER = 5.8, glatt = q => { q = Math.max(0, Math.min(1, q)); return q
 /* Grund der Tischkarte (Design-Überarbeitung 21.12.2026): Pergament mit den Stammesflächen als blasse Lasur, darauf jedes Dorf
    als feiner Tintenpunkt in Stammesfarbe, Kontinentnetz mit Beschriftung, eine Windrose mit Kompasslinien wie auf alten
    Seekarten, Kaffeeränder und gealterte Ränder. Wird einmal gezeichnet, danach kopiert die Kamera nur noch daraus. */
-function heldGrund(n) {
+function heldGrund(n) { const gen = heldGrundSchritte(n); let r; do { r = gen.next(); } while (!r.done); return r.value; }
+function* heldGrundSchritte(n) {                                     // in Schritten, damit er auch im Leerlauf entstehen kann
   const c = document.createElement("canvas"); c.width = c.height = n;
   const h = c.getContext("2d"), pal = PAL(), f = n / MB.seite, lw = Math.max(1, n / 900);
   h.imageSmoothingEnabled = true; h.imageSmoothingQuality = "high";
-  h.drawImage(ebene("staemme"), 0, 0, n, n);
+  h.drawImage(yield* abwarten(ebeneKey("staemme"), () => ebeneSchritte("staemme")), 0, 0, n, n);
   h.fillStyle = "rgba(240,224,180,.34)"; h.fillRect(0, 0, n, n);                  // Stammesflächen als Lasur
+  yield;
   /* Kompasslinien und Windrose oben links, wo die Welt Platz lässt */
   const rx = n * 0.125, ry = n * 0.125, rr = n * 0.075;
   heldRose(h, rx, ry, rr, lw, n);
@@ -844,12 +846,14 @@ function heldGrund(n) {
     let liste = farben.get(hex); if (!liste) { liste = []; farben.set(hex, liste); }
     liste.push((x + 0.5) * f - d / 2, (y + 0.5) * f - d / 2);
   }
+  yield;
   h.globalAlpha = 0.6;                                                             // die Punkte geben Körnung, nicht Rauschen
-  farben.forEach((liste, hex) => {
+  for (const [hex, liste] of farben) {
     const k = rgb(hex); h.fillStyle = "rgb(" + Math.round(k[0] * 0.72) + "," + Math.round(k[1] * 0.72) + "," + Math.round(k[2] * 0.72) + ")";
-    for (let i = 0; i < liste.length; i += 2) h.fillRect(liste[i], liste[i + 1], d, d);
-  });
+    for (let i = 0; i < liste.length; i += 2) { h.fillRect(liste[i], liste[i + 1], d, d); if (i % 12000 === 11998) yield; }
+  }
   h.globalAlpha = 1;
+  yield;
   /* Kontinentnetz mit Nummern */
   h.strokeStyle = "rgba(58,37,8,.34)"; h.lineWidth = lw; h.beginPath();
   for (let k = 0; k <= 1000; k += 100) { const a = (k - MB.x0) * f, b = (k - MB.y0) * f; h.moveTo(a, 0); h.lineTo(a, n); h.moveTo(0, b); h.lineTo(n, b); }
@@ -904,10 +908,17 @@ function heldZeichnen() {
   if (!HELD.lauf || !W) return;
   const g = HELD.g, n = HELD.n, pal = PAL(), jetzt = performance.now(), ppf = 1040 / MB.seite, X = x => (x - MB.x0) * ppf, Y = y => (y - MB.y0) * ppf;
   const gn = Math.min(1560, Math.round(n * 1.5));                                     // etwas feiner als die Leinwand, damit die Kamerafahrt scharf bleibt
-  if (!HELD.grund || HELD.grund.width !== gn) HELD.grund = heldGrund(gn);            // Grund einmal zeichnen, danach nur kopieren
-  if (document.body.classList.contains("buch-offen") || document.hidden || !HELD.g.canvas.offsetParent) { requestAnimationFrame(heldZeichnen); return; }   // verdeckt oder ausgeblendet (Brett statt Karte): nichts zeichnen
+  if (!HELD.grund || HELD.grund.width !== gn) { HELD.grund = heldGrund(gn); HELD.grundLand = !!LAND; HELD.stand = ""; }   // Grund einmal zeichnen, danach nur kopieren
+  else if (HELD.grundLand !== !!LAND) heldGrundNeu(gn);             // Landschaft kam nach: im Leerlauf neu zeichnen, bis dahin den alten Grund zeigen
+  if (!(HELD.bild++ % 15)) HELD.sichtbar = !!HELD.g.canvas.offsetParent;   // ausgeblendet (Brett statt Karte)? Nur jedes 15. Bild nachsehen
+  if (document.body.classList.contains("buch-offen") || document.hidden || !HELD.sichtbar) { requestAnimationFrame(heldZeichnen); return; }   // verdeckt oder ausgeblendet: nichts zeichnen
   if (!HELD.szene && jetzt >= HELD.naechste) HELD.szene = RUHIG ? heldTipp(jetzt, 3400) : heldTipp(jetzt);
   const e = HELD.szene, a = e ? (jetzt - e.t0) / 1000 : 0;
+  /* Flüssigkeit (Dennis 22.12.2026 00:55): Steht das Bild still (zwischen zwei Szenen, oder wenn die Punkte stehen und die Kamera
+     noch nicht zurückfährt), wird es nicht Bild für Bild neu gezeichnet. */
+  const stand = !e ? "leer" : a >= 3.85 && a <= 4.65 ? "steht" + e.t0 : "";
+  if (stand && stand === HELD.stand && HELD.grundGezeigt === HELD.grund) { if (!RUHIG) requestAnimationFrame(heldZeichnen); else HELD.lauf = false; return; }
+  HELD.stand = stand; HELD.grundGezeigt = HELD.grund;
   /* Kamera: fährt auf die Szene und wieder zurück */
   const q = e && !RUHIG ? glatt((a - 0.15) / 0.9) - glatt((a - (HELD_DAUER - 1.1)) / 0.9) : 0, z = 1 + 0.45 * q;
   const mx = e ? (X(e.zx) + X(e.px)) / 2 : 520, my = e ? (Y(e.zy) + Y(e.py)) / 2 : 520, sicht = 1040 / z;
@@ -945,12 +956,21 @@ function heldZeichnen() {
   }
   if (!RUHIG) requestAnimationFrame(heldZeichnen); else HELD.lauf = false;
 }
+function heldGrundNeu(gn) {
+  if (HELD.neuGeplant) return;
+  HELD.neuGeplant = true;
+  imLeerlauf(function* () {
+    const neu = yield* heldGrundSchritte(gn);
+    if (HELD.neuGeplant) { HELD.grund = neu; HELD.grundLand = !!LAND; HELD.neuGeplant = false; }
+  });
+}
 function heldStarten() {
   if (HELD.lauf || !W) return;
   const cv = $("cv-held");
+
   const soll = Math.min(1040, Math.round(cv.getBoundingClientRect().width * Math.min(2, devicePixelRatio || 1)) || 1040);
-  if (cv.width !== soll) cv.width = cv.height = soll;                             // so fein wie nötig, nicht feiner
-  HELD.g = cv.getContext("2d"); HELD.n = cv.width; HELD.lauf = true;
+  if (cv.width !== soll) { cv.width = cv.height = soll; HELD.stand = ""; }       // so fein wie nötig, nicht feiner (neue Größe: neu zeichnen)
+  HELD.g = cv.getContext("2d"); HELD.n = cv.width; HELD.lauf = true; HELD.bild = 0;
   requestAnimationFrame(heldZeichnen);
 }
 function heldStoppen() { HELD.lauf = false; }
@@ -1167,21 +1187,51 @@ function nochZuBreit(e) {                                          // nach dem V
   if (e.scrollWidth < e.clientWidth) return false;
   e.dataset.messen = ""; const r = textZuBreit(e); delete e.dataset.messen; return r;
 }
+/* Wie nochZuBreit, aber für viele Felder auf einmal: erst alle ganzzahlig lesen, dann die mit Gleichstand gemeinsam genau messen. */
+function nochZuBreitAlle(felder) {
+  const zuBreit = new Set(), gleich = [];
+  felder.forEach(e => { if (e.scrollWidth > e.clientWidth + 1) zuBreit.add(e); else if (e.scrollWidth >= e.clientWidth) gleich.push(e); });
+  if (gleich.length) {
+    gleich.forEach(e => { e.dataset.messen = ""; });
+    gleich.filter(textZuBreit).forEach(e => zuBreit.add(e));
+    gleich.forEach(e => { delete e.dataset.messen; });
+  }
+  return zuBreit;
+}
+/* Flüssigkeit (Dennis 22.12.2026 00:55, „alles fühlt sich schwerfällig an“): Früher setzte jeder Durchgang alle Namensfelder zurück
+   und vermaß sie einzeln, bei jeder Änderung im Dokument, auch bei jeder Sekunde der Lunte (je Feld ein erzwungenes Layout,
+   gemessen 5 bis 15 ms je Durchgang). Jetzt merkt sich jedes Feld, für welchen Text und welche Breite es eingepasst ist; nur
+   geänderte Felder werden neu eingepasst, und Lesen und Schreiben geschehen gebündelt für alle Felder zugleich (wenige Layouts
+   statt eines je Feld und Schritt). Die genaue Messung auf Bruchteile eines Pixels bleibt: Namen erscheinen nie mit „…“. */
+const NAMEN_FERTIG = new WeakMap();
+function namenBreite(e) { const w = getComputedStyle(e).width; return w && w !== "auto" ? w : String(e.getBoundingClientRect().width); }
 function namenEinpassen() {
-  const felder = [...document.querySelectorAll(NAMENSFELDER)].filter(e => e.offsetParent);
-  felder.forEach(e => { e.style.fontSize = ""; e.style.whiteSpace = ""; e.style.overflowWrap = ""; e.style.lineHeight = ""; });
-  const knapp = knappZuBreit(felder);
-  felder.forEach(e => {
+  const offen = [];
+  for (const e of document.querySelectorAll(NAMENSFELDER)) {
+    if (!e.offsetParent) continue;
+    const f = NAMEN_FERTIG.get(e);
+    if (f && f.text === e.textContent && f.breite === namenBreite(e)) continue;   // unverändert: nichts zu tun
+    offen.push(e);
+  }
+  if (!offen.length) return;
+  offen.forEach(e => { e.style.fontSize = ""; e.style.whiteSpace = ""; e.style.overflowWrap = ""; e.style.lineHeight = ""; });
+  const knapp = knappZuBreit(offen), lauf = [];
+  offen.forEach(e => {                                                // lesen
     const fastPassend = knapp.has(e);
     if (!fastPassend && e.scrollWidth <= e.clientWidth + 1) return;
     const voll = parseFloat(getComputedStyle(e).fontSize), min = Math.max(10, voll * 0.6);
-    let fs = fastPassend ? voll - 0.5 : Math.max(min, Math.floor(voll * e.clientWidth / e.scrollWidth * 2) / 2);
-    e.style.fontSize = fs + "px";
-    while (e.scrollWidth > e.clientWidth + 1 && fs > min) { fs = Math.max(min, fs - 0.5); e.style.fontSize = fs + "px"; }
-    if (fs > min && !fastPassend) { fs = Math.max(min, fs - 0.5); e.style.fontSize = fs + "px"; }   // halber Pixel Reserve: ganzzahlige Messung lässt sonst bis zu 1 px Überstand
-    if (e.matches(".kr-leg b, .kr-rz .dist small, .kr-rz .ort b, .kr-namensschild .txt small, .zwei .kr-rang .wer") && nochZuBreit(e)) { e.style.whiteSpace = "normal"; e.style.overflowWrap = "anywhere"; e.style.lineHeight = "1.1"; }   // in der Legende darf ein sehr langer Name umbrechen
-    if (!e.title) e.title = e.textContent;                          // falls es auch so nicht reicht, steht der ganze Name im Hinweis
+    lauf.push({e, fastPassend, min, fs: fastPassend ? voll - 0.5 : Math.max(min, Math.floor(voll * e.clientWidth / e.scrollWidth * 2) / 2)});
   });
+  lauf.forEach(x => { x.e.style.fontSize = x.fs + "px"; });          // schreiben
+  for (let runde = 0, rest = lauf; rest.length && runde < 80; runde++) {   // kleiner, bis alle passen: je Runde ein Layout für alle Felder
+    rest = rest.filter(x => x.e.scrollWidth > x.e.clientWidth + 1 && x.fs > x.min);
+    rest.forEach(x => { x.fs = Math.max(x.min, x.fs - 0.5); x.e.style.fontSize = x.fs + "px"; });
+  }
+  lauf.forEach(x => { if (x.fs > x.min && !x.fastPassend) { x.fs = Math.max(x.min, x.fs - 0.5); x.e.style.fontSize = x.fs + "px"; } });   // halber Pixel Reserve: ganzzahlige Messung lässt sonst bis zu 1 px Überstand
+  const umbruch = lauf.filter(x => x.e.matches(".kr-leg b, .kr-rz .dist small, .kr-rz .ort b, .kr-namensschild .txt small, .zwei .kr-rang .wer")).map(x => x.e);
+  if (umbruch.length) nochZuBreitAlle(umbruch).forEach(e => { e.style.whiteSpace = "normal"; e.style.overflowWrap = "anywhere"; e.style.lineHeight = "1.1"; });   // in der Legende darf ein sehr langer Name umbrechen
+  lauf.forEach(x => { if (!x.e.title) x.e.title = x.e.textContent; });   // falls es auch so nicht reicht, steht der ganze Name im Hinweis
+  offen.forEach(e => NAMEN_FERTIG.set(e, {text: e.textContent, breite: namenBreite(e)}));
 }
 /* Schilder der Tafelrunde: so viele Spalten, dass alle in die verfügbare Höhe passen, zuletzt enger gesetzt.
    Die Tafel selbst nimmt die Höhe, die das Fenster übrig lässt (CSS gibt die Wunschgröße vor, hier wird sie nur begrenzt). */
@@ -1212,10 +1262,38 @@ function tafelEinpassen() {
   });
 }
 let namenPlan = 0;
-function namenBald() { if (!namenPlan) namenPlan = requestAnimationFrame(() => { namenPlan = 0; tafelEinpassen(); namenEinpassen(); }); }
-new MutationObserver(namenBald).observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class"]});
-addEventListener("resize", namenBald);
-if (document.fonts) document.fonts.ready.then(namenBald);
+function namenBald() {
+  if (!namenPlan) namenPlan = requestAnimationFrame(() => {
+    namenPlan = 0; tafelEinpassen();
+    namenAenderungen(NAMEN_BEOBACHTER.takeRecords());               // Klassen, die das Einpassen der Tafel gesetzt hat, gelten schon jetzt
+    namenEinpassen();
+    NAMEN_BEOBACHTER.takeRecords();                                   // die eigenen Änderungen wecken den Beobachter nicht erneut
+  });
+}
+/* Bereiche, die sich laufend ändern und keine Namen enthalten (Lunte, Hinweis über dem Ausschnitt, Rauch, Einblendungen, Münzen,
+   Kleckse, Konfetti): Ihre Änderungen lösen kein Einpassen aus. */
+const NAMEN_RUHE = "#lunte, #tip, #rauch, #blende, #zielring, .kr-klecks, .kr-flugmuenze, .kr-regen";
+function namenAenderungen(liste) {
+  let wichtig = false;
+  for (const m of liste) {
+    const t = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+    if (!t || t.closest(NAMEN_RUHE)) continue;
+    if (m.type === "childList") {
+      const knoten = [...m.addedNodes, ...m.removedNodes];
+      if (knoten.length && knoten.every(k => k.nodeType === 1 && k.matches(NAMEN_RUHE))) continue;
+    } else {                                                          // Klasse oder hidden: Schrift und Breite darunter können sich ändern
+      if (t.matches(NAMENSFELDER)) NAMEN_FERTIG.delete(t);
+      for (const f of t.querySelectorAll(NAMENSFELDER)) NAMEN_FERTIG.delete(f);
+    }
+    wichtig = true;
+  }
+  return wichtig;
+}
+const NAMEN_BEOBACHTER = new MutationObserver(liste => { if (namenAenderungen(liste)) namenBald(); });
+NAMEN_BEOBACHTER.observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class"]});
+function namenAlle() { for (const f of document.querySelectorAll(NAMENSFELDER)) NAMEN_FERTIG.delete(f); namenBald(); }   // Fenstergröße oder Schrift geändert: alles neu
+addEventListener("resize", namenAlle);
+if (document.fonts) document.fonts.ready.then(namenAlle);
 /* ---------- Aushang der öffentlichen Lobbys (Dennis 20.12.2026 18:54, 1a 19:06, ab Werk öffentlich 19:07) ----------
    Auf dem Start: Zahl auf der Lobby-Karte und ein Siegel „Offene Lobbys“, das eine Liste zum Beitreten öffnet. Geholt wird beim
    Öffnen des Starts und alle 30 Sekunden, solange er sichtbar ist (wenige Kilobyte). */
@@ -1223,9 +1301,13 @@ const AUSHANG = {liste: [], um: 0, laeuft: false, gepflegt: "", gepflegtUm: 0};
 function aushangHolen(sofort) {
   if (!L.verfuegbar() || AUSHANG.laeuft || (!sofort && Date.now() - AUSHANG.um < 10000)) return Promise.resolve(AUSHANG.liste);
   AUSHANG.laeuft = true;
-  return L.Aushang.liste().then(l => { AUSHANG.liste = l; AUSHANG.um = Date.now(); }).catch(() => {}).finally(() => {
+  let neu = false;
+  return L.Aushang.liste().then(l => {
+    const zeichen = JSON.stringify(l);                                // unverändert: das Brett nicht neu aufbauen (alle 30 Sekunden ein Ruck weniger)
+    neu = zeichen !== AUSHANG.zeichen; AUSHANG.zeichen = zeichen; AUSHANG.liste = l; AUSHANG.um = Date.now();
+  }).catch(() => {}).finally(() => {
     AUSHANG.laeuft = false;
-    if (!$("start").hidden) aushangSiegel();
+    if (!$("start").hidden && (neu || !$("aushangliste"))) aushangSiegel();
   }).then(() => AUSHANG.liste);
 }
 setInterval(() => { if ($("start") && !$("start").hidden && document.visibilityState === "visible") aushangHolen(true); }, 30000);
@@ -1621,36 +1703,61 @@ function rundeBeginnen() {
 }
 function zeitStarten() {
   zeitStoppen();
+  $("buehne").classList.remove("knall");
   S.rest = null; S.letzterTick = 0;
   if (!G.zeit) return;
   S.dauer = G.zeit * 1000;
   S.ende = Date.now() + S.dauer;
   S.timer = setInterval(tick, 200);
   $("lunte").hidden = false;
-  S.seilBreite = $("lunte-seil").clientWidth;
-  tick(); zeitBild();
+  tick(); lunteAnimieren();
 }
 function zeitStoppen() {
   if (S.timer) clearInterval(S.timer);
   S.timer = null;
+  lunteHalt();
   $("lunte").hidden = true; $("lunte").classList.remove("knapp", "letzte"); $("buehne").classList.remove("knapp");
 }
 /* Die Lunte brennt gleichmäßig ab: Asche wandert von rechts heran, am Brandpunkt glüht es, Funken sprühen, die Sekunden
-   reiten als Glutsiegel mit (Wunsch Dennis 20.12.2026 03:53, Review E3). Bewegt wird nur per transform. */
-function zeitBild() {
+   reiten als Glutsiegel mit (Wunsch Dennis 20.12.2026 03:53, Review E3). Bewegt wird nur per transform.
+   Flüssigkeit (Dennis 22.12.2026 00:55, „die Zeitlunte wippt am Ende und fühlt sich clunky an“): Asche, Brand und Siegel laufen als
+   je eine durchgehende Animation über die ganze Zeit auf dem Compositor, nicht mehr Bild für Bild aus dem Skript. So brennt die
+   Lunte auch dann stetig weiter, wenn die Seite gerade rechnet. Neu gesetzt wird nur, wenn sich die Breite der Schnur oder
+   des Siegels ändert (Fenstergröße, eine Ziffer weniger), und dann genau an der Stelle, an der die Lunte gerade steht. */
+const LUNTE = {anim: [], siegel: null, breite: 0, siegelBreite: 0, start: 0};
+function lunteHalt() {
+  LUNTE.anim.forEach(a => a.cancel()); LUNTE.anim = [];
+  if (LUNTE.siegel) { LUNTE.siegel.cancel(); LUNTE.siegel = null; }
+}
+function lunteVorbei() { return Math.max(0, Math.min(S.dauer, S.dauer - (S.ende - Date.now()))); }
+function lunteAnimieren() {
+  lunteHalt();
   if (!S.timer) return;
-  const a = Math.max(0, Math.min(1, (S.ende - Date.now()) / S.dauer)), w = S.seilBreite || $("lunte-seil").clientWidth, x = a * w;
-  $("lunte-asche").style.transform = "translateX(" + (a * 100).toFixed(2) + "%)";
-  $("lunte-brand").style.transform = "translateX(" + x.toFixed(1) + "px)";
-  $("lunte-zahl").style.transform = "translate(" + Math.max(0, x - 16 - (S.zahlBreite || 34)).toFixed(1) + "px,-50%)";   // das Glutsiegel läuft links vor dem Brand her
-  requestAnimationFrame(zeitBild);
+  const w = $("lunte-seil").clientWidth, opt = {duration: S.dauer, easing: "linear", fill: "both"}, vorbei = lunteVorbei();
+  LUNTE.breite = S.seilBreite = w;
+  LUNTE.anim = [$("lunte-asche").animate([{transform: "translateX(100%)"}, {transform: "translateX(0%)"}], opt),
+                $("lunte-brand").animate([{transform: "translateX(" + w + "px)"}, {transform: "translateX(0px)"}], opt)];
+  LUNTE.start = performance.now() - vorbei;                          // Startzeit fest auf der Uhr der Seite: kein Nachhinken, wenn das erste Bild spät kommt
+  LUNTE.anim.forEach(a => { a.startTime = LUNTE.start; });
+  lunteSiegel(true);
+}
+/* Das Glutsiegel läuft links vor dem Brand her (16 px Abstand) und bleibt am Anfang der Schnur stehen. */
+function lunteSiegel(neu) {
+  const z = $("lunte-zahl"), sw = z.offsetWidth, w = LUNTE.breite;
+  if (!neu && LUNTE.siegel && Math.abs(sw - LUNTE.siegelBreite) < 0.5) return;
+  if (LUNTE.siegel) LUNTE.siegel.cancel();
+  LUNTE.siegelBreite = S.zahlBreite = sw;
+  const x0 = Math.max(0, w - 16 - sw), o = w > 0 ? x0 / w : 0, bei = x => ({transform: "translate(" + x + "px,-50%)"});
+  const kf = o > 0.0001 ? [bei(x0), Object.assign(bei(0), {offset: o}), bei(0)] : [bei(0), bei(0)];
+  LUNTE.siegel = z.animate(kf, {duration: S.dauer, easing: "linear", fill: "both"});
+  LUNTE.siegel.startTime = LUNTE.start;
 }
 function tick() {
   S.rest = Math.max(0, Math.ceil((S.ende - Date.now()) / 1000));
   const knapp = S.rest <= 10;
   if (S.rest > 0 && S.rest <= 5 && S.letzterTick !== S.rest) { S.letzterTick = S.rest; ton("tick", S.rest); }   // die letzten Sekunden ticken (lauter seit Dennis 21.12.2026 01:41)
   const zahl = $("lunte-zahl"), text = S.rest >= 60 ? Math.floor(S.rest / 60) + ":" + String(S.rest % 60).padStart(2, "0") : String(S.rest);
-  if (zahl.textContent !== text) { zahl.textContent = text; S.zahlBreite = zahl.offsetWidth; }
+  if (zahl.textContent !== text) { zahl.textContent = text; if (LUNTE.anim.length) lunteSiegel(false); }
   $("lunte").classList.toggle("knapp", knapp); $("lunte").classList.toggle("letzte", S.rest > 0 && S.rest <= 3); $("buehne").classList.toggle("knapp", knapp && S.rest > 0);
   if (Date.now() >= S.ende) {
     zeitStoppen();
@@ -1805,6 +1912,12 @@ function legendeKuerzen(box) {
   if (!box.clientHeight || box.scrollHeight <= box.clientHeight + 1) return;
   const zeilen = [...box.querySelectorAll(".kr-leg")];
   let weg = 0;
+  /* Flüssigkeit: Zeilen, die ganz unterhalb des Kastens beginnen, fallen auf einmal weg (einmal messen statt je Zeile ein Layout);
+     danach wie bisher Zeile für Zeile, bis nichts mehr übersteht. Das Ergebnis ist dasselbe. */
+  const grenze = box.getBoundingClientRect().top + box.clientTop + box.clientHeight + 2;
+  let ab = zeilen.length;
+  while (ab > 1 && zeilen[ab - 1].getBoundingClientRect().top >= grenze) ab--;
+  zeilen.splice(ab).forEach(z => { z.remove(); weg++; });
   while (zeilen.length > 1 && box.scrollHeight > box.clientHeight + 1) { zeilen.pop().remove(); weg++; }
   if (!weg) return;
   zeilen.pop().remove(); weg++;
@@ -2776,26 +2889,42 @@ function tipInhalt(d) {
   if (S.phase !== "runde" && S.phase !== "warten") z.push(["Koordinaten", d.x + "|" + d.y]);   // erst in der Auflösung
   return [verdeckt ? K.ziffernVerdecken(d.name) : d.name, z];
 }
+/* Hinweis über dem Ausschnitt (Flüssigkeit, Dennis 22.12.2026 00:55): Inhalt und Größe des Hinweises entstehen nur neu, wenn ein
+   anderes Dorf unter der Maus liegt; bei jeder Bewegung wird er nur verschoben. Die Lage der Leinwand wird gemerkt, nicht je
+   Bewegung neu vermessen. */
+const TIP = {schluessel: "", b: 0, h: 0};
+function ausLage() {                                                // höchstens alle 400 ms neu vermessen (Einblendungen bewegen den Rahmen kurz)
+  const t = performance.now();
+  if (!AUS.lage || t - AUS.lageZeit > 400) { AUS.lage = AUS.cv.getBoundingClientRect(); AUS.lageZeit = t; }
+  return AUS.lage;
+}
+addEventListener("scroll", () => { AUS.lage = null; }, {passive: true, capture: true});
+addEventListener("resize", () => { AUS.lage = null; }, {passive: true});
 function ausMaus(ev) {
   if (!G || !S.sicht || AUS.zieh) return;
-  const r = AUS.cv.getBoundingClientRect(), v = S.sicht, c = r.width / v.gr;
+  const r = ausLage(), v = S.sicht, c = r.width / v.gr;
   const fx = Math.floor(v.x0 + (ev.clientX - r.left) / c), fy = Math.floor(v.y0 + (ev.clientY - r.top) / c);
   const i = fx >= 0 && fx < 1000 && fy >= 0 && fy < 1000 ? W.gitter[fy * 1000 + fx] : -1, tip = $("tip");
   if (i !== S.hover) { S.hover = i; ausZeichnen(); }
-  if (i < 0) { tip.hidden = true; return; }
-  const dorf = K.dorf(W, i), [kopfzeile, zeilen] = tipInhalt(dorf), kz = el("b");
-  kz.append(wappen(dorfFarbe(dorf, sichtArt())), kopfzeile);
-  tip.replaceChildren(kz);
-  zeilen.forEach(([k, w]) => { const z = el("div"); z.append(el("span", null, k + ": "), w); tip.appendChild(z); });
-  tip.hidden = false;
+  if (i < 0) { tip.hidden = true; TIP.schluessel = ""; return; }
+  const art = sichtArt(), schluessel = [i, art, S.phase, S.stufe, G.modus].join("|");
+  if (schluessel !== TIP.schluessel || tip.hidden) {
+    const dorf = K.dorf(W, i), [kopfzeile, zeilen] = tipInhalt(dorf), kz = el("b");
+    kz.append(wappen(dorfFarbe(dorf, art)), kopfzeile);
+    tip.replaceChildren(kz);
+    zeilen.forEach(([k, w]) => { const z = el("div"); z.append(el("span", null, k + ": "), w); tip.appendChild(z); });
+    tip.hidden = false;
+    TIP.schluessel = schluessel; TIP.b = tip.offsetWidth; TIP.h = tip.offsetHeight;   // einmal je Dorf vermessen
+  }
   const tx = ev.clientX - r.left + 16, ty = ev.clientY - r.top + 14;
-  tip.style.left = Math.max(4, tx + tip.offsetWidth > r.width ? ev.clientX - r.left - tip.offsetWidth - 12 : tx) + "px";
-  tip.style.top = Math.max(4, ty + tip.offsetHeight > r.height ? ev.clientY - r.top - tip.offsetHeight - 10 : ty) + "px";
+  tip.style.left = Math.max(4, tx + TIP.b > r.width ? ev.clientX - r.left - TIP.b - 12 : tx) + "px";
+  tip.style.top = Math.max(4, ty + TIP.h > r.height ? ev.clientY - r.top - TIP.h - 10 : ty) + "px";
 }
 function ausZiehen() {
   const cv = AUS.cv;
   cv.addEventListener("mousemove", ausMaus);
-  cv.addEventListener("mouseleave", () => { $("tip").hidden = true; if (S.hover !== -1) { S.hover = -1; ausZeichnen(); } });
+  cv.addEventListener("mouseenter", () => { AUS.lage = null; });
+  cv.addEventListener("mouseleave", () => { $("tip").hidden = true; TIP.schluessel = ""; if (S.hover !== -1) { S.hover = -1; ausZeichnen(); } });
   cv.addEventListener("pointerdown", ev => {
     if (!G || G.modus !== "erkunden" || S.phase !== "runde") return;
     AUS.zieh = {x: ev.clientX, y: ev.clientY, x0: S.sicht.x0, y0: S.sicht.y0};
@@ -2815,13 +2944,14 @@ function ausZiehen() {
 
 /* ---------- Weltkarte ---------- */
 function rgb(hex) { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
-function weich(a, m, r) {                                           // Kastenweichzeichner, erst waagrecht, dann senkrecht
+function* weich(a, m, r) {                                          // Kastenweichzeichner, erst waagrecht, dann senkrecht (Generator: Pause dazwischen)
   const t = new Float32Array(a.length), q = 1 / (2 * r + 1), k = i => Math.min(m - 1, Math.max(0, i));
   for (let y = 0; y < m; y++) {
     const o = y * m; let s = 0;
     for (let x = -r; x <= r; x++) s += a[o + k(x)];
     for (let x = 0; x < m; x++) { t[o + x] = s * q; s += a[o + k(x + r + 1)] - a[o + k(x - r)]; }
   }
+  yield;
   for (let x = 0; x < m; x++) {
     let s = 0;
     for (let y = -r; y <= r; y++) s += t[k(y) * m + x];
@@ -2830,23 +2960,26 @@ function weich(a, m, r) {                                           // Kastenwei
 }
 const LANDFARBE = {1: [70, 112, 50, 92], 2: [78, 128, 168, 150], 3: [150, 138, 84, 70]};
 /* Höhenlinie durch ein Feld von Werten (Marching Squares): hängt die Teilstücke an den aktuellen Pfad an. */
-function hoehenlinie(g, B, m, t, f) {
+function* hoehenlinie(g, B, m, t, f) {                             // Generator: gibt alle 160 Zeilen die Hand ab (Vorzeichnen im Leerlauf)
   const P = (x, y) => [(x + 0.5) * f, (y + 0.5) * f], zw = (u, v) => (t - u) / (v - u);
-  for (let y = 0; y < m - 1; y++) for (let x = 0; x < m - 1; x++) {
-    const a = B[y * m + x], b = B[y * m + x + 1], c = B[(y + 1) * m + x + 1], d = B[(y + 1) * m + x];
-    const i = (a > t ? 8 : 0) | (b > t ? 4 : 0) | (c > t ? 2 : 0) | (d > t ? 1 : 0);
-    if (!i || i === 15) continue;
-    const O = () => P(x + zw(a, b), y), R = () => P(x + 1, y + zw(b, c)), U = () => P(x + zw(d, c), y + 1), L = () => P(x, y + zw(a, d));
-    const s = (p, q) => { g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); };
-    switch (i) {
-      case 1: case 14: s(L(), U()); break;
-      case 2: case 13: s(U(), R()); break;
-      case 3: case 12: s(L(), R()); break;
-      case 4: case 11: s(O(), R()); break;
-      case 6: case 9: s(O(), U()); break;
-      case 7: case 8: s(L(), O()); break;
-      case 5: s(L(), O()); s(U(), R()); break;
-      case 10: s(O(), R()); s(L(), U()); break;
+  for (let y = 0; y < m - 1; y++) {
+    if (y % 160 === 159) yield;
+    for (let x = 0; x < m - 1; x++) {
+      const a = B[y * m + x], b = B[y * m + x + 1], c = B[(y + 1) * m + x + 1], d = B[(y + 1) * m + x];
+      const i = (a > t ? 8 : 0) | (b > t ? 4 : 0) | (c > t ? 2 : 0) | (d > t ? 1 : 0);
+      if (!i || i === 15) continue;
+      const O = () => P(x + zw(a, b), y), R = () => P(x + 1, y + zw(b, c)), U = () => P(x + zw(d, c), y + 1), L = () => P(x, y + zw(a, d));
+      const s = (p, q) => { g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); };
+      switch (i) {
+        case 1: case 14: s(L(), U()); break;
+        case 2: case 13: s(U(), R()); break;
+        case 3: case 12: s(L(), R()); break;
+        case 4: case 11: s(O(), R()); break;
+        case 6: case 9: s(O(), U()); break;
+        case 7: case 8: s(L(), O()); break;
+        case 5: s(L(), O()); s(U(), R()); break;
+        case 10: s(O(), R()); s(L(), U()); break;
+      }
     }
   }
 }
@@ -2856,12 +2989,63 @@ function hoehenlinie(g, B, m, t, f) {
    Dörfer bleiben bewusst unscharf: Die Karte lädt zum Schätzen ein, nicht zum Abzählen.
    Design-Überarbeitung Runde (21.12.2026): Pergament mit Faser, Körnung und gealterten Rändern, der Rand der besiedelten
    Welt als Tuschelinie mit auslaufenden Begleitlinien wie die Küsten alter Karten. */
-function ebene(art) {
-  const key = art + (LAND ? "|land" : "");
+/* Flüssigkeit (Dennis 22.12.2026 00:55): Die großen Kartenbilder entstehen in Schritten (Generatoren). Im Leerlauf auf dem Start
+   werden sie Schritt für Schritt vorgezeichnet (vorzeichnen), sodass „Spielen“ sofort reagiert; wird ein Bild vorher gebraucht,
+   rechnet dieselbe Folge an Ort und Stelle zu Ende. Das Ergebnis ist in beiden Fällen dasselbe Bild. */
+const EBENEN_LAUF = {};
+/* Arbeit im Leerlauf: eine Warteschlange von Generatoren, je Leerlaufzeit so viele Schritte, wie hineinpassen (mindestens einer). */
+const LEER = {liste: [], gen: null, geplant: false};
+function imLeerlauf(fabrik) { LEER.liste.push(fabrik); leerPlanen(); }
+function leerPlanen() {
+  if (LEER.geplant || (!LEER.gen && !LEER.liste.length)) return;
+  LEER.geplant = true;
+  if (window.requestIdleCallback) requestIdleCallback(leerSchritt, {timeout: 250});   // spätestens nach 250 ms ein kleiner Schritt, auch wenn die Seite nie ganz ruht
+  else setTimeout(() => leerSchritt({timeRemaining: () => 6}), 40);
+}
+function leerSchritt(frist) {
+  LEER.geplant = false;
+  if (!$("spiel").hidden) { LEER.geplant = true; setTimeout(() => { LEER.geplant = false; leerPlanen(); }, 1000); return; }   // nie während einer Runde vorarbeiten
+  const t0 = performance.now();
+  let n = 0;
+  while ((LEER.gen || LEER.liste.length) && (n++ === 0 || (frist.timeRemaining() > 4 && performance.now() - t0 < 6))) {
+    if (!LEER.gen) LEER.gen = LEER.liste.shift()();
+    if (LEER.gen.next().done) LEER.gen = null;
+  }
+  leerPlanen();
+}
+/* Außerhalb der Runden die Kartenbilder vorzeichnen: zuerst, was „Spielen“ braucht (die eingestellte Weltkarte, fern), dann die
+   Stammeskarte (Tisch auf dem Start, Karte der Urkunde), dann die nahe Ansicht. Die Weltkarte der anderen Einstellung entsteht
+   erst, wenn jemand sie wählt. */
+function vorzeichnen() {
+  if (!W || !MB) return;
+  const eigen = S.karte === "staemme" ? "staemme" : "mono";
+  const eb = art => imLeerlauf(() => abwarten(ebeneKey(art), () => ebeneSchritte(art)));
+  const wg = (art, stufe) => imLeerlauf(() => abwarten(weltGrundKey(art, stufe), () => weltGrundSchritte(art, stufe)));
+  eb(eigen); wg(eigen, 0); if (eigen !== "staemme") eb("staemme"); wg(eigen, 1);
+}
+function fertigRechnen(key, macher) {
   if (EBENEN[key]) return EBENEN[key];
+  const gen = EBENEN_LAUF[key] || (EBENEN_LAUF[key] = macher());
+  while (!gen.next().done) { /* weiter */ }
+  delete EBENEN_LAUF[key];
+  return EBENEN[key];
+}
+function* abwarten(key, macher) {                                    // innerhalb eines anderen Generators: Schritt für Schritt mitrechnen
+  while (!EBENEN[key]) {
+    const gen = EBENEN_LAUF[key] || (EBENEN_LAUF[key] = macher());
+    if (gen.next().done) delete EBENEN_LAUF[key]; else yield;
+  }
+  return EBENEN[key];
+}
+function ebeneKey(art) { return art + (LAND ? "|land" : ""); }
+function ebene(art) { return fertigRechnen(ebeneKey(art), () => ebeneSchritte(art)); }
+function* ebeneSchritte(art) {
+  const key = ebeneKey(art), LAND_HIER = LAND;
   const pal = PAL(), m = MB.seite, N = m * m, farbig = art === "staemme", A = new Float32Array(N);
   const R = farbig ? new Float32Array(N) : null, Gr = farbig ? new Float32Array(N) : null, Bl = farbig ? new Float32Array(N) : null, cache = new Map();
+  yield;
   for (let i = 0; i < W.rows.length; i++) {
+    if (i % 25000 === 24999) yield;
     const r = W.rows[i], x = ((r[0] / 1000) | 0) - MB.x0, y = r[0] % 1000 - MB.y0;
     if (x < 0 || y < 0 || x >= m || y >= m) continue;
     const k = y * m + x;
@@ -2872,13 +3056,16 @@ function ebene(art) {
       const c = cache.get(hex); R[k] = c[0]; Gr[k] = c[1]; Bl[k] = c[2];
     }
   }
+  yield;
   const B = new Float32Array(A);                                    // stark geglättet: daraus die Linie am Rand der Welt
-  [2, 2].forEach(r => [A, R, Gr, Bl].forEach(f => { if (f) weich(f, m, r); }));
-  [5, 5, 4].forEach(r => weich(B, m, r));
+  yield;
+  for (const r of [2, 2]) for (const f of [A, R, Gr, Bl]) if (f) { yield* weich(f, m, r); yield; }
+  for (const r of [5, 5, 4]) { yield* weich(B, m, r); yield; }
   const tusche = document.createElement("canvas"), tg = tusche.getContext("2d");
   tusche.width = tusche.height = m;
   const bild = tg.createImageData(m, m), tinte = rgb(pal.tinte);
   for (let k = 0; k < N; k++) {
+    if (k % 262144 === 262143) yield;
     const a = A[k];
     if (a < 0.012) continue;
     const o = k * 4;
@@ -2887,6 +3074,7 @@ function ebene(art) {
     bild.data[o + 3] = (farbig ? 246 : 222) * (1 - Math.exp(-(farbig ? 4.6 : 3.8) * a));
   }
   tg.putImageData(bild, 0, 0);
+  yield;
   const n = m * 2, cv = document.createElement("canvas"), g = cv.getContext("2d"), rand = K.zufall("pergament");
   cv.width = cv.height = n;
   const grund = g.createRadialGradient(n * 0.45, n * 0.42, n * 0.1, n / 2, n / 2, n * 0.75);
@@ -2896,11 +3084,15 @@ function ebene(art) {
     g.fillStyle = pal.fleck;
     ell(g, rand() * n, rand() * n, 20 + rand() * 90, 14 + rand() * 60); g.fill();
   }
+  yield;
   const korn = document.createElement("canvas"), kg = korn.getContext("2d"), kw = Math.ceil(n / 2);   // Körnung des Pergaments
   korn.width = korn.height = kw;
   const kb = kg.createImageData(kw, kw);
-  for (let i = 0; i < kw * kw; i++) { const o = i * 4, z = rand(); kb.data[o] = 96; kb.data[o + 1] = 66; kb.data[o + 2] = 24; kb.data[o + 3] = z < 0.5 ? z * 34 : 0; }
-  kg.putImageData(kb, 0, 0); g.drawImage(korn, 0, 0, n, n);
+  for (let i = 0; i < kw * kw; i++) { const o = i * 4, z = rand(); kb.data[o] = 96; kb.data[o + 1] = 66; kb.data[o + 2] = 24; kb.data[o + 3] = z < 0.5 ? z * 34 : 0; if (i % 262144 === 262143) yield; }
+  kg.putImageData(kb, 0, 0);
+  yield;
+  g.drawImage(korn, 0, 0, n, n);
+  yield;
   g.lineCap = "round";
   for (let i = 0; i < 520; i++) {                                   // Fasern
     const x = rand() * n, y = rand() * n, l = 6 + rand() * 22, w = rand() * Math.PI;
@@ -2918,12 +3110,13 @@ function ebene(art) {
   g.fillStyle = "rgba(122,84,30,.06)";                              // Kontinente im Wechsel leicht getönt
   for (let ky = 0; ky < 10; ky++) for (let kx = 0; kx < 10; kx++) if ((kx + ky) % 2) g.fillRect((kx * 100 - MB.x0) * f, (ky * 100 - MB.y0) * f, 100 * f, 100 * f);
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
-  if (LAND && LAND.abschnitte) {                                    // Landschaft grob eingefärbt, nur wo kein Dorf steht
-    const land = document.createElement("canvas"), lg = land.getContext("2d"), ln = LAND.n;
+  yield;
+  if (LAND_HIER && LAND_HIER.abschnitte) {                          // Landschaft grob eingefärbt, nur wo kein Dorf steht
+    const land = document.createElement("canvas"), lg = land.getContext("2d"), ln = LAND_HIER.n;
     land.width = land.height = m;
     const lb = lg.createImageData(m, m);
-    Object.keys(LAND.abschnitte).forEach(key => {
-      const teil = key.split("_"), sx = +teil[0] * ln - MB.x0, sy = +teil[1] * ln - MB.y0, z = LAND.abschnitte[key];
+    Object.keys(LAND_HIER.abschnitte).forEach(key => {
+      const teil = key.split("_"), sx = +teil[0] * ln - MB.x0, sy = +teil[1] * ln - MB.y0, z = LAND_HIER.abschnitte[key];
       for (let j = 0; j < z.length; j++) {
         const kl = z.charCodeAt(j) - 48, x = sx + j % ln, y = sy + ((j / ln) | 0);
         if (!LANDFARBE[kl] || x < 0 || y < 0 || x >= m || y >= m || W.gitter[(y + MB.y0) * 1000 + x + MB.x0] >= 0) continue;
@@ -2933,10 +3126,12 @@ function ebene(art) {
     });
     lg.putImageData(lb, 0, 0);
     g.globalAlpha = farbig ? 0.55 : 0.8; g.drawImage(land, 0, 0, n, n); g.globalAlpha = 1;
+    yield;
   }
   // Rand der besiedelten Welt: kräftige Tuschelinie, außen drei auslaufende Begleitlinien
-  [[0.012, 0.16, 1], [0.024, 0.24, 1.1], [0.045, 0.36, 1.3]].forEach(([t, alpha, b]) => { g.beginPath(); hoehenlinie(g, B, m, t, f); g.strokeStyle = "rgba(74,52,24," + alpha + ")"; g.lineWidth = b; g.stroke(); });
-  g.beginPath(); hoehenlinie(g, B, m, 0.075, f); g.strokeStyle = "rgba(58,37,8,.62)"; g.lineWidth = 2.2; g.stroke();
+  for (const [t, alpha, b] of [[0.012, 0.16, 1], [0.024, 0.24, 1.1], [0.045, 0.36, 1.3]]) { g.beginPath(); yield* hoehenlinie(g, B, m, t, f); g.strokeStyle = "rgba(74,52,24," + alpha + ")"; g.lineWidth = b; g.stroke(); yield; }
+  g.beginPath(); yield* hoehenlinie(g, B, m, 0.075, f); g.strokeStyle = "rgba(58,37,8,.62)"; g.lineWidth = 2.2; g.stroke();
+  yield;
   const papier = document.createElement("canvas");                  // die Weltkarte im Spiel legt die Tusche selbst auf (schraffiert)
   papier.width = papier.height = n; papier.getContext("2d").drawImage(cv, 0, 0);
   g.drawImage(tusche, 0, 0, n, n);
@@ -2947,10 +3142,11 @@ function ebene(art) {
 /* Nur auf der Weltkarte im Spiel: Windrosenlinien wie auf einer Portolankarte, eine Kartusche mit dem Namen der Welt und die
    Dichte der Dörfer schraffiert wie ein Kupferstich (Linien voll, dazwischen ein lichterer Ton). Die Schraffur liegt fest auf der
    Karte und wird je Zoomstufe (fern, nah) einmal vorgezeichnet, damit Verschieben und Zoomen nur ein Bild kopieren. */
-function weltGrund(art, stufe) {
-  const key = "welt|" + art + (LAND ? "|land" : "") + "|" + stufe;
-  if (EBENEN[key]) return EBENEN[key];
-  const basis = ebene(art), n = basis.width, cv = document.createElement("canvas"), g = cv.getContext("2d");
+function weltGrundKey(art, stufe) { return "welt|" + art + (LAND ? "|land" : "") + "|" + stufe; }
+function weltGrund(art, stufe) { return fertigRechnen(weltGrundKey(art, stufe), () => weltGrundSchritte(art, stufe)); }
+function* weltGrundSchritte(art, stufe) {
+  const key = weltGrundKey(art, stufe);
+  const basis = yield* abwarten(ebeneKey(art), () => ebeneSchritte(art)), n = basis.width, cv = document.createElement("canvas"), g = cv.getContext("2d");
   cv.width = cv.height = n;
   g.drawImage(basis.papier || basis, 0, 0);
   if (basis.tusche) {
@@ -2959,9 +3155,12 @@ function weltGrund(art, stufe) {
     mg.strokeStyle = "#000"; mg.lineWidth = stufe ? 1.3 : 2.3; mg.beginPath(); mg.moveTo(-1, s + 1); mg.lineTo(s + 1, -1); mg.moveTo(-1, 1); mg.lineTo(1, -1); mg.moveTo(s - 1, s + 1); mg.lineTo(s + 1, s - 1); mg.stroke();
     sch.width = sch.height = n; sg.imageSmoothingEnabled = true; sg.imageSmoothingQuality = "high";
     sg.drawImage(basis.tusche, 0, 0, n, n);
+    yield;
     sg.globalCompositeOperation = "destination-in"; sg.fillStyle = sg.createPattern(mu, "repeat"); sg.fillRect(0, 0, n, n);
+    yield;
     g.drawImage(sch, 0, 0);
   }
+  yield;
   // Kartusche oben links: Schriftband mit eingerollten Enden
   const kx = n * 0.035, ky = n * 0.03, kb = n * 0.25, kh = n * 0.062;
   g.save(); g.shadowColor = "rgba(60,36,8,.35)"; g.shadowBlur = 6; g.shadowOffsetY = 2;
@@ -3208,12 +3407,18 @@ function weltFeld(ev) {
   const r = WELT.cv.getBoundingClientRect(), ppf = r.width / (MB.seite / WELT.z);
   return {x: WELT.mx + (ev.clientX - r.left - r.width / 2) / ppf, y: WELT.my + (ev.clientY - r.top - r.height / 2) / ppf, ppf};
 }
+/* Mausrad und Ziehen zeichnen höchstens einmal je Bild (Flüssigkeit, Dennis 22.12.2026 00:55): Ein Rad oder Touchpad meldet oft
+   mehrere Schritte je Bild, gezeichnet wird dann nur der letzte Stand. Läuft gerade eine Animation der Karte, zeichnet sie ohnehin. */
+function weltBald() {
+  if (WELT.laeuft || WELT.bald) return;
+  WELT.bald = requestAnimationFrame(() => { WELT.bald = 0; if (!WELT.laeuft) weltZeichnen(); });
+}
 function zoomen(faktor, ev) {
   WELT.flug = null;
   const vor = ev ? weltFeld(ev) : null;
   WELT.z *= faktor; weltKlemmen();
   if (vor) { const nach = weltFeld(ev); WELT.mx += vor.x - nach.x; WELT.my += vor.y - nach.y; weltKlemmen(); }
-  weltZeichnen();
+  weltBald();
 }
 /* Der Kompass in der Ecke der Weltkarte zeigt zur Maus (Spielerei, Wunsch Dennis 20.12.2026 06:39). Die Nadel dreht
    immer den kurzen Weg, die Federung macht CSS. */
@@ -3228,7 +3433,9 @@ function nadelDrehen(ziel) {
 function nadelZiel(ev) {
   const k = $("kompass");
   if (!k) return;
-  const r = k.getBoundingClientRect(), dx = ev.clientX - (r.left + r.width / 2), dy = ev.clientY - (r.top + r.height / 2);
+  const t = performance.now();                                      // Lage höchstens alle 400 ms neu messen (nach jedem Drehen wäre der Stil sonst erzwungen)
+  if (!NADEL.lage || t - NADEL.lageZeit > 400) { NADEL.lage = k.getBoundingClientRect(); NADEL.lageZeit = t; }
+  const r = NADEL.lage, dx = ev.clientX - (r.left + r.width / 2), dy = ev.clientY - (r.top + r.height / 2);
   if (Math.hypot(dx, dy) < r.width / 2) return;
   nadelDrehen(Math.atan2(dx, -dy) * 180 / Math.PI);
 }
@@ -3250,8 +3457,9 @@ function weltBedienen() {
     const dx = ev.clientX - z.x, dy = ev.clientY - z.y;
     if (!z.bewegt && Math.abs(dx) + Math.abs(dy) < 5) return;
     z.bewegt = true;
-    const ppf = cv.getBoundingClientRect().width / (MB.seite / WELT.z);
-    WELT.mx = z.mx - dx / ppf; WELT.my = z.my - dy / ppf; weltKlemmen(); weltZeichnen();
+    if (!z.breite) z.breite = cv.getBoundingClientRect().width;       // beim Ziehen bewegt sich die Leinwand nicht: einmal messen
+    const ppf = z.breite / (MB.seite / WELT.z);
+    WELT.mx = z.mx - dx / ppf; WELT.my = z.my - dy / ppf; weltKlemmen(); weltBald();
   });
   cv.addEventListener("pointerup", ev => {
     const z = WELT.zieh;
@@ -3268,7 +3476,7 @@ function weltBedienen() {
   cv.addEventListener("wheel", ev => { ev.preventDefault(); zoomen(ev.deltaY < 0 ? 1.25 : 0.8, ev); }, {passive: false});
   $("zoom-rein").addEventListener("click", () => zoomen(1.4));
   $("zoom-raus").addEventListener("click", () => zoomen(1 / 1.4));
-  $("zoom-0").addEventListener("click", () => { WELT.flug = null; WELT.z = 1; weltKlemmen(); weltZeichnen(); });
+  $("zoom-0").addEventListener("click", () => { WELT.flug = null; WELT.z = 1; weltKlemmen(); weltBald(); });
 }
 function groesse() {
   if (typeof namenBald === "function") setTimeout(namenBald, 0);       // Größen ändern sich, Namen neu einpassen
@@ -3293,7 +3501,7 @@ function groesse() {
   const nachBreite = schmal ? innen - pad - rand - neben : 0;
   const seite = Math.floor(Math.max(260, schmal ? Math.min(nachBreite, 640, 940) : unten ? sUnten : sNeben));
   bu.style.setProperty("--kr-seite", seite + "px");
-  requestAnimationFrame(() => { const sl = $("lunte-seil"); if (sl) S.seilBreite = sl.clientWidth; });
+  requestAnimationFrame(() => { if (S.timer && $("lunte-seil").clientWidth !== LUNTE.breite) lunteAnimieren(); });   // neue Breite der Schnur: Lunte an derselben Stelle neu ansetzen
   $("spiel").style.setProperty("--kr-breite", (schmal ? innen : 2 * (seite + rand + pad + 2) + (unten ? 0 : neben + stamm) + lueck) + "px");
   [AUS, WELT].forEach(c => {
     c.dpr = Math.min(window.devicePixelRatio || 1, 2); c.css = seite; c.px = Math.round(seite * c.dpr);
@@ -4713,7 +4921,17 @@ Promise.all([loadData("villages", ladeMelden("villages")), loadData("players", l
     const e = K.einstellungen({modus: S.modus, startwert: "xxxx", zeit: alt.zeit, gebiet: alt.gebiet, stamm: alt.stamm, karte: alt.karte});
     S.zeit = e.zeit; S.gebiet = e.gebiet; S.karte = e.karte; if (DORFNAME[alt.dorf]) S.dorf = alt.dorf; if (STUFENNAME[alt.stufe]) S.werStufe = alt.stufe; S.stamm = W.stamm.has(e.stamm) ? e.stamm : 0;
     startBauen(); ausZiehen(); weltBedienen();
-    loadData("landschaft").then(d => { if (d && d.abschnitte && d.n) { LAND = d; EBENEN = {}; HELD.grund = null; ausZeichnen(); weltZeichnen(); } }).catch(() => {});
+    loadData("landschaft").then(d => {
+      if (!d || !d.abschnitte || !d.n) return;
+      LAND = d; EBENEN = {}; Object.keys(EBENEN_LAUF).forEach(k => delete EBENEN_LAUF[k]); LEER.liste = []; LEER.gen = null; HELD.neuGeplant = false;
+      ausZeichnen(); if (!$("spiel").hidden) weltZeichnen();          // der Start zeigt den alten Grund weiter, bis der neue im Leerlauf fertig ist
+    }).catch(() => {}).finally(vorzeichnen);
+    /* Klang im Leerlauf vorbereiten (Flüssigkeit): Den AudioContext anzulegen kostet einige Dutzend Millisekunden, der Worker der Musik
+       muss geladen werden. Beides geschieht jetzt statt beim ersten Klick; der Ton selbst beginnt wie bisher erst mit der ersten Aktion. */
+    if (!KLANG.stumm && (KLANG.musik > 0 || KLANG.geraeusche > 0)) imLeerlauf(function* () {
+      klangKontext(); yield;
+      if (KLANG.musik > 0 && window.MUSIK && window.MUSIK._intern.werkHolen) window.MUSIK._intern.werkHolen();
+    });
     const l = K.linkLesen(location.hash), aktiv = lesen(AKTIV);
     if (l) einladungZeigen(l);
     else if (aktiv && aktiv.raum && Date.now() - (aktiv.um || 0) < 3 * 3600000) einladungZeigen({live: aktiv.raum, zurueck: true});

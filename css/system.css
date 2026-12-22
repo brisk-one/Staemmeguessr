@@ -22,7 +22,7 @@
   /* Zeiten und Kurven */
   --sanft:cubic-bezier(.22,.8,.24,1);
   --federnd:cubic-bezier(.28,1.35,.52,1);
-  --t-druck:.06s; --t:.2s; --t-auf:.34s; --t-zu:.2s;
+  --t-druck:.06s; --t:.16s; --t-auf:.34s; --t-zu:.2s;   /* Hover 160 ms: knapp und weich (Flüssigkeit, Dennis 22.12.2026) */
   /* Hover und Druck, überall gleich */
   --hebe:translateY(-2px); --hell:brightness(1.07);
   /* Schriftgrößen-Stufen */
