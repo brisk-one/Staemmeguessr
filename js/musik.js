@@ -20,6 +20,7 @@
    ===================================================================================================================== */
 (function (root) {
 "use strict";
+const SKRIPT = typeof document !== "undefined" && document.currentScript ? document.currentScript.src : null;   // dieselbe Datei dient als Worker
 
 /* ---------- Kleinkram: Zufall mit Startwert, Tonhöhen, Leitern ---------- */
 function zufall(saat) {
@@ -306,8 +307,15 @@ const RAEUME = {
   lichtung: {rt: 1.3, vor: 0.018, frueh: [3, 0.02, 0.07, 0.2], hell: [7500, 1900], hp: 120},
   kirche:   {rt: 3.3, vor: 0.028, frueh: [11, 0.018, 0.14, 0.35], hell: [6000, 1100], hp: 110, laenge: 1.0}
 };
-function hallRendern(c, R, rng, kanaele) {
-  const sr = c.sampleRate, n = Math.ceil((R.rt * (R.laenge || 1.2) + R.vor) * sr), b = c.createBuffer(kanaele, n, sr);
+/* Die Rechnung selbst ist von der Wiedergabe getrennt, damit sie auch in einem Worker laufen kann (Flüssigkeit, Dennis 22.12.2026):
+   hallDaten liefert die Abtastwerte, hallRendern legt sie in einen Puffer des AudioContext. */
+function hallRendern(c, R, rng, kanaele, daten) {
+  const d = daten || hallDaten(c.sampleRate, R, rng, kanaele), b = c.createBuffer(kanaele, d[0].length, c.sampleRate);
+  d.forEach((x, ch) => b.copyToChannel(x, ch));
+  return b;
+}
+function hallDaten(sr, R, rng, kanaele) {
+  const n = Math.ceil((R.rt * (R.laenge || 1.2) + R.vor) * sr), aus = [];
   for (let ch = 0; ch < kanaele; ch++) {
     const x = new Float32Array(n), v0 = Math.round(R.vor * sr), k = 6.91 / R.rt;
     let lp = 0;
@@ -331,9 +339,16 @@ function hallRendern(c, R, rng, kanaele) {
     const s2 = 1 / Math.sqrt(e || 1);
     for (let i = 0; i < n; i++) x[i] *= s2;
     blenden(x, 0, Math.round(0.05 * sr));
-    b.copyToChannel(x, ch);
+    aus.push(x);
   }
-  return b;
+  return aus;
+}
+/* Rauschen für Atem, Hauch und Kolophonium: 2,5 Sekunden, je Stück mit eigenem Startwert */
+function rauschDaten(sr, saat) {
+  const nr = Math.round(2.5 * sr), rd = new Float32Array(nr), rr = zufall(saat + 99);
+  for (let i = 0; i < nr; i++) rd[i] = rr() * 2 - 1;
+  blenden(rd, 64, 64);
+  return rd;
 }
 
 /* ---------- Wellenformen für Flöten, Stimmen und Drehleier ---------- */
@@ -377,7 +392,7 @@ function kRate(...params) { for (const p of params) { try { p.automationRate = "
 /* ---------- Der Spieler: plant ein Stück in einem AudioContext ----------
    Alles hängt an einer Kette: Spur (Pegel, Panorama, Hallanteil) → trocken und Hall → Summe (Pegelangleich) → Ausgang (Blende). */
 const VORLAUF_KOMP = 9;                  // so weit im Voraus werden Teile gesetzt (s)
-function Spieler(ctx, ziel, stk, saat) {
+function Spieler(ctx, ziel, stk, saat, fertig) {                     // fertig: Hall und Rauschen, schon im Worker gerechnet (sonst hier)
   const sp = this, c = ctx;
   sp.ctx = c; sp.stk = stk; sp.rng = zufall(saat); sp.leiter = leiterBauen(stk.modus);
   sp.aus = c.createGain(); sp.aus.gain.value = 0; sp.aus.connect(ziel);
@@ -391,11 +406,31 @@ function Spieler(ctx, ziel, stk, saat) {
   kette.connect(sp.aus);
   sp.trocken = c.createGain(); sp.trocken.connect(sp.summe);
   /* Hall einkanalig falten (halbe Rechenzeit) und danach breit machen: links direkt, rechts 17 ms später und etwas dunkler */
-  const faltung = c.createConvolver(), teiler = c.createChannelSplitter(2), misch = c.createChannelMerger(2), versatz = c.createDelay(0.05), dunkel = c.createBiquadFilter();
+  const teiler = c.createChannelSplitter(2), misch = c.createChannelMerger(2), versatz = c.createDelay(0.05), dunkel = c.createBiquadFilter();
   sp.hall = c.createGain(); sp.hall.channelCount = 1; sp.hall.channelCountMode = "explicit";
-  faltung.normalize = false; faltung.buffer = hallRendern(c, RAEUME[stk.raum], zufall(saat ^ 0x5eed), 1);
+  if (fertig && fertig.hall) {
+    /* Flüssigkeit (Dennis 22.12.2026): Einen langen Hall in einen Faltungsknoten zu laden, kostet den Hauptthread am Stück (der Browser
+       zerlegt ihn dort in Spektren, bis zu 25 ms). Deshalb in Stücken von je einer halben Sekunde, jedes um seinen Platz verzögert und
+       alle summiert: rechnerisch dieselbe Faltung. Die Stücke werden einzeln geladen (hallLaden), je Aufgabe eines. */
+    const ir = fertig.hall[0], L = Math.round(0.5 * c.sampleRate), summe = c.createGain();
+    summe.channelCount = 1; summe.channelCountMode = "explicit";
+    sp.hallStuecke = [];
+    for (let a = 0, k = 0; a < ir.length; a += L, k++) {
+      const f = c.createConvolver();
+      f.normalize = false;
+      let ein = sp.hall;
+      if (k) { const v = c.createDelay(k * 0.5 + 0.01); v.delayTime.value = k * 0.5; sp.hall.connect(v); ein = v; }
+      ein.connect(f); f.connect(summe);
+      sp.hallStuecke.push([f, ir.subarray(a, Math.min(ir.length, a + L))]);
+    }
+    summe.connect(teiler);
+  } else {
+    const faltung = c.createConvolver();
+    faltung.normalize = false; faltung.buffer = hallRendern(c, RAEUME[stk.raum], zufall(saat ^ 0x5eed), 1);
+    sp.hall.connect(faltung); faltung.connect(teiler);
+  }
   versatz.delayTime.value = 0.017; dunkel.type = "lowpass"; dunkel.frequency.value = 7000; dunkel.Q.value = -3;
-  sp.hall.connect(faltung); faltung.connect(teiler); teiler.connect(misch, 0, 0); teiler.connect(versatz, 0); versatz.connect(dunkel); dunkel.connect(misch, 0, 1);
+  teiler.connect(misch, 0, 0); teiler.connect(versatz, 0); versatz.connect(dunkel); dunkel.connect(misch, 0, 1);
   const nachHall = c.createGain(); nachHall.gain.value = 1.7;      // gleiche Hallenergie wie zuvor mit zwei Kanälen
   misch.connect(nachHall); nachHall.connect(sp.summe);
   sp.spuren = {};
@@ -405,13 +440,22 @@ function Spieler(ctx, ziel, stk, saat) {
     ein.connect(pan); pan.connect(sp.trocken); pan.connect(send); send.connect(sp.hall);
     sp.spuren[name] = {name, S, ein};
   }
-  sp.puffer = new Map(); sp.wellen = {}; sp.knoten = new Set();
-  const nr = Math.round(2.5 * c.sampleRate), rb = c.createBuffer(1, nr, c.sampleRate), rd = new Float32Array(nr), rr = zufall(saat + 99);
-  for (let i = 0; i < nr; i++) rd[i] = rr() * 2 - 1;
-  blenden(rd, 64, 64); rb.copyToChannel(rd, 0); sp.rauschen = rb;
+  sp.puffer = new Map(); sp.bestellt = new Map(); sp.wellen = {}; sp.knoten = new Set();
+  const rd = (fertig && fertig.rauschen) || rauschDaten(c.sampleRate, saat), rb = c.createBuffer(1, rd.length, c.sampleRate);
+  rb.copyToChannel(rd, 0); sp.rauschen = rb;
   sp.schlange = []; sp.plan = []; sp.dauer = {}; sp.drift = 0; sp.zyklus = 0; sp.wdh = {};
   sp.zeit = null; sp.feuerBis = null; sp.ende = Infinity;
 }
+/* Die Hallstücke laden: sofort alle (Prüfung ohne Lautsprecher) oder je Aufgabe eines; das Promise ist erfüllt, wenn alle geladen sind. */
+Spieler.prototype.hallLaden = function (sofort) {
+  const sp = this, liste = (sp.hallStuecke || []).slice(), c = sp.ctx;
+  const eins = () => { const [f, x] = liste.shift(), b = c.createBuffer(1, x.length, c.sampleRate); b.copyToChannel(x, 0); f.buffer = b; };
+  if (sofort) { while (liste.length) eins(); return Promise.resolve(); }
+  return new Promise(fertig => {
+    const weiter = () => { if (sp.abgebaut) { fertig(); return; } if (liste.length) eins(); if (liste.length) setTimeout(weiter, 0); else fertig(); };
+    weiter();
+  });
+};
 Spieler.prototype.starten = function (t, blende) {
   this.zeit = t + 0.15; this.feuerBis = t;
   this.aus.gain.setValueAtTime(0, t); this.aus.gain.linearRampToValueAtTime(1, t + (blende || 0.01));
@@ -422,6 +466,7 @@ Spieler.prototype.beenden = function (t, blende) {
   this.ende = t + blende;
 };
 Spieler.prototype.abbauen = function () {          // nach dem Ausblenden: alle Knoten lösen
+  this.abgebaut = true;
   for (const k of this.knoten) { try { if (k.stop) k.stop(); } catch (e) { /* schon gestoppt */ } try { k.disconnect(); } catch (e) { /* schon gelöst */ } }
   this.knoten.clear(); this.schlange = []; this.puffer.clear();
   try { this.aus.disconnect(); } catch (e) { /* schon gelöst */ }
@@ -729,31 +774,52 @@ Spieler.prototype.weiter = function () {              // den nächsten Teil setz
   }
   sp.zeit = sp.teilSetzen(it, sp.zeit);
 };
-Spieler.prototype.planen = function (bis) {
+/* Komponieren (Teile setzen, Feuer vormerken) ohne schon etwas erklingen zu lassen. sparsam (im Spiel): je Aufruf höchstens ein Teil,
+   außer es wird für die nächsten zwei Sekunden gebraucht; der Taktgeber ruft alle 200 ms, der Vorlauf wächst so in kleinen Schritten.
+   Ohne sparsam (Prüfung ohne Lautsprecher) wie bisher alles auf einmal. */
+Spieler.prototype.komponieren = function (bis, sparsam) {
   const sp = this;
-  while (sp.zeit < bis + VORLAUF_KOMP) sp.weiter();
+  let n = 0;
+  while (sp.zeit < bis + VORLAUF_KOMP && (!sparsam || n++ < 1 || sp.zeit < bis + 2)) sp.weiter();
   if (sp.stk.feuer && sp.spuren[sp.stk.feuer]) {
     if (!sp.glut) { sp.glut = true; sp.schlange.push({t: sp.feuerBis, typ: "f", spur: sp.stk.feuer, glut: true}); }
     while (sp.feuerBis < bis + 2) { sp.schlange.push({t: sp.feuerBis, typ: "f", spur: sp.stk.feuer, d: 4}); sp.feuerBis += 4; }
   }
   sp.schlange.sort((a, b) => a.t - b.t);
+};
+Spieler.prototype.planen = function (bis, sparsam) {
+  const sp = this;
+  sp.komponieren(bis, sparsam);
   let i = 0;
   while (i < sp.schlange.length && sp.schlange[i].t < bis) i++;
   const jetzt = sp.schlange.splice(0, i);
   for (const e of jetzt) { if (e.t < sp.ende) try { sp.spielen(e); } catch (err) { /* ein fehlerhaftes Ereignis hält die Musik nicht an */ } }
 };
-/* Puffer für die nächsten Sekunden schon jetzt berechnen, höchstens budget Millisekunden lang */
+/* Puffer für die nächsten Sekunden schon jetzt berechnen. Mit Worker (Flüssigkeit, Dennis 22.12.2026): dort bestellen, die Seite
+   rechnet dann gar nicht; ohne Worker hier, höchstens budget Millisekunden lang. Liefert ein Promise, das erfüllt ist, wenn alles
+   Bestellte da ist (ohne Worker sofort). */
 Spieler.prototype.vorbereiten = function (bis, budget) {
-  const sp = this, t0 = performance.now();
+  const sp = this, t0 = performance.now(), werk = werkHolen(), offen = [];
+  let fertig = true;
   for (const e of sp.schlange) {
     if (e.t > bis) break;
     if (e.typ !== "z") continue;
-    const instr = sp.spuren[e.spur].S.instr, k = instr + ":" + e.m + ":" + (e.rr || 0);
+    const instr = sp.spuren[e.spur].S.instr, rr = e.rr || 0, k = instr + ":" + e.m + ":" + rr;
     if (sp.puffer.has(k)) continue;
-    sp.holePuffer(instr, e.m, e.rr || 0);
-    if (performance.now() - t0 > budget) return false;
+    if (werk) {
+      if (!sp.bestellt.has(k)) sp.bestellt.set(k, imWerk({art: "z", instr, m: e.m, rr}).then(r => {
+        sp.bestellt.delete(k);
+        if (sp.abgebaut || sp.puffer.has(k)) return;
+        const b = sp.ctx.createBuffer(1, r.x.length, r.sr); b.copyToChannel(r.x, 0); sp.puffer.set(k, b);
+      }, () => { sp.bestellt.delete(k); }));
+      offen.push(sp.bestellt.get(k));
+      continue;
+    }
+    sp.holePuffer(instr, e.m, rr);
+    if (performance.now() - t0 > budget) { fertig = false; break; }
   }
-  return true;
+  sp.vorbereitet = fertig;
+  return Promise.all(offen);
 };
 
 Spieler.prototype.teilSetzen = function (it, t0) {
@@ -1183,25 +1249,65 @@ const STUECKE = [
 ];
 
 function stueck(id) { return STUECKE.find(s => s.id === id) || null; }
+/* ---------- Worker: dieselbe Datei rechnet in einem eigenen Thread Saiten, Trommeln, Hall und Rauschen ----------
+   Gleiche Funktionen, gleiche Startwerte: Die Abtastwerte sind Bit für Bit dieselben wie im Hauptthread. Lässt sich kein Worker
+   anlegen (etwa beim Öffnen als Datei), rechnet die Seite wie früher selbst. */
+const WERK = {w: null, versucht: false, nr: 0, warten: new Map()};
+function werkHolen() {
+  if (WERK.w || WERK.versucht) return WERK.w;
+  WERK.versucht = true;
+  try {
+    if (!SKRIPT || typeof Worker === "undefined") return null;
+    const w = new Worker(SKRIPT);
+    w.onmessage = ev => { const d = ev.data, p = WERK.warten.get(d.id); if (!p) return; WERK.warten.delete(d.id); if (d.fehler) p[1](new Error(d.fehler)); else p[0](d); };
+    w.onerror = ev => { if (ev && ev.preventDefault) ev.preventDefault(); WERK.w = null; WERK.warten.forEach(p => p[1](new Error("Worker"))); WERK.warten.clear(); };
+    WERK.w = w;
+  } catch (e) { WERK.w = null; }
+  return WERK.w;
+}
+function imWerk(auftrag) {
+  return new Promise((ja, nein) => {
+    if (!WERK.w) { nein(new Error("kein Worker")); return; }
+    const id = ++WERK.nr;
+    WERK.warten.set(id, [ja, nein]);
+    WERK.w.postMessage(Object.assign({id}, auftrag));
+  });
+}
 /* Schaltstelle für die Seite: eine Kapelle spielt im laufenden AudioContext, blendet zwischen Stücken über
    und plant mit Vorlauf (Zeitgeber alle 200 ms, Planung über currentTime, nie über requestAnimationFrame). */
 function Kapelle(ctx, ziel) {
   const k = this;
-  k.ctx = ctx; k.ziel = ziel; k.aktuell = null; k.alte = []; k.uhr = null; k.angehalten = false;
+  k.ctx = ctx; k.ziel = ziel; k.aktuell = null; k.alte = []; k.uhr = null; k.angehalten = false; k.auftrag = 0; k.kommt = null;
 }
+/* Ein neues Stück: Hall und Rauschen rechnet der Worker, dann wird komponiert und die Töne der ersten Sekunden werden dort
+   bestellt. Das Stück setzt dafür gut eine Drittelsekunde später ein (unter der Einblende von 1,5 bis 2,5 Sekunden nicht zu
+   hören); die Seite selbst rechnet keinen Ton mehr. Ohne Worker wie früher an Ort und Stelle. */
+const VORLAUF_START = 0.35;
 Kapelle.prototype.spiele = function (id, blende) {
-  const k = this, S = stueck(id), c = k.ctx;
-  if (!S) return;
-  const t = c.currentTime + 0.05;
-  if (k.aktuell) { k.aktuell.beenden(t, blende || 1.5); k.alte.push(k.aktuell); }
-  k.aktuell = new Spieler(c, k.ziel, S, (Math.random() * 4294967296) >>> 0);
-  k.aktuell.starten(t, blende || 1.5);
-  k.aktuell.planen(t);
-  k.aktuell.vorbereiten(t + 4, 12);
-  k.laufen();
+  const k = this, S = stueck(id);
+  if (!S || k.kommt === id) return;
+  const nr = ++k.auftrag, saat = (Math.random() * 4294967296) >>> 0, werk = werkHolen();
+  k.kommt = id;
+  const los = fertig => {
+    if (nr !== k.auftrag) return;                    // inzwischen ein anderes Stück gewählt oder angehalten
+    k.kommt = null;
+    const c = k.ctx, t = c.currentTime + 0.05 + (werk ? VORLAUF_START : 0);
+    if (k.aktuell) { k.aktuell.beenden(t, blende || 1.5); k.alte.push(k.aktuell); }
+    const sp = k.aktuell = new Spieler(c, k.ziel, S, saat, fertig);
+    sp.starten(t, blende || 1.5);
+    if (!werk) { sp.planen(t); sp.vorbereiten(t + 4, 12); k.laufen(); return; }
+    sp.komponieren(t, true);
+    let gestartet = false;
+    const weiter = () => { if (!gestartet && nr === k.auftrag) { gestartet = true; k.laufen(); } };
+    Promise.all([sp.hallLaden(false), sp.vorbereiten(t + 1.6)]).then(weiter, weiter);
+    setTimeout(weiter, VORLAUF_START * 800);         // spätestens kurz vor dem Einsatz
+  };
+  if (!werk) { los(null); return; }
+  imWerk({art: "raum", raum: S.raum, sr: k.ctx.sampleRate, saat}).then(los, () => los(null));
 };
 Kapelle.prototype.halt = function (blende) {
   const k = this, t = k.ctx.currentTime + 0.02;
+  k.auftrag++; k.kommt = null;
   if (k.aktuell) { k.aktuell.beenden(t, blende || 0.6); k.alte.push(k.aktuell); k.aktuell = null; }
 };
 Kapelle.prototype.laufen = function () {
@@ -1213,9 +1319,9 @@ Kapelle.prototype.laufen = function () {
     k.alte = k.alte.filter(s => { if (jetzt > s.ende + 0.3) { s.abbauen(); return false; } return true; });
     if (k.angehalten || k.ctx.state !== "running") { if (k.aktuell || k.alte.length) k.uhr = setTimeout(takt, 400); return; }
     if (k.aktuell) {
-      k.aktuell.planen(jetzt + 1.2);
-      const fertig = k.aktuell.vorbereiten(jetzt + 6, 4);
-      k.uhr = setTimeout(takt, fertig ? 200 : 90);
+      k.aktuell.planen(jetzt + 1.2, true);
+      k.aktuell.vorbereiten(jetzt + 6, 4);
+      k.uhr = setTimeout(takt, k.aktuell.vorbereitet ? 200 : 90);
     } else if (k.alte.length) k.uhr = setTimeout(takt, 300);
   };
   k.uhr = setTimeout(takt, 0);
@@ -1227,7 +1333,10 @@ function rendern(id, sek, saat, sr, opt) {
   bus.connect(c.destination);
   let S = stueck(id);
   if (opt.nur) { S = Object.assign({}, S, {spuren: {}}); for (const n of opt.nur) if (stueck(id).spuren[n]) S.spuren[n] = stueck(id).spuren[n]; }
-  const sp = new Spieler(c, bus, S, saat == null ? 1 : saat);
+  saat = saat == null ? 1 : saat;
+  const fertig = opt.stueckweise ? {hall: hallDaten(sr, RAEUME[S.raum], zufall(saat ^ 0x5eed), 1), rauschen: rauschDaten(sr, saat)} : null;   // wie im Spiel mit Worker
+  const sp = new Spieler(c, bus, S, saat, fertig);
+  if (fertig) sp.hallLaden(true);
   if (opt.stufe) sp.festeStufe = opt.stufe;
   if (opt.spuren) for (const [n, s] of Object.entries(sp.spuren)) if (!opt.spuren.includes(n)) s.ein.gain.value = 0;
   if (opt.ohneHall) sp.hall.disconnect();
@@ -1243,5 +1352,20 @@ function rendern(id, sek, saat, sr, opt) {
   return c.startRendering();
 }
 
-root.MUSIK = {STIMMUNGEN, STUECKE, stueck, Kapelle, Spieler, rendern, _intern: {zupfRendern, trommelRendern, feuerGlut, feuerKnistern, notenLesen, akkordeLesen, leiterBauen, tonhoehe}};
+root.MUSIK = {STIMMUNGEN, STUECKE, stueck, Kapelle, Spieler, rendern, _intern: {zupfRendern, trommelRendern, feuerGlut, feuerKnistern, notenLesen, akkordeLesen, leiterBauen, tonhoehe, hallDaten, rauschDaten, RAEUME, zufall, werkHolen, imWerk}};
+/* Im Worker: Aufträge der Seite rechnen und die Abtastwerte ohne Kopie zurückgeben */
+if (typeof window === "undefined" && typeof importScripts === "function" && typeof self !== "undefined") {
+  self.onmessage = ev => {
+    const a = ev.data;
+    try {
+      if (a.art === "z") {
+        const r = ZUPF[a.instr] ? zupfRendern(a.instr, a.m, a.rr) : trommelRendern(a.m, a.rr);
+        self.postMessage({id: a.id, sr: r.sr, x: r.x}, [r.x.buffer]);
+      } else if (a.art === "raum") {
+        const hall = hallDaten(a.sr, RAEUME[a.raum], zufall(a.saat ^ 0x5eed), 1), rauschen = rauschDaten(a.sr, a.saat);
+        self.postMessage({id: a.id, hall, rauschen}, hall.map(x => x.buffer).concat([rauschen.buffer]));
+      }
+    } catch (e) { self.postMessage({id: a.id, fehler: String(e)}); }
+  };
+}
 })(typeof window !== "undefined" ? window : globalThis);

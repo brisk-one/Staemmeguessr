@@ -55,18 +55,28 @@
 .kr-lunte .kr-glut{left:0; top:50%; transform:translate(0,-50%); will-change:transform; min-width:36px; height:28px; padding:0 9px; border-radius:14px; font:700 17px/1 var(--titel);
   color:#ffe6a0; background:radial-gradient(circle at 50% 35%,#7a3a10,#2a1204 75%); border:1px solid #f0a030;
   box-shadow:0 0 12px 3px rgba(255,140,30,.5), inset 0 0 8px rgba(255,170,60,.45), inset 0 1px 0 rgba(255,220,160,.35); text-shadow:0 0 8px rgba(255,190,80,.95)}
-.kr-lunte.knapp .kr-glut{animation:kr-glutpochen .5s ease-in-out infinite alternate}
-@keyframes kr-glutpochen{from{scale:1} to{scale:1.12}}
+/* Flüssigkeit (Dennis 22.12.2026 00:55, „wippt am Ende“): Das Siegel pocht nicht mehr in der Größe, es glüht nur auf und ab
+   (eine Lichtschicht darüber, bewegt wird allein ihre Deckkraft). Nichts hüpft, schaukelt oder ruckt. */
+.kr-lunte .kr-glut::after{content:""; position:absolute; inset:-1px; border-radius:inherit; pointer-events:none; opacity:0;
+  box-shadow:0 0 18px 6px rgba(255,110,40,.62), inset 0 0 10px rgba(255,214,150,.55)}
+.kr-lunte.knapp .kr-glut{animation:none}
+.kr-lunte.knapp .kr-glut::after{will-change:opacity; animation:kr-glutatmen .9s ease-in-out infinite alternate}
+@keyframes kr-glutatmen{from{opacity:.12} to{opacity:1}}
 /* Die letzten zehn Sekunden: mehr Funken, rote Glut; die letzten drei: das Fass zittert, alles glüht */
 .kr-lunte .brand .f5,.kr-lunte .brand .f6{display:none}
 .kr-lunte.knapp .brand .f5,.kr-lunte.knapp .brand .f6,.kr-lunte.knapp .brand .f7,.kr-lunte.knapp .brand .f8{display:block}
 .kr-lunte.knapp .brand .f{animation-duration:.5s; background:#ffd6a0}
 .kr-lunte.knapp .brand .schein{left:-30px; top:-30px; width:60px; height:60px; background:radial-gradient(circle,rgba(255,150,60,.7),rgba(255,70,20,.25) 45%,rgba(255,70,20,0) 70%)}
-.kr-lunte.letzte svg.fass{animation:kr-fasszittern .16s linear infinite}
+.kr-lunte.letzte svg.fass{animation:none; filter:drop-shadow(0 2px 2px rgba(0,0,0,.45)) drop-shadow(0 0 6px rgba(255,96,32,.55))}   /* glüht, statt zu zittern */
 .kr-lunte.letzte .brand .schein{left:-38px; top:-38px; width:76px; height:76px; animation-duration:.09s}
-.kr-lunte.letzte .kr-glut{color:#fff; background:radial-gradient(circle,#d8452e,#5a0e08); border-color:#ffd08a; box-shadow:0 0 20px 7px rgba(255,80,40,.65), inset 0 0 8px rgba(255,200,120,.5); animation-duration:.25s}
-@keyframes kr-fasszittern{0%,100%{transform:rotate(0)} 25%{transform:rotate(-5deg) translateY(-1px)} 75%{transform:rotate(5deg)}}
-@media (prefers-reduced-motion:reduce){ .kr-lunte .brand .f,.kr-lunte .brand .rauchfahne{display:none !important} .kr-lunte .brand i,.kr-lunte svg.fass,.kr-lunte .kr-glut{animation:none !important} }
+.kr-lunte.letzte .kr-glut{color:#fff; background:radial-gradient(circle,#d8452e,#5a0e08); border-color:#ffd08a; box-shadow:0 0 20px 7px rgba(255,80,40,.65), inset 0 0 8px rgba(255,200,120,.5)}
+.kr-lunte.letzte .kr-glut::after{animation-duration:.45s}
+/* Abgebrannt: kein Beben der Bühne mehr, der Rahmen des Ausschnitts leuchtet einmal auf und verglimmt */
+.kr-buehne.knall{animation:none}
+.kr-buehne.knall:not(.knapp) .kr-rahmen::after{content:""; position:absolute; inset:0; z-index:3; pointer-events:none; border-radius:inherit; opacity:0;
+  box-shadow:0 0 0 3px rgba(255,150,70,.95), 0 0 26px 8px rgba(255,110,40,.7); will-change:opacity; animation:kr-verglimmen .8s ease-out both}
+@keyframes kr-verglimmen{0%{opacity:1} 100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){ .kr-lunte .brand .f,.kr-lunte .brand .rauchfahne{display:none !important} .kr-lunte .brand i,.kr-lunte svg.fass,.kr-lunte .kr-glut,.kr-lunte .kr-glut::after{animation:none !important} }
 
 /* ---------- Ergebnisband: Pergamentstreifen mit eingerollten Enden, Medaille am Band oder Wachssiegel ---------- */
 .kr-ergebnisband{left:12px; right:58px; top:16px; padding:11px 16px 13px 12px; border:1px solid #8a6a2e; border-radius:2px; transform:rotate(-.4deg);
