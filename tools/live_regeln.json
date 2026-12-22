@@ -98,6 +98,19 @@
         "revanche": {
           ".validate": "newData.isString() && newData.val().length === 12"
         },
+        "takt": {
+          "$n": {
+            ".validate": "$n.length <= 2 && $n.matches(/^[0-9]+$/) && !data.exists() && newData.isNumber() && newData.val() === now"
+          }
+        },
+        "bereit": {
+          "$n": {
+            ".validate": "$n.length <= 2 && $n.matches(/^[0-9]+$/)",
+            "$kennung": {
+              ".validate": "$kennung.length <= 10 && newData.val() === true && newData.parent().parent().parent().child('spieler').child($kennung).exists()"
+            }
+          }
+        },
         "$sonst": {
           ".validate": false
         },

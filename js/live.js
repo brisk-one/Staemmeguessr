@@ -12,6 +12,8 @@
      spieler: {<kennung>: {name, seen}}        Kennung: p und 7 Zeichen, je Browser neu gewürfelt
      runde: {n, x0, y0}                        wer das Spiel leitet, startet jede Runde mit dem Ausschnitt
      tipps: {<n>: {<kennung>: {x, y, p}}}      x und y in Feldern, −1 ohne Tipp; p = Punkte
+     takt: {<n>: Serverzeit}                   wann die Auflösung von Runde n begann; danach läuft für alle derselbe Countdown
+     bereit: {<n>: {<kennung>: true}}          wer nach der Auflösung von Runde n weiter will
      ende: true */
 (function (root) {
 "use strict";
@@ -75,6 +77,14 @@ class Raum {
   schreiben(p, wert) { return this.senden("PUT", p, wert); }
   loeschen(p) { return fetch(this.url(p), {method: "DELETE", keepalive: true}).catch(() => {}); }
   ergaenzen(p, wert) { return this.senden("PATCH", p, wert); }
+  /* Serverzeit unter p/feld eintragen. Die Antwort enthält den eingetragenen Zeitstempel; daraus folgt, wie weit die eigene Uhr
+     von der Serveruhr abweicht (Mitte der Laufzeit als Zeitpunkt des Eintrags). Liefert {t, abstand, dauer} oder null. */
+  async zeitstempel(p, feld) {
+    const t0 = Date.now(), r = await fetch(this.url(p), {method: "PATCH", headers: {"Content-Type": "application/json"}, body: JSON.stringify({[feld]: {".sv": "timestamp"}})});
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const t1 = Date.now(), d = await r.json().catch(() => null), t = d && d[feld];
+    return typeof t === "number" ? {t, abstand: t - (t0 + t1) / 2, dauer: t1 - t0} : null;
+  }
   bei(h) { this.hoerer.push(h); }
   schliessen() { if (this.es) this.es.close(); this.es = null; this.hoerer = []; }
 }
